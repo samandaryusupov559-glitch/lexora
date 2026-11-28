@@ -203,3 +203,16 @@ body:has(.ed-stage) #top .lang button[aria-pressed="true"]{background:#2850DF;co
 @media(prefers-reduced-motion:reduce){
   #main:has(.ed-stage) .lx-hero > div:first-child > *{animation:none}
 }
+
+.lx-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-top:22px}
+.lx-preview{margin:0;background:#FFFDF8;border:1px solid #E4E1D8;border-radius:16px;overflow:hidden;color:#222944}
+.lx-preview img{display:block;width:100%;height:auto;background:#EFEDF4;border-bottom:1px solid #E4E1D8}
+.lx-preview figcaption{padding:22px}
+.lx-preview h3{font-family:"Playfair Display",Georgia,serif;font-size:24px;line-height:1.2}
+.lx-preview p,.lx-refund p{margin:10px 0 0;font-size:16px;line-height:1.65}
+#main:has(.ed-stage) .lx-refund{background:#F8E9DE;color:#222944}
+.lx-refund h2{margin:0}
+.lx-refund .btn{background:#FFFDF8;color:#222944;border-color:#E4E1D8}
+@media(max-width:740px){
+  .lx-previews{grid-template-columns:1fr}
+}

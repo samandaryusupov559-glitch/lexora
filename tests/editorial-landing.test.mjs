@@ -13,8 +13,8 @@ const css = readFileSync(new URL('../editorial-landing.css', import.meta.url), '
 const i18n = readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
 
 test('Editorial stylesheet is loaded once, after the original inline styles', () => {
-  assert.equal(html.split('href="editorial-landing.css?v=1"').length - 1, 1);
-  assert.match(html, /<\/style>\s*<link rel="stylesheet" href="editorial-landing\.css\?v=1">/);
+  assert.equal((html.match(/href="editorial-landing\.css\?v=\d+"/g) || []).length, 1);
+  assert.match(html, /<\/style>\s*<link rel="stylesheet" href="editorial-landing\.css\?v=\d+">/);
 });
 
 test('Landing is scoped; authenticated dashboards are not restyled', () => {

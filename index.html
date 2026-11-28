@@ -1827,7 +1827,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-prev[hidden],.lx-aud-p[hidden]{display:none}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
-<link rel="stylesheet" href="editorial-landing.css?v=1">
+<link rel="stylesheet" href="editorial-landing.css?v=2">
 </head>
 <body>
 
@@ -1844,7 +1844,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.11.15d';
+import { LANGS, DICT } from './i18n.js?v=2026.11.28';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -2256,7 +2256,8 @@ function showLogin(){
 }
 function startSignedIn(user){
   teardown(); S.demo=false; S.user=user; S.db=S.realDb; S.uid=user.uid; S.realUid=user.uid;
-  S.me = {name: user.displayName || '', email: user.email || ''};
+  const signupName = S.signupName?.email===user.email?.toLowerCase() ? S.signupName?.name : '';
+  S.me = {name: user.displayName || signupName || '', email: user.email || ''};
   S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.seenWaiting=null;
   const teacherEmail = !!user.email && user.email.toLowerCase()===S.teacherEmail;
   S.realOwner = teacherEmail && user.emailVerified;
@@ -5649,10 +5650,11 @@ function vLogin(){
   const st=S.view.step||'signin', em=esc(S.view.email||'');
   const emailF = (label=tr('lo.email')) => `<label class="field"><span>${label}</span><input class="inp" id="login-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" value="${em}"></label>`;
   const passF = (nw) => `<label class="field"><span>${nw?tr('lo.newPass'):tr('lo.pass')}</span><input class="inp" id="login-pass" type="password" autocomplete="${nw?'new-password':'current-password'}" minlength="6"></label>`;
+  const nameF = () => `<label class="field"><span>${tr('lo.name')}</span><input class="inp" id="login-name" type="text" autocomplete="name" maxlength="80" required placeholder="${tr('su.namePh')}"></label>`;
   let form='';
   if(st==='signin') form = `${emailF()}${passF(false)}<button class="btn primary" data-act="pw-signin">${tr('lo.signIn')}</button>
       <div class="row" style="justify-content:space-between"><button class="btn ghost sm" data-act="login-step" data-s="signup">${tr('lo.new')}</button><button class="btn ghost sm" data-act="login-step" data-s="reset">${tr('lo.forgot')}</button></div>`;
-  else if(st==='signup') form = `${emailF()}${passF(true)}<button class="btn primary" data-act="pw-signup">${tr('lo.create')}</button>
+  else if(st==='signup') form = `${nameF()}${emailF()}${passF(true)}<button class="btn primary" data-act="pw-signup">${tr('lo.create')}</button>
       <button class="btn ghost sm" style="align-self:flex-start" data-act="login-step" data-s="signin">${tr('lo.have')}</button>`;
   else if(st==='reset') form = `${emailF()}<button class="btn primary" data-act="pw-reset">${tr('lo.reset')}</button>
       <button class="btn ghost sm" style="align-self:flex-start" data-act="login-step" data-s="signin">${tr('lo.backSignIn')}</button>`;
@@ -5974,7 +5976,18 @@ function vLanding(){
         <div class="lx-f lime"><span class="lx-fk">${tr('lx.f2K')}</span><h3>${tr('lx.f2H')}</h3><p>${tr('lx.f2P')}</p><span class="lx-sym" aria-hidden="true">✳</span></div>
         <div class="lx-f lilac"><span class="lx-fk">${tr('lx.f3K')}</span><h3>${tr('lx.f3H')}</h3><p>${tr('lx.f3P')}</p><span class="lx-sym" aria-hidden="true">◉</span></div>
         <div class="lx-f wide"><div class="lx-ftext"><span class="lx-fk">${tr('lx.f4K')}</span><h3>${tr('lx.f4H')}</h3><p>${tr('lx.f4P')}</p></div><div class="lx-books" aria-hidden="true"><i>⌁</i><i>✺</i><i>✦</i></div></div>
+      </div>
+      <div class="lx-previews">
+        ${['journal','homework','practice'].map(feature=>`<figure class="lx-preview">
+          <img src="guest-previews/${feature}.webp" width="880" height="500" loading="lazy" decoding="async" alt="${esc(tr('lx.preview.'+feature+'.alt'))}">
+          <figcaption><h3>${tr('lx.preview.'+feature+'.title')}</h3><p>${tr('lx.preview.'+feature+'.body')}</p></figcaption>
+        </figure>`).join('')}
       </div></section>
+
+    <section class="lx lx-sec section lx-end lx-refund" id="lx-refund" aria-labelledby="lx-refund-title">
+      <div><h2 id="lx-refund-title">${tr('lx.refundH')}</h2><p>${tr('lx.refundP')}</p></div>
+      <button class="btn lx-btn" data-act="c-gchat">${tr('lx.refundChat')}${guestDot()}</button>
+    </section>
 
     <section class="lx lx-sec section lx-teach" id="teachers"><div class="lx-head"><div><span class="lx-k">${tr('lx.teamK')}</span><h2>${tr('c.teachersH')}</h2></div><p>${tr('c.teachersP')}</p></div>
       ${langs.length>1?`<div class="lp-filter" role="group" aria-label="${tr('c.filter')}"><button data-act="c-lang" data-l="" aria-pressed="${!f}">${tr('c.all')}</button>${langs.map(l=>`<button data-act="c-lang" data-l="${esc(l)}" aria-pressed="${f===l}">${esc(l)}</button>`).join('')}</div>`:''}
@@ -8282,35 +8295,42 @@ document.addEventListener('click', async ev => {
   if(!b) return;
   const act=b.dataset.act, R=S.review;
   switch(act){
-    case 'hj-lang': go('game',{lang:b.dataset.v, tab:S.view.tab}); break;
-    case 'hj-tab': go('game',{lang:S.view.lang, tab:b.dataset.t}); break;
-    case 'hj-day': go('game',{lang:S.view.lang, tab:'watch', day:+b.dataset.d}); break;
-    case 'hj-copy': { const u=location.origin+'/lexora-city/?src=share'; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(tr('hj.copied')),()=>{ prompt(tr('hj.share'),u); }); break; }
-    case 'hj-del': S.db.doc('hjchat/'+b.dataset.id).delete().catch(()=>toast(tr('hj.err'))); break;
-    case 'hj-fix': { const v=b.closest('.hj-row').querySelector('input').value.trim().slice(0,300);
-      S.db.doc('hjchat/'+b.dataset.id).update({fix:v, fixBy:hjName()}).then(()=>toast(tr('hj.saved0'))).catch(()=>toast(tr('hj.err'))); break; }
     case 'go': if(b.dataset.v==='write'){ startEdit(); } else go(b.dataset.v); break;
     case 'lang': setLang(b.dataset.l); break;
     case 'sb-lang': S.view.lang=b.dataset.v; renderMain(); break;
     case 'sb-start': sbStart(); break;
     case 'sign-out': if(S.au) S.au.signOut(S.auth); break;
     case 'login-step': S.view={name:'login',step:b.dataset.s,email:($('#login-email')?.value||S.view.email||'').trim()}; renderMain(); break;
-    case 'pw-signin': case 'pw-signup': { const email=($('#login-email')?.value||'').trim(), pass=$('#login-pass')?.value||'';
-      if(!/^\S+@\S+\.\S+$/.test(email)){ toast(tr('lo.badEmail')); break; } if(pass.length<6){ toast(tr('lo.short')); break; }
+    case 'pw-signin': case 'pw-signup': { const email=($('#login-email')?.value||'').trim(), pass=$('#login-pass')?.value||'', name=($('#login-name')?.value||'').trim().replace(/\s+/g,' ');
+      if(!/^\S+@\S+\.\S+$/.test(email)){ toast(tr('lo.badEmail')); break; }
+      if(act==='pw-signup' && name.length<2){ toast(tr('lo.nameNeed')); break; }
+      if(pass.length<6){ toast(tr('lo.short')); break; }
       b.disabled=true; LS.set('last-email',email);
-      try{ act==='pw-signup' ? await S.au.createUserWithEmailAndPassword(S.auth,email,pass) : await S.au.signInWithEmailAndPassword(S.auth,email,pass); }
-      catch(e){ toast(authMsg(e)); b.disabled=false; } break; }
+      try{
+        if(act==='pw-signup'){
+          S.signupName={email:email.toLowerCase(),name};
+          const cred=await S.au.createUserWithEmailAndPassword(S.auth,email,pass);
+          try{ await S.au.updateProfile(cred.user,{displayName:name}); }catch(e0){}
+        }
+        else await S.au.signInWithEmailAndPassword(S.auth,email,pass);
+      }
+      catch(e){ toast(authMsg(e)); b.disabled=false; }
+      finally{ if(act==='pw-signup') delete S.signupName; } break; }
     case 'pw-reset': { const email=($('#login-email')?.value||'').trim(); if(!/^\S+@\S+\.\S+$/.test(email)){ toast(tr('lo.badEmail')); break; }
       b.disabled=true; try{ await S.au.sendPasswordResetEmail(S.auth,email); toast(tr('lo.resetSent')); S.view={name:'login',step:'signin',email}; renderMain(); }catch(e){ toast(authMsg(e)); b.disabled=false; } break; }
     case 'send-link': { const email=($('#login-email')?.value||'').trim(); if(!/^\S+@\S+\.\S+$/.test(email)){ toast(tr('lo.badEmail')); break; }
       b.disabled=true; b.textContent=tr('lo.sending');
+      const reset=()=>{ b.disabled=false; b.textContent=tr('lo.sendLink'); };
+      // only a teacher listed in the database gets a link: the server checks staff/ and the owner, the browser never sends one itself
       try{
-        // a designed Lexora mail from our own domain (loginLink function); if it is not set up or fails, the plain Firebase mail is the fallback
-        const url=location.origin+location.pathname; let done=false;
-        try{ const r=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/loginLink`, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({email, url, lang:LANG})}); const j=await r.json().catch(()=>({})); if(r.status===429){ toast(tr('lo.wait')); b.disabled=false; b.textContent=tr('lo.sendLink'); break; } done=!!j.ok && j.sent!==false; }catch(e0){}
-        if(!done) await S.au.sendSignInLinkToEmail(S.auth, email, {url, handleCodeInApp:true});
+        const url=location.origin+location.pathname;
+        const r=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/loginLink`, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({email, url, lang:LANG})});
+        const j=await r.json().catch(()=>({}));
+        if(r.status===429){ toast(tr('lo.wait')); reset(); break; }
+        if(r.status===403 || j.sent===false){ toast(tr('lo.notTeacher')); reset(); break; }
+        if(!r.ok || !j.ok){ toast(tr('lo.teacherOff')); reset(); break; }
         LS.set('signin-email',email); S.view={name:'login',step:'sent',email}; renderMain(); }
-      catch(e){ toast(authMsg(e)); b.disabled=false; b.textContent=tr('lo.sendLink'); } break; }
+      catch(e){ toast(tr('auth.network')); reset(); } break; }
     case 'confirm-link': { const email=($('#login-email')?.value||'').trim(); if(!email){ toast(tr('lo.typeEmail')); break; } b.disabled=true; await completeSignIn(email); break; }
     case 'demo-role': startDemo(b.dataset.role); break;
     case 'leave-demo': leaveDemo(); break;
@@ -8557,7 +8577,7 @@ document.addEventListener('keydown', ev=>{
     if(ev.key==='Enter' && ev.target.closest('#pop') && ev.target.tagName==='INPUT'){ ev.preventDefault(); popSave(); return; }
     if(ev.altKey && /^[1-9]$/.test(ev.key)){ ev.preventDefault(); const t=TYPES[+ev.key-1]; S.pop.a.type=t.k; document.querySelectorAll('#pop .types .tchip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===t.k)); const w=$('#pf-fix-wrap'); if(w) w.hidden=t.k==='good'; }
   } else if(ev.key==='Escape') closePop();
-  if(ev.key==='Enter' && (ev.target.id==='login-email'||ev.target.id==='login-pass')){ ($('#main .auth .btn.primary')||$('#main .paper .btn.primary'))?.click(); }
+  if(ev.key==='Enter' && (ev.target.id==='login-name'||ev.target.id==='login-email'||ev.target.id==='login-pass')){ ($('#main .auth .btn.primary')||$('#main .paper .btn.primary'))?.click(); }
   if(ev.key==='Enter' && ev.target.id==='bank-new'){ $('[data-act="bank-add"]').click(); }
   if(ev.key==='Enter' && ev.target.id==='plan-new'){ $('[data-act="plan-add"]')?.click(); }
   if(ev.key==='Enter' && ev.target.id==='qz-in'){ ev.preventDefault(); $('[data-act="qz-type"]')?.click(); }

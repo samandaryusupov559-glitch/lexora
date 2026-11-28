@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const out=join(root,'artifacts','editorial-browser');
 await mkdir(out,{recursive:true});
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{
   try{
     const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
@@ -85,6 +85,22 @@ try{
       await page.waitForFunction(x=>document.documentElement.lang===x,l);
       if(await page.locator('h1').count()===0)throw Error('Header disappeared after '+l);
     }
+  });
+  await check('Guest previews load and the refund button opens chat',async()=>{
+    const previews=page.locator('.lx-preview img');
+    if(await previews.count()!==3)throw Error('Expected three demo screenshots');
+    for(const preview of await previews.all()){
+      await preview.scrollIntoViewIfNeeded();
+      await page.waitForFunction(img=>img.complete && img.naturalWidth===880,await preview.elementHandle());
+      if(!(await preview.getAttribute('alt'))?.trim())throw Error('Screenshot alt text missing');
+    }
+    for(const [locale,heading] of Object.entries({uz:'To‘lovni qaytarish kafolati',ru:'Гарантия возврата оплаты',en:'Money-back guarantee'})){
+      await page.locator('[data-act="lang"][data-l="'+locale+'"]').click();
+      if(await page.locator('#lx-refund-title').textContent()!==heading)throw Error('Refund copy missing for '+locale);
+    }
+    await page.locator('#lx-refund button').click();
+    await page.locator('#gs-form').waitFor();
+    await page.locator('#gs-form [data-act="dlg-close"]').first().click();
   });
   await check('Individual/group format updates quote',async()=>{
     await page.locator('[data-act="lx-fmt"][data-f="group"]').click();

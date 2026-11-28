@@ -350,14 +350,14 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   global.fetch = async (url, o) => { if (/api\.resend\.com/.test(url)) { mails.push(JSON.parse(o.body)); return { ok: mails.rsOk !== false, status: 200, json: async () => ({}) }; } return fetch0(url, o); };
   const LU = 'https://lexoralc.uz/', lm = (email, extra = {}, now = 7e12) => bot._t.loginLinkRun({ email, url: LU, lang: 'ru', ...extra }, now);
   ok('a bad address or a foreign site is refused', (await lm('nope')).code === 400 && (await lm('a@b.co', { url: 'https://evil.example/' })).code === 400);
-  ok('without keys it says off (the site falls back to Firebase)', (await lm('dil@x.com')).body.error === 'off');
+  ok('without keys it says off (the site shows an error)', (await lm('dil@x.com')).body.error === 'off');
   process.env.RESEND_API_KEY = 'rk'; process.env.RESEND_FROM = 'Lexora <login@lexoralc.uz>';
   let lr = await lm('dil@x.com');
   ok('a teacher gets one branded mail with the link', lr.code === 200 && mails.length === 1 && mails[0].to[0] === 'dil@x.com' && mails[0].from.includes('lexoralc.uz') && /oobCode=abc/.test(mails[0].html) && /oobCode=abc/.test(mails[0].text) && /Войти в Lexora/.test(mails[0].html));
   ok('a second request within a minute is held back', (await lm('dil@x.com')).code === 429 && mails.length === 1);
   ok('after a minute it works again', (await lm('dil@x.com', {}, 7e12 + 61e3)).code === 200 && mails.length === 2);
   lr = await lm('stranger@x.com');
-  ok('a stranger gets no branded mail and is told to use the Firebase one', lr.code === 200 && lr.body.sent === false && mails.length === 2);
+  ok('a stranger gets no link and is told they are not a teacher', lr.code === 403 && lr.body.error === 'notTeacher' && mails.length === 2);
   ok('the owner gets a mail', (await lm('samandaryusupov559@gmail.com')).code === 200 && mails.length === 3);
   ok('the mail exists in uz and en too', /Lexora’ga kirish/.test(bot._t.loginMail('uz', 'https://l').html) && /Sign in to Lexora/.test(bot._t.loginMail('en', 'https://l').html));
   mails.rsOk = false; ok('a Resend failure is reported', (await lm('dil@x.com', {}, 7e12 + 200e3)).code === 502);

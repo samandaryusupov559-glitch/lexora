@@ -751,7 +751,7 @@ async function loginLinkRun(body, now = Date.now()) {
   const key = process.env.RESEND_API_KEY, from = process.env.RESEND_FROM;
   if (!key || !from) return { code: 503, body: { ok: false, error: 'off' } };
   const staff = email === OWNER() || (await db.doc('staff/' + email).get()).exists;
-  if (!staff) return { code: 200, body: { ok: true, sent: false } };   // not a teacher here: the site falls back to the plain Firebase mail, as before
+  if (!staff) return { code: 403, body: { ok: false, error: 'notTeacher' } };   // not a teacher in the database: no link is sent
   const ref = db.doc('loginMail/' + crypto.createHash('sha256').update(email).digest('hex').slice(0, 40)), last = (await ref.get()).data();
   if (last && now - (last.at || 0) < 60e3) return { code: 429, body: { ok: false, error: 'wait' } };
   await ref.set({ at: now });
