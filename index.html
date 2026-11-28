@@ -6944,6 +6944,7 @@ function liveBanner(){
 // calls/{room} = {tid, uids, label, at, until, by}: who may enter; the bot (callToken) gives each of them a personal pass.
 const callOn = () => !!S.callCfg?.on && !S.demo;
 const callUrl = room => siteUrl()+'#call='+room;
+const callRoomOf = url => url?.match(/#call=([\w-]{3,80})$/)?.[1];
 async function callOpen(uids, label){
   const room='lx-'+myTid()+'-'+Date.now().toString(36), now=Date.now();
   await S.db.doc('calls/'+room).set({tid:myTid(), uids:uids.slice(0,60), label:String(label||'').slice(0,80), at:now, until:now+6*3600e3, by:S.uid});
@@ -6975,13 +6976,30 @@ async function callStart(room){
     configOverwrite:{ disableInviteFunctions:true, disableDeepLinking:true, subject:r.label||'Lexora', prejoinConfig:{enabled:true},
       toolbarButtons:['microphone','camera','desktop','fullscreen','raisehand','tileview','select-background','settings','toggle-camera','whiteboard','hangup'] },
     interfaceConfigOverwrite:{ MOBILE_APP_PROMO:false, SHOW_JITSI_WATERMARK:false } });
-  S.call={api, room, ping:setInterval(()=>{ callApi(room, true).catch(()=>{}); }, 60e3)};
-  const out=()=>{ if(S.call?.api!==api) return; callStop(); go(S.mode==='student'?'home':'inbox'); };
+  const call = S.call={api, room};
+  const ended = ()=>{
+    if(S.call!==call) return;
+    leaveCall();
+    if(S.mode==='student') toast(tr('call.e.ended'));
+  };
+  call.unsub=S.db.doc('calls/'+room).onSnapshot(s=>{
+    if(s.exists ? s.data().until<=Date.now() : !s.metadata.fromCache) ended();
+  }, ()=>{});
+  call.ping=setInterval(async()=>{
+    try{ if((await callApi(room, true)).error==='ended') ended(); }catch(e){}
+  }, 60e3);
+  const out=()=>{ if(S.call===call) leaveCall(true); };
   api.addListener('readyToClose', out); api.addListener('videoConferenceLeft', out);
 }
-function callStop(){ const c=S.call; S.call=null; S.callRoom=null; if(!c) return; clearInterval(c.ping); try{ c.api.dispose(); }catch(e){} }
+function callStop(){ const c=S.call; S.call=null; S.callRoom=null; if(!c) return; clearInterval(c.ping); c.unsub?.(); try{ c.api.dispose(); }catch(e){} }
+function leaveCall(endLesson=false){
+  const room=S.callRoom;
+  callStop();
+  go(S.mode==='student'?'home':'inbox');
+  if(endLesson && room && S.mode==='teacher') endLive(room).catch(e=>dbErr(e,'svc'));
+}
 // lesson links to a Lexora room open here, not in a new tab
-document.addEventListener('click', e=>{ const a=e.target.closest?.('a[href*="#call="]'); if(!a) return; const m=a.getAttribute('href').match(/#call=([\w-]{3,80})/); if(!m) return; e.preventDefault(); e.stopPropagation(); go('call',{room:m[1]}); }, true);
+document.addEventListener('click', e=>{ const room=callRoomOf(e.target.closest?.('a[href*="#call="]')?.getAttribute('href')); if(!room) return; e.preventDefault(); e.stopPropagation(); go('call',{room}); }, true);
 
 /* ---------- the teacher agreement (no taking students outside Lexora) ---------- */
 const agrList = () => `<ol class="agr">${[1,2,3,4,5,6].map(i=>`<li>${tr('agr.'+i)}</li>`).join('')}</ol>`;
@@ -7479,11 +7497,43 @@ function openStart(){
       closeDlg(); await goLive(url, uids, label); }catch(x){ err.textContent=lgErrText(x); } });
 }
 async function setLiveFor(uids, tid, v){ for(const uid of uids) await S.db.doc('liveFor/'+uid).set({[tid]:v},{merge:true}); }
-async function endLive(){
-  const tid=myTid(), L=myLive()||{};
-  await S.db.doc('live/'+tid).set({on:false, at:Date.now(), until:0, url:'', to:[], label:''});
-  await setLiveFor(L.to||[], tid, {on:false, at:Date.now(), until:0});
-  if(S.role==='staff') S.myLive={on:false}; else S.lives={...(S.lives||{}), [tid]:{on:false}};
+async function endLive(expectedRoom){
+  const tid=myTid(), db=S.db, uid=S.uid, live=db.doc('live/'+tid);
+  let L=myLive();
+  if(expectedRoom && (!L?.on || callRoomOf(L.url)!==expectedRoom)) L=(await live.get()).data();
+  const room=callRoomOf(L?.url);
+  if(!L?.on || (expectedRoom && expectedRoom!==room)) return;
+  const off={on:false, at:Date.now(), until:0};
+  const closed={...off, url:'', to:[], label:''};
+  const sameLesson = lesson => lesson?.on && lesson.at===L.at && lesson.url===L.url;
+  if(room){
+    const call=db.doc('calls/'+room);
+    const transact = write => db.api.runTransaction(db.fs, async tx=>{
+      if(!sameLesson((await tx.get(live.ref)).data())) return false;
+      await write(tx);
+      return true;
+    });
+    // Staff rules check each recipient's enrolment. Keep those writes in small transactions.
+    const recipients=L.to||[];
+    for(let i=0; i<recipients.length; i+=4){
+      if(!await transact(tx=>{
+        for(const student of recipients.slice(i,i+4)) tx.set(db.doc('liveFor/'+student).ref, {[tid]:off}, {merge:true});
+      })) return;
+    }
+    if(!await transact(async tx=>{
+      const snapshot=await tx.get(call.ref);
+      if(snapshot.exists() && snapshot.data().tid===tid) tx.update(call.ref, {until:0, by:uid});
+      tx.set(live.ref, closed);
+    })) return;
+    if(S.db!==db || S.uid!==uid) return;
+    if(S.callRoom===room || (S.view.name==='call' && S.view.room===room)) leaveCall();
+  } else {
+    await live.set(closed);
+    await setLiveFor(L.to||[], tid, off);
+  }
+  if(sameLesson(myLive())){
+    if(S.role==='staff') S.myLive=closed; else S.lives={...(S.lives||{}), [tid]:closed};
+  }
   renderTop(); toast(tr('c.liveOff'));
 }
 
