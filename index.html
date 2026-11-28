@@ -1827,7 +1827,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-prev[hidden],.lx-aud-p[hidden]{display:none}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
-<link rel="stylesheet" href="editorial-landing.css?v=2">
+<link rel="stylesheet" href="editorial-landing.css?v=3">
 </head>
 <body>
 
@@ -1844,7 +1844,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.11.28';
+import { LANGS, DICT } from './i18n.js?v=2026.11.28b';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -5975,12 +5975,17 @@ function vLanding(){
         <div class="lx-f main"><span class="lx-fk">${tr('lx.f1K')}</span><h3>${tr('lx.f1H')}</h3><p>${tr('lx.f1P')}</p><a class="btn" href="#teachers">${tr('c.meet')} ${LX_ARROW}</a><span class="lx-globe" aria-hidden="true"><i></i><i></i><b>L</b></span></div>
         <div class="lx-f lime"><span class="lx-fk">${tr('lx.f2K')}</span><h3>${tr('lx.f2H')}</h3><p>${tr('lx.f2P')}</p><span class="lx-sym" aria-hidden="true">✳</span></div>
         <div class="lx-f lilac"><span class="lx-fk">${tr('lx.f3K')}</span><h3>${tr('lx.f3H')}</h3><p>${tr('lx.f3P')}</p><span class="lx-sym" aria-hidden="true">◉</span></div>
-        <div class="lx-f wide"><div class="lx-ftext"><span class="lx-fk">${tr('lx.f4K')}</span><h3>${tr('lx.f4H')}</h3><p>${tr('lx.f4P')}</p></div><div class="lx-books" aria-hidden="true"><i>⌁</i><i>✺</i><i>✦</i></div></div>
+        <div class="lx-f wide lx-library">
+          <div class="lx-ftext"><h3>${tr('lx.f4H')}</h3><p>${tr('lx.f4P')}</p></div>
+          <img src="guest-previews/library.webp" width="880" height="500" loading="lazy" decoding="async" alt="${esc(tr('lx.libraryAlt'))}">
+        </div>
       </div>
       <div class="lx-previews">
-        ${['journal','homework','practice'].map(feature=>`<figure class="lx-preview">
+        ${['speak','services','city','journal','homework','practice'].map(feature=>`<figure class="lx-preview">
           <img src="guest-previews/${feature}.webp" width="880" height="500" loading="lazy" decoding="async" alt="${esc(tr('lx.preview.'+feature+'.alt'))}">
-          <figcaption><h3>${tr('lx.preview.'+feature+'.title')}</h3><p>${tr('lx.preview.'+feature+'.body')}</p></figcaption>
+          <figcaption><h3>${tr('lx.preview.'+feature+'.title')}</h3><p>${tr('lx.preview.'+feature+'.body')}</p>
+            ${feature==='city'?`<a class="btn sm" href="./lexora-city/">${tr('lx.cityPlay')} ${LX_ARROW}</a>`:''}
+          </figcaption>
         </figure>`).join('')}
       </div></section>
 

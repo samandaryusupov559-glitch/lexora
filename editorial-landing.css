@@ -216,3 +216,11 @@ body:has(.ed-stage) #top .lang button[aria-pressed="true"]{background:#2850DF;co
 @media(max-width:740px){
   .lx-previews{grid-template-columns:1fr}
 }
+
+#main:has(.ed-stage) .lx-library{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#main:has(.ed-stage) .lx-library .lx-ftext{max-width:none}
+.lx-library img{display:block;width:100%;height:auto;border:1px solid #E4E1D8;border-radius:12px}
+.lx-preview .btn{margin-top:14px}
+@media(max-width:540px){
+  #main:has(.ed-stage) .lx-library{grid-template-columns:1fr}
+}

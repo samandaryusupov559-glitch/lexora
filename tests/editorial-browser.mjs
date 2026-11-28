@@ -86,9 +86,9 @@ try{
       if(await page.locator('h1').count()===0)throw Error('Header disappeared after '+l);
     }
   });
-  await check('Guest previews load and the refund button opens chat',async()=>{
-    const previews=page.locator('.lx-preview img');
-    if(await previews.count()!==3)throw Error('Expected three demo screenshots');
+  await check('Guest feature screenshots load and the refund button opens chat',async()=>{
+    const previews=page.locator('.lx-preview img, .lx-library img');
+    if(await previews.count()!==7)throw Error('Expected seven feature screenshots');
     for(const preview of await previews.all()){
       await preview.scrollIntoViewIfNeeded();
       await page.waitForFunction(img=>img.complete && img.naturalWidth===880,await preview.elementHandle());
@@ -98,6 +98,8 @@ try{
       await page.locator('[data-act="lang"][data-l="'+locale+'"]').click();
       if(await page.locator('#lx-refund-title').textContent()!==heading)throw Error('Refund copy missing for '+locale);
     }
+    const cityLink=page.getByRole('link',{name:'Play Lexora City'});
+    if(await cityLink.getAttribute('href')!=='./lexora-city/')throw Error('Lexora City link missing');
     await page.locator('#lx-refund button').click();
     await page.locator('#gs-form').waitFor();
     await page.locator('#gs-form [data-act="dlg-close"]').first().click();
