@@ -781,7 +781,7 @@ function showTitle() {
   showOv('<div class="scr"><div class="t-right" style="max-width:640px"><p class="eyebrow">Jonli 3D til shahri</p>'
     + '<h1>Lexora <span>City</span></h1>'
     + '<p class="lead">Shaharda boshqa o\'yinchilar bilan o\'zingiz o\'rganayotgan tilda gaplashing, NPClar bilan mashq qiling va yangi so\'zlarni saqlang. Saqlangan so\'zlar katalogga tushadi.</p>'
-    + (EMBED ? '' : '<div class="join"><input id="jName" maxlength="20" placeholder="Ismingiz (nik)" value="' + esc(store.get('hj_nick', '') === 'Mehmon' ? '' : store.get('hj_nick', '')) + '"><select id="jLang">' + PUB_LANGS.map(l => '<option' + (l === store.get('hj_lang', 'English') ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><button class="btn primary" data-act="join">Jonli shaharga kirish</button></div>')
+    + (EMBED ? '' : '<div class="join"><input id="jName" maxlength="20" aria-label="Taxallusingiz" placeholder="Taxallusingiz" value="' + esc(store.get('hj_nick', '') === 'Mehmon' ? '' : store.get('hj_nick', '')) + '"><select id="jLang" aria-label="Mashq tili">' + PUB_LANGS.map(l => '<option' + (l === store.get('hj_lang', 'English') ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><button class="btn primary" data-act="join">Jonli shaharga kirish</button></div>')
     + '<div class="btns">' + (EMBED && on ? '<button class="btn primary" data-act="live">Jonli shaharga kirish' + (LX && LX.lang ? ' (' + esc(LX.lang) + ')' : '') + '</button>' : '')
     + '<button class="btn" data-act="avatar">Qahramonni sozlash</button>'
     + '<button class="btn" data-act="start">Missiyalar (yakka)</button><button class="btn" data-act="catalog">So\'zlar katalogi (' + savedCount() + ')</button></div>'
@@ -918,9 +918,9 @@ window.addEventListener('message', e => {
   if (e.origin !== location.origin) return;
   const d = e.data; if (!d || d.type !== 'lexora-user') return;
   LX = { hasPack: !!d.hasPack, uid: String(d.uid || '').replace(/[^\w-]/g, '').slice(0, 64), name: String(d.name || '').slice(0, 30), lang: String(d.lang || 'English').slice(0, 20), online: !!d.online, anon: !!d.anon };
-  applyHeroLook(); usePack(LX.lang);
+  applyHeroLook(); usePack(EMBED ? LX.lang : store.get('hj_lang', 'English'));
   S.saved = store.get(SKEY(), {}); loadProg(); S.hasPack = LX.hasPack; $('#wCount').textContent = savedCount();
-  if (S.mode === 'catalog') renderCatalog(); else if (S.mode === 'title') showTitle();
+  if (S.mode === 'catalog') renderCatalog(); else if (EMBED && S.mode === 'title') showTitle();
 });
 if (EMBED && window.parent !== window) { try { window.parent.postMessage({ type: 'hj-ready' }, location.origin); } catch (e) {} }
 const hot = window.claude && window.claude.hot;
