@@ -306,4 +306,4 @@ if (!EMBED) {
     const cb = document.querySelector('[data-act=catalog]'); if (cb) cb.textContent = "So'zlar katalogi (" + savedCount() + ')';
   });
 }
-if (!EMBED && HOSTED) pubStart(store.get('hj_nick', 'Mehmon'), store.get('hj_lang', 'English')).then(ok => { if (ok && S.mode === 'title') setTimeout(showTitle, 60); });
+if (!EMBED && HOSTED) pubStart(store.get('hj_nick', 'Mehmon'), store.get('hj_lang', 'English'));
