@@ -604,9 +604,12 @@ exports.callToken = onRequest({ cors: CALL_ORIGINS, invoker: 'public' }, async (
    Only the owner is never limited; invited teachers do not use the Speaking Buddy (403 'teacher').
    POST {action:'status'|'start'|'end', lang}  with  Authorization: Bearer <Firebase ID token>
    Needs the ELEVENLABS_API_KEY setting (GitHub secret, written to functions/.env by the workflow). */
-const SPEAK_AGENTS = { English: 'agent_3201m7f6ds26e77rjbtk5df4k7qh', Russian: 'agent_8701m7f70eysf0aa39cfccvgqpvw' };
+const SPEAK_AGENTS = { English: 'agent_3201m7f6ds26e77rjbtk5df4k7qh', Russian: 'agent_8701m7f70eysf0aa39cfccvgqpvw', Uzbek: 'agent_2401m8pfw7aeebsvfyawcvt35xfj' };
 // The free try uses its own copies of the agents whose own limit is 60 seconds, so ElevenLabs closes the chat itself (the page timer alone could be bypassed).
-const SPEAK_TRIAL_AGENTS = { English: 'agent_2301m7sc8x8vfx0tej03jprhdgxz', Russian: 'agent_2001m7sc8y8qesm9nv2ka4gvptes' };
+const SPEAK_TRIAL_AGENTS = { English: 'agent_2301m7sc8x8vfx0tej03jprhdgxz', Russian: 'agent_2001m7sc8y8qesm9nv2ka4gvptes', Uzbek: 'agent_2201m8pg6p5ee69b59ex5wxgmprn' };
+// These six private agents have fixed study instructions and session context placeholders.
+// Student context is passed as dynamic variables; clients cannot replace the system prompt.
+const speakAgent = (lang, trial) => (trial ? SPEAK_TRIAL_AGENTS : SPEAK_AGENTS)[lang];
 const SPEAK_FREE = 1;
 const SPEAK_TRIAL_SECS = 60;    // the free try is one minute of talking (the page closes the chat then)
 const SPEAK_CAP = 300;          // seconds; the same as the agents' own limit
@@ -634,6 +637,28 @@ async function speakTake(uid, lang, now) {
 async function speakGive(uid, now) {   // a trial taken for a link that could not be made goes back
   const ref = db.doc('speakUse/' + uid);
   await db.runTransaction(async tx => { const cur = await tx.get(ref), d = (cur.exists && cur.data()) || {}; tx.set(ref, { ...d, used: Math.max(0, (+d.used || 0) - 1), log: (d.log || []).slice(0, -1) }); });
+}
+async function speakTrialId(uid, now, cid) {
+  const ref = db.doc('speakUse/' + uid);
+  await db.runTransaction(async tx => {
+    const cur = await tx.get(ref), d = (cur.exists && cur.data()) || {}, log = d.log || [];
+    tx.set(ref, { ...d, log: log.map(x => x.at === now ? { ...x, cid } : x) });
+  });
+}
+async function speakReview(uid, cid) {
+  if (!/^[\w-]{1,100}$/.test(cid)) return { code: 400, body: { ok: false, error: 'input' } };
+  const d = (await db.doc('speakUse/' + uid).get()).data() || {};
+  if (![...(d.log || []), ...(d.hist || []), d.pend || {}].some(x => x.cid === cid)) return { code: 403, body: { ok: false, error: 'auth' } };
+  const key = elKey(); if (!key) return { code: 503, body: { ok: false, error: 'off' } };
+  const base = 'https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(cid);
+  const headers = { 'xi-api-key': key };
+  const [r, sr] = await Promise.all([fetch(base, { headers }), fetch(base + '/summary', { headers })]);
+  if (!r.ok) return { code: 502, body: { ok: false, error: 'upstream' } };
+  const j = await r.json(), summary = sr.ok ? await sr.json() : {};
+  if (j.status !== 'done' && j.status !== 'failed') return { code: 202, body: { ok: false, error: 'processing' } };
+  const transcript = (j.transcript || []).filter(m => (m.role === 'agent' || m.role === 'user') && typeof m.message === 'string')
+    .slice(0, 100).map(m => ({ role: m.role, text: m.message.slice(0, 1800) }));
+  return { code: 200, body: { ok: true, summary: String(summary.transcript_summary || '').slice(0, 5000), transcript } };
 }
 // a paid conversation is held before the link is asked for, so two tabs cannot run two conversations on one balance
 async function speakHold(uid, lang, now) {
@@ -678,13 +703,18 @@ async function speakSettle(uid, now) {
   return true;
 }
 async function speakRun(uid, body, now = Date.now()) {
-  const lang = String((body || {}).lang || ''), agent = SPEAK_AGENTS[lang], action = (body || {}).action;
-  if (!agent) return { code: 400, body: { ok: false, error: 'lang' } };
+  const lang = String((body || {}).lang || ''), action = (body || {}).action;
+  if (!['English', 'Russian', 'Uzbek'].includes(lang)) return { code: 400, body: { ok: false, error: 'lang' } };
   const who = await senderOf(uid), staff = !!(who && who.owner);
   if (who && !who.owner) return { code: 403, body: { ok: false, error: 'teacher', ...(await speakState(uid, now)) } };   // invited teachers do not use it
+  if (action === 'review') return speakReview(uid, String(body.cid || ''));
   if (!staff) { try { await speakSettle(uid, now); } catch (e) { logger.error('speakSettle', e); } }   // yesterday's conversation is paid for before anything else
-  const st = await speakState(uid, now), info = { ...st, staff };
+  const st = await speakState(uid, now), info = { ...st, staff, available: !!speakAgent(lang, false) && !!speakAgent(lang, true), tutorAvailable: true };
   if (action !== 'start') return { code: 200, body: { ok: true, ...info } };
+  const mode = body.mode === 'tutor' ? 'tutor' : 'practice';
+  const subject = String(body.subject || '').trim().slice(0, 100), topic = String(body.topic || '').trim().slice(0, 200), notes = String(body.notes || '').trim().slice(0, 1800);
+  if (!info.available || (mode === 'tutor' && !info.tutorAvailable)) return { code: 503, body: { ok: false, error: 'off', ...info } };
+  if (mode === 'tutor' && (!subject || !topic)) return { code: 400, body: { ok: false, error: 'input', ...info } };
   const key = elKey();
   if (!key) return { code: 503, body: { ok: false, error: 'off' } };
   let trial = false, held = false;
@@ -697,12 +727,14 @@ async function speakRun(uid, body, now = Date.now()) {
     }
   }
   try {
-    const r = await fetch('https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=' + encodeURIComponent(trial ? SPEAK_TRIAL_AGENTS[lang] : agent) + (held ? '&include_conversation_id=true' : ''), { headers: { 'xi-api-key': key } });
+    const r = await fetch('https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=' + encodeURIComponent(speakAgent(lang, trial)) + '&include_conversation_id=true', { headers: { 'xi-api-key': key } });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.signed_url) { const e = new Error('elevenlabs ' + r.status); e.why = r.status + ' ' + JSON.stringify(j.detail || j).slice(0, 130) + ' | key: ' + key.length + ' chars, starts ' + key.slice(0, 3); throw e; }
+    if (!r.ok || !j.signed_url) { const e = new Error('elevenlabs ' + r.status); e.why = r.status + ' ' + JSON.stringify(j.detail || j).slice(0, 130); throw e; }
+    if (mode === 'tutor' && !j.conversation_id) throw new Error('ElevenLabs did not return a tutor conversation id');
+    if (trial && j.conversation_id) await speakTrialId(uid, now, String(j.conversation_id));
     if (held) await speakRelease(uid, String(j.conversation_id || ''), true);   // keeps the hold, writes the conversation id
     const after = trial || held ? await speakState(uid, now) : st;
-    return { code: 200, body: { ok: true, signedUrl: j.signed_url, ...after, staff } };
+    return { code: 200, body: { ok: true, signedUrl: j.signed_url, cid: String(j.conversation_id || ''), ...after, staff } };
   } catch (e) {
     if (trial) await speakGive(uid, now);
     if (held) await speakRelease(uid, '');   // nothing started: the hold goes

@@ -25,6 +25,7 @@ await env.withSecurityRulesDisabled(async c => { const db=c.firestore();
 const T = env.authenticatedContext('teach', {email:'samandaryusupov559@gmail.com', email_verified:true}).firestore();
 const FAKE = env.authenticatedContext('fake', {email:'samandaryusupov559@gmail.com', email_verified:false}).firestore();
 const A = env.authenticatedContext('alice', {email:'alice@x.com', email_verified:false}).firestore();
+const B = env.authenticatedContext('bob', {email:'bob@x.com', email_verified:false}).firestore();
 const N = env.unauthenticatedContext().firestore();
 let pass=0, fail=0;
 async function t(name, p, ok){ try{ await (ok?assertSucceeds(p):assertFails(p)); pass++; console.log('  ok  ', name); }catch(e){ fail++; console.log('  FAIL', name, e.message); } }
@@ -38,6 +39,12 @@ await t('student sets own balance to 0', setDoc(doc(A,'balances/alice'),{left:0}
 await t('student reads own balance', getDoc(doc(A,'balances/alice')), true);
 await t("student reads someone else's balance", getDoc(doc(A,'balances/bob')), false);
 await t('student lists all balances', getDocs(collection(A,'balances')), false);
+console.log('Private study packs');
+const pack={cid:'conv_1',subject:'Economics',topic:'Supply',cards:[],turns:[],at:now};
+await t('student saves own study pack', setDoc(doc(A,'studyPacks/alice/packs/conv_1'),pack), true);
+await t('student reads own study pack', getDoc(doc(A,'studyPacks/alice/packs/conv_1')), true);
+await t('student cannot read another student’s study pack', getDoc(doc(B,'studyPacks/alice/packs/conv_1')), false);
+await t('student cannot write another student’s study pack', setDoc(doc(B,'studyPacks/alice/packs/conv_2'),{...pack,cid:'conv_2'}), false);
 console.log('Someone pretending to be the teacher');
 await t('unverified account with teacher email reads ledger', getDocs(collection(FAKE,'ledger/main/students')), false);
 await t('unverified account with teacher email writes payment', setDoc(doc(FAKE,'ledger/main/payments/x'),{amount:1}), false);

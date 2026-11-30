@@ -190,6 +190,14 @@ Har bir talaba va ustoz shaxsiy kirish ruxsatini oladi (faqat o'sha dars, o'sha 
 
 ## Fayllar
 
+### Speaking Buddy: o‘zbek tili va o‘quv tutori
+
+ElevenLabs’da o‘zbek tilida gapiradigan ikkita maxfiy agent sozlangan: asosiy agent suhbatini 300 soniya, bepul sinov agenti 60 soniya bilan cheklaydi. Ovoz va boshlang‘ich xabar o‘zbek tilida. Agent identifikatorlari kodda ko‘rsatilgan; suhbatni boshlash uchun mavjud `ELEVENLABS_API_KEY` deployment secret’i kerak.
+
+Olti agentning doimiy ko‘rsatmalarida har qanday fandan savolni o‘zbekchaga tarjima qilish, sodda tushuntirish, o‘quvchidan o‘z so‘zlari bilan qayta aytishni so‘rash, xatolarni tuzatish va tushunmaguncha keyingisiga o‘tmaslik yozilgan. Har bir ko‘rsatmada `{{study_mode}}`, `{{study_subject}}`, `{{study_topic}}`, `{{study_notes}}` o‘zgaruvchilari bor. Sayt mavzu va qaydlarni shu o‘zgaruvchilar orqali uzatadi; mijozga system prompt’ni almashtirish huquqi berilmagan.
+
+Talaba suhbat tugagach **O‘quv to‘plamini yaratish** tugmasini bosadi. ElevenLabs suhbat matni va avtomatik xulosasi tayyor bo‘lganda Lexora eslash testi, kartalar va moslashtirish o‘yinini yaratadi. **Hali qiyin / Esimda qoldi** javoblariga qarab takrorlash muddati 1, 3, 7, 14 va 30 kun oralig‘ida o‘zgaradi. To‘plam Firebase’da o‘quvchining akkauntiga saqlanadi; yuklash muvaffaqiyatsiz bo‘lsa, brauzer xotirasidagi nusxa qoladi. **Konspektni PDF qilib saqlash** chop etish oynasini ochadi; u yerdan **Save as PDF** ni tanlash mumkin. Avtomatik savollar suhbatdagi tutor tushuntirishlaridan tuziladi; muhim faktlarni o‘quvchi tekshirishi lozim.
+
 | Fayl | Nima uchun |
 |---|---|
 | `index.html` | Butun sayt: dizayn, o'qituvchi va talaba sahifalari |

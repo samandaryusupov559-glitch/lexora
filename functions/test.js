@@ -278,14 +278,18 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   console.log('Speaking Buddy');
   const tgFetch = global.fetch; let elCalls = 0, elOk = true, cidN = 0, noCid = false; const convs = {};   // convs[cid] = {status, dur} or a status code number
   global.fetch = async (url) => { if (!/api\.elevenlabs\.io/.test(url)) return tgFetch(url); elCalls++;
+    const summary = /conversations\/([^/?]+)\/summary$/.exec(url);
+    if (summary) return { ok: true, json: async () => ({ transcript_summary: 'Understood the example after a correction.' }) };
     const cm = /conversations\/([^/?]+)$/.exec(url);
     if (cm) { const c = convs[cm[1]]; if (typeof c === 'number') return { ok: false, status: c, json: async () => ({}) };
-      return { ok: !!c, status: c ? 200 : 404, json: async () => (c ? { status: c.status, metadata: { call_duration_secs: c.dur } } : {}) }; }
+      return { ok: !!c, status: c ? 200 : 404, json: async () => (c ? { status: c.status, metadata: { call_duration_secs: c.dur }, transcript:c.transcript||[] } : {}) }; }
     const cid = 'conv_' + (++cidN);
     return { ok: elOk, status: elOk ? 200 : 500, json: async () => (elOk ? { signed_url: 'wss://x/?agent=' + /agent_id=([^&]+)/.exec(url)[1], ...(/include_conversation_id=true/.test(url) && !noCid ? { conversation_id: cid } : {}) } : {}) }; };
   users.s3 = { email: 'kid@x.com', emailVerified: true };
   const sp = (uid, body, now = 5e12) => bot._t.speakRun(uid, body, now);
   ok('an unknown language is refused', (await sp('s3', { action: 'start', lang: 'Klingon' })).code === 400);
+  let uz = await sp('s3', { action:'status', lang:'Uzbek' });
+  ok('Uzbek has paid and 60-second trial voice agents', uz.body.available === true && uz.body.tutorAvailable === true);
   let sr = await sp('s3', { action: 'status', lang: 'English' });
   ok('status shows 1 free left (a 1-minute try) and does not use one', sr.code === 200 && sr.body.trialSecs === 60 && sr.body.left === 1 && sr.body.used === 0 && !sr.body.paid && sr.body.secs === 0 && elCalls === 0);
   sr = await sp('s3', { action: 'start', lang: 'English' });
@@ -293,6 +297,15 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   process.env.ELEVENLABS_API_KEY = 'k';
   sr = await sp('s3', { action: 'start', lang: 'English' });
   ok('first conversation: signed link, 0 left', sr.code === 200 && /agent_2301/.test(sr.body.signedUrl) && sr.body.left === 0);
+  users.s5 = { email:'s5@x.com', emailVerified:true };
+  uz = await sp('s5', { action:'start', lang:'Uzbek', mode:'tutor', subject:'Economics', topic:'Supply and demand' });
+  ok('Uzbek tutor signs its own trial agent without a prompt override', uz.code === 200 && /agent_2201m8pg6p5ee69b59ex5wxgmprn/.test(uz.body.signedUrl) && !('tutorPrompt' in uz.body) && !!uz.body.cid);
+  const studyId=uz.body.cid;
+  convs[studyId]={status:'done',dur:60,transcript:[{role:'user',message:'I am confused.'},{role:'agent',message:'Let us use an example.'}]};
+  let review=await sp('s3', {action:'review', lang:'Uzbek', cid:studyId});
+  ok('another student cannot download the tutor transcript', review.code===403);
+  review=await sp('s5', {action:'review', lang:'Uzbek', cid:studyId});
+  ok('the student can retrieve a completed recap and transcript', review.code===200 && review.body.summary && review.body.transcript.length===2);
   const calls0 = elCalls; sr = await sp('s3', { action: 'start', lang: 'Russian' });
   ok('second is refused with 402 and no link is asked for', sr.code === 402 && sr.body.error === 'paywall' && elCalls === calls0);
   // ---- paid minutes: a prepaid balance, the real length is taken off after each conversation
