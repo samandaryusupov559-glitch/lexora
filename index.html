@@ -475,6 +475,7 @@ textarea.hand:focus{outline:none;border-color:var(--pen);box-shadow:0 0 0 3px co
 .sb-box{display:grid;gap:14px;justify-items:start;align-content:start}
 .sb-box>*{margin:0}
 .sb-box h3{font-size:20px}
+.sb-box elevenlabs-convai[layout="page"]{display:block;width:100%;height:clamp(360px,65vh,600px)}
 .sb-study{display:grid;gap:14px;margin:16px 0}
 .sb-study-fields{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr);gap:12px}
 .sb-study textarea{min-height:85px;resize:vertical}
@@ -1851,7 +1852,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.11.28b';
+import { LANGS, DICT } from './i18n.js?v=2026.11.30b';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -7700,7 +7701,12 @@ function sbScript(){
   if(sbPromise) return sbPromise;
   sbPromise = new Promise((ok,bad)=>{
     const s=document.createElement('script'); s.src=SB_SRC; s.async=true; s.type='text/javascript';
-    s.onload=()=>ok(); s.onerror=()=>{ sbPromise=null; s.remove(); bad(new Error('load')); };
+    s.onload=()=>{
+      if(customElements.get('elevenlabs-convai')) return ok();
+      const t=setTimeout(()=>{ sbPromise=null; bad(new Error('widget')); },15000);
+      customElements.whenDefined('elevenlabs-convai').then(()=>{ clearTimeout(t); ok(); });
+    };
+    s.onerror=()=>{ sbPromise=null; s.remove(); bad(new Error('load')); };
     document.head.appendChild(s);
   });
   return sbPromise;
@@ -7726,7 +7732,7 @@ function sbSavePacks(packs, changed){
 function sbLoadPacks(){
   if(!S.db || !S.uid || S._sbPacksUid===S.uid) return;
   S._sbPacksUid=S.uid;
-  S.db.collection('studyPacks').doc(S.uid).collection('packs').orderBy('at','desc').limit(30).get().then(q=>{
+  S.db.collection('studyPacks').doc(S.uid).collection('packs').get().then(q=>{
     const local=sbPacks(), map=new Map(local.map(p=>[p.cid,p]));
     q.docs.forEach(d=>{ const remote=d.data(), old=map.get(d.id); if(!old || (remote.revisedAt||remote.at||0)>(old.revisedAt||old.at||0)) map.set(d.id,remote); });
     LS.set(sbPacksKey(),[...map.values()].sort((a,b)=>b.at-a.at).slice(0,30)); if(S.view.name==='speak'){ if(document.activeElement?.closest('.sb-study')) sbReadStudy(); renderMain(); }
@@ -7793,12 +7799,16 @@ function sbMount(lang, url, limit, paid, study, sid){
   x.live=lang; clearTimeout(x.t);
   b.dataset.l=lang;
   const context={study_mode:study?'tutor':'practice',study_subject:study?.subject||'none',study_topic:study?.topic||'none',study_notes:study?.notes||'none',lexora_session:sid||'none'};
-  b.innerHTML=`<p>${tr('sb.ready')}</p><p class="small muted">${tr('sb.keep')}</p><elevenlabs-convai signed-url="${esc(url)}" dynamic-variables="${esc(JSON.stringify(context))}"></elevenlabs-convai>${study?`<button class="btn sm" data-act="sb-review" data-id="${esc(sbSt().studyCid||'')}">${tr('sb.createPack')}</button>`:''}`;
-  // the chat is closed after SB_MAX_MIN minutes (the link itself lives 15); a new start (a new trial) is needed
-  // the chat ends when the minutes run out, even before 5 minutes (limit = seconds left); a free try lasts 1 minute
+  b.innerHTML=`<p>${tr('sb.ready')}</p><p class="small muted">${tr('sb.keep')}</p><elevenlabs-convai layout="page" signed-url="${esc(url)}" dynamic-variables="${esc(JSON.stringify(context))}"></elevenlabs-convai>${study?`<button class="btn sm" data-act="sb-review" data-id="${esc(sbSt().studyCid||'')}">${tr('sb.createPack')}</button>`:''}`;
+  // Wait for the user to press Call before starting their speaking-time timer.
+  // An unused signed link expires after 15 minutes; paid and trial agents enforce their own call limits too.
   const cap=SB_MAX_MIN*60, secs=limit>0 ? Math.min(cap, limit) : cap, byBalance=!!paid && limit>0 && limit<=cap;
-  x.t=setTimeout(()=>{ x.live=''; x.out=byBalance; if(S.view.name==='speak'){ $('#sb-box')?.querySelector('elevenlabs-convai')?.remove(); renderMain(); }
-    setTimeout(()=>{ x.info=null; if(S.view.name==='speak') renderMain(); }, 8000); }, secs*1000);
+  const end=()=>{ x.live=''; x.out=byBalance; if(S.view.name==='speak'){ $('#sb-box')?.querySelector('elevenlabs-convai')?.remove(); renderMain(); }
+    setTimeout(()=>{ x.info=null; if(S.view.name==='speak') renderMain(); }, 8000); };
+  x.t=setTimeout(end,15*60*1000);
+  b.querySelector('elevenlabs-convai')?.addEventListener('elevenlabs-convai:call',()=>{
+    clearTimeout(x.t); x.t=setTimeout(end,secs*1000);
+  },{once:true});
 }
 function vSpeak(){
   if(S.role==='staff') return `<div class="page-head"><div><h1>${tr('sb.h')}</h1></div></div><div class="notice">${tr('sb.teachersOff')}</div>`;   // invited teachers do not use it
