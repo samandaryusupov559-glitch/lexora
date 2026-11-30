@@ -244,6 +244,18 @@ service cloud.firestore {
       allow read: if isMe(uid) || isTeacher();
       allow write: if false;
     }
+    // Review packs belong to their student; no other student can see the transcript or notes.
+    match /studyPacks/{uid}/packs/{cid} {
+      allow read: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['cid','subject','topic','notes','summary','turns','cards','at','revisedAt'])
+        && request.resource.data.cid == cid
+        && request.resource.data.subject is string && request.resource.data.subject.size() <= 100
+        && request.resource.data.topic is string && request.resource.data.topic.size() <= 200
+        && request.resource.data.cards is list && request.resource.data.cards.size() <= 10
+        && request.resource.data.turns is list && request.resource.data.turns.size() <= 100;
+      allow delete: if isMe(uid);
+    }
     // "I paid" requests for the newspaper / the pack. Changes nothing by itself.
     match /passOrders/{uid} {
       allow read: if isMe(uid) || isTeacher();

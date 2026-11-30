@@ -475,6 +475,13 @@ textarea.hand:focus{outline:none;border-color:var(--pen);box-shadow:0 0 0 3px co
 .sb-box{display:grid;gap:14px;justify-items:start;align-content:start}
 .sb-box>*{margin:0}
 .sb-box h3{font-size:20px}
+.sb-study{display:grid;gap:14px;margin:16px 0}
+.sb-study-fields{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr);gap:12px}
+.sb-study textarea{min-height:85px;resize:vertical}
+.sb-study-history{display:flex;flex-wrap:wrap;gap:8px}
+.sb-pack{display:grid;gap:12px}.sb-review-card{padding:14px;border:1px solid var(--line);border-radius:12px}
+.sb-review-card p{margin:6px 0}.sb-match{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.sb-study-fields{grid-template-columns:1fr}}
 .lg-hist{display:flex;flex-direction:column;gap:4px;max-height:230px;overflow:auto}
 .lg-hist .h{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 6px 6px 10px;border-radius:10px;background:var(--sheet-2);font-size:14.5px}
 dialog.dlg{border:1px solid var(--line);border-top:4px solid var(--pen);border-radius:8px 8px 18px 18px;background:var(--sheet);color:var(--ink);padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 32px);box-shadow:0 30px 70px -20px var(--shadow);overflow:hidden}
@@ -7684,7 +7691,7 @@ function libSync(){
 }
 const libIcon = k => k==='audio'?'🎧':k==='video'?'🎬':k==='link'?'🔗':'📘';
 /* ---------------- Speaking Buddy (ElevenLabs voice agents, one per language) ---------------- */
-const SB_LANGS = ['English','Russian'];   // the agents themselves are private; the speakToken function holds their ids
+const SB_LANGS = ['English','Russian','Uzbek'];   // private agents are selected by speakToken
 const SB_SRC = 'https://unpkg.com/@elevenlabs/convai-widget-embed';
 const SB_MAX_MIN = 5;   // a conversation is closed on the page after this many minutes
 let sbPromise = null;
@@ -7702,20 +7709,90 @@ function sbScript(){
 // (a person whose languages are not known yet gets English, like everywhere else on the site)
 function sbLangs(){
   const mine=myLangs(), ls=mine.filter(l=>SB_LANGS.includes(l));
+  if(S.view.sbMode==='tutor') return [...new Set([...ls, 'Uzbek'])];
   return ls.length || mine.length ? ls : ['English'];
 }
 function sbCur(){ const ls=sbLangs(), f=S.view; if(!ls.includes(f.lang)) f.lang=ls[0]||''; return f.lang; }
 const sbSt = () => S.sb ||= {info:null, busy:false, err:'', live:'', t:0};
-async function sbApi(action, lang){
+const sbStudyKey = () => 'sb-study:'+S.uid;
+const sbStudy = () => LS.get(sbStudyKey(), {subject:'',topic:'',notes:'',recent:[]});
+const sbPacksKey = () => 'sb-packs:'+S.uid;
+const sbPacks = () => LS.get(sbPacksKey(), []);
+function sbSavePacks(packs, changed){
+  if(changed) changed.revisedAt=Date.now();
+  LS.set(sbPacksKey(),packs.slice(0,30));
+  if(changed && S.db && S.uid) S.db.collection('studyPacks').doc(S.uid).collection('packs').doc(changed.cid).set(changed).catch(()=>{});
+}
+function sbLoadPacks(){
+  if(!S.db || !S.uid || S._sbPacksUid===S.uid) return;
+  S._sbPacksUid=S.uid;
+  S.db.collection('studyPacks').doc(S.uid).collection('packs').orderBy('at','desc').limit(30).get().then(q=>{
+    const local=sbPacks(), map=new Map(local.map(p=>[p.cid,p]));
+    q.docs.forEach(d=>{ const remote=d.data(), old=map.get(d.id); if(!old || (remote.revisedAt||remote.at||0)>(old.revisedAt||old.at||0)) map.set(d.id,remote); });
+    LS.set(sbPacksKey(),[...map.values()].sort((a,b)=>b.at-a.at).slice(0,30)); if(S.view.name==='speak'){ if(document.activeElement?.closest('.sb-study')) sbReadStudy(); renderMain(); }
+  }).catch(()=>{ S._sbPacksUid=''; });
+}
+const sbNext = (card, hard) => {
+  const step = hard ? 0 : Math.min((card.step||0)+1,5);
+  const days = [1,1,3,7,14,30][step];
+  return { ...card, step, due:Date.now()+days*864e5 };
+};
+function sbMakePack(meta, data){
+  const turns=data.transcript||[], agent=turns.filter(x=>x.role==='agent' && x.text.trim().length>35);
+  const cards=agent.map((m,i)=>{
+    const before=turns.slice(0,turns.indexOf(m)), preceding=before.slice().reverse().find(x=>x.role==='user');
+    const earlier=before.slice().reverse().find(x=>x.role==='agent' && x.text.includes('?'));
+    const q=earlier?.text.match(/[^.!\n]*\?/)?.[0]?.trim().slice(0,200)||meta.topic;
+    const hard=!!preceding && /don't understand|confus|not sure|tushunmadim|qiyin|bilmayman|не понимаю|сложно|не знаю/i.test(preceding.text);
+    return {q, a:m.text, step:0, due:Date.now(), id:i, hard};
+  }).sort((a,b)=>Number(b.hard)-Number(a.hard)).slice(0,10).map((c,i)=>({...c,id:i}));
+  return {...meta, summary:data.summary||'', turns, cards, at:Date.now()};
+}
+function sbPackHtml(){
+  const packs=sbPacks(); if(!packs.length) return '';
+  const chosen=packs.find(p=>p.cid===S.view.sbPack)||packs[0], due=chosen.cards.filter(c=>c.due<=Date.now());
+  const quiz=S.view.sbQuiz??-1, match=S.view.sbMatch??-1;
+  return `<div class="card section sb-pack"><h3>${tr('sb.packs')}</h3><div class="sb-study-history">${packs.map(p=>`<button class="btn sm" data-act="sb-pack" data-id="${esc(p.cid)}" aria-pressed="${p.cid===chosen.cid}">${esc(p.subject)} · ${esc(p.topic)}</button>`).join('')}</div>
+    <p class="small muted">${tr('sb.reviewDue',{n:due.length})}</p><h3>${esc(chosen.topic)}</h3>${chosen.summary?`<p>${esc(chosen.summary)}</p>`:''}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pen sm" data-act="sb-pdf">${tr('sb.pdf')}</button><button class="btn sm" data-act="sb-refresh" data-id="${esc(chosen.cid)}">${tr('sb.refresh')}</button></div>
+    <div class="sb-review-card"><b>${tr('sb.quiz')}</b><p>${chosen.cards.length?esc(chosen.cards[(quiz>=0?quiz:0)%chosen.cards.length].q):tr('sb.noCards')}</p>${chosen.cards.length?`<button class="btn sm" data-act="sb-answer">${S.view.sbAnswer?tr('sb.hide'):tr('sb.reveal')}</button>${S.view.sbAnswer?`<p>${esc(chosen.cards[(quiz>=0?quiz:0)%chosen.cards.length].a)}</p><div class="row" style="gap:8px"><button class="btn sm" data-act="sb-grade" data-hard="1">${tr('sb.hard')}</button><button class="btn pen sm" data-act="sb-grade" data-hard="0">${tr('sb.gotIt')}</button></div>`:''}`:''}</div>
+    <div class="sb-review-card"><b>${tr('sb.flash')}</b><p>${chosen.cards.length?esc(chosen.cards[0].q):tr('sb.noCards')}</p>${chosen.cards.length?`<details><summary>${tr('sb.reveal')}</summary><p>${esc(chosen.cards[0].a)}</p></details>`:''}</div>
+    ${chosen.cards.length>1?`<div class="sb-review-card"><b>${tr('sb.game')}</b><p>${tr('sb.gameP')}</p><div class="sb-match">${chosen.cards.slice(0,4).map((c,i)=>`<button class="btn sm" data-act="sb-match" data-i="${i}" aria-pressed="${match===i}">${esc(c.q.slice(0,70))}</button>`).join('')}</div><div class="sb-match" style="margin-top:8px">${chosen.cards.slice(0,4).map((_,i,a)=>a[(i+1)%a.length]).map(c=>`<button class="btn sm" data-act="sb-pair" data-i="${c.id}">${esc(c.a.slice(0,95))}</button>`).join('')}</div>${S.view.sbMatchResult?`<p role="status">${tr(S.view.sbMatchResult==='yes'?'sb.matchYes':'sb.matchNo')}</p>`:''}</div>`:''}
+    <p class="small muted">${tr('sb.repetition')}</p></div>`;
+}
+async function sbReview(cid){
+  const x=sbSt(); x.reviewing=true; x.reviewErr='';
+  try { const r=await sbApi('review',sbCur(),{cid});
+    if(!r.ok || !r.transcript?.length){ x.reviewErr=r.error==='processing'?tr('sb.processing'):tr('sb.reviewError'); return; }
+    const d=sbStudy(), meta=(d.recent||[]).find(e=>e.cid===cid)||{subject:d.subject||'',topic:d.topic||''};
+    const packs=sbPacks(), old=packs.find(p=>p.cid===cid), pack=sbMakePack({...meta,cid},r);
+    if(old) pack.cards=pack.cards.map((c,i)=>old.cards[i]?.q===c.q?{...c,step:old.cards[i].step,due:old.cards[i].due}:c);
+    sbSavePacks([pack,...packs.filter(p=>p.cid!==cid)],pack); S.view.sbPack=cid;
+    $('#sb-box elevenlabs-convai')?.remove(); x.live=''; x.studyCid=''; x.info=null;
+  }catch(e){ x.reviewErr=tr('sb.reviewError'); }
+  finally { x.reviewing=false; if($('#sb-box elevenlabs-convai') && x.reviewErr){ const p=$('#sb-review-status')||document.createElement('p'); p.id='sb-review-status'; p.setAttribute('role','status'); p.textContent=x.reviewErr; $('#sb-box')?.appendChild(p); } else renderMain(); }
+}
+function sbPrintPack(pack){
+  const html=`<!doctype html><html lang="${LANG}"><meta charset="utf-8"><title>${esc(pack.subject)} · ${esc(pack.topic)}</title><style>body{font:16px/1.5 Arial,sans-serif;color:#1f2540;max-width:780px;margin:40px auto;padding:0 20px}h1{font-size:28px}h2{margin-top:28px}article{break-inside:avoid;border-top:1px solid #ddd;padding:8px 0}small{color:#667}button{display:block;margin:18px 0;padding:10px}@media print{button{display:none}body{margin:0}}</style><h1>${esc(pack.subject)} · ${esc(pack.topic)}</h1><small>Lexora Speaking Buddy · ${new Date(pack.at).toLocaleDateString()}</small><h2>${esc(tr('sb.recap'))}</h2><p>${esc(pack.summary||pack.notes||'')}</p><h2>${esc(tr('sb.flash'))}</h2>${pack.cards.map(c=>`<article><b>${esc(c.q)}</b><p>${esc(c.a)}</p></article>`).join('')}<h2>${esc(tr('sb.transcript'))}</h2>${pack.turns.map(m=>`<article><b>${m.role==='agent'?'Tutor':'Student'}</b><p>${esc(m.text)}</p></article>`).join('')}<button onclick="print()">${esc(tr('sb.pdf'))}</button></html>`;
+  const w=window.open('','_blank'); if(!w){ toast(tr('sb.popup')); return; }
+  w.document.open(); w.document.write(html); w.document.close(); w.focus(); setTimeout(()=>w.print(),500);
+}
+function sbReadStudy(){
+  const d=sbStudy(); d.subject=($('#sb-subject')?.value??d.subject??'').trim().slice(0,100);
+  d.topic=($('#sb-topic')?.value??d.topic??'').trim().slice(0,200);
+  d.notes=($('#sb-notes')?.value??d.notes??'').trim().slice(0,1800);
+  LS.set(sbStudyKey(),d); return d;
+}
+async function sbApi(action, lang, extra={}){
   const tok=await S.user.getIdToken();
-  const r=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/speakToken`, {method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+tok}, body:JSON.stringify({action, lang})});
+  const r=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/speakToken`, {method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+tok}, body:JSON.stringify({action, lang, ...extra})});
   try{ return await r.json(); }catch(e){ return {ok:false, error:'server'}; }
 }
-function sbMount(lang, url, limit, paid){
+function sbMount(lang, url, limit, paid, tutorPrompt){
   const b=$('#sb-box'), x=sbSt(); if(!b || S.view.name!=='speak') return;
   x.live=lang; clearTimeout(x.t);
   b.dataset.l=lang;
-  b.innerHTML=`<p>${tr('sb.ready')}</p><p class="small muted">${tr('sb.keep')}</p><elevenlabs-convai signed-url="${esc(url)}"></elevenlabs-convai>`;
+  b.innerHTML=`<p>${tr('sb.ready')}</p><p class="small muted">${tr('sb.keep')}</p><elevenlabs-convai signed-url="${esc(url)}"${tutorPrompt?` override-prompt="${esc(tutorPrompt)}"`:''}></elevenlabs-convai>${tutorPrompt?`<button class="btn sm" data-act="sb-review" data-id="${esc(sbSt().studyCid||'')}">${tr('sb.createPack')}</button>`:''}`;
   // the chat is closed after SB_MAX_MIN minutes (the link itself lives 15); a new start (a new trial) is needed
   // the chat ends when the minutes run out, even before 5 minutes (limit = seconds left); a free try lasts 1 minute
   const cap=SB_MAX_MIN*60, secs=limit>0 ? Math.min(cap, limit) : cap, byBalance=!!paid && limit>0 && limit<=cap;
@@ -7724,38 +7801,51 @@ function sbMount(lang, url, limit, paid){
 }
 function vSpeak(){
   if(S.role==='staff') return `<div class="page-head"><div><h1>${tr('sb.h')}</h1></div></div><div class="notice">${tr('sb.teachersOff')}</div>`;   // invited teachers do not use it
-  const ready=langsReady(), ls=ready?sbLangs():[], cur=ready?sbCur():'', x=sbSt(), now=Date.now();
+  const ready=langsReady(), ls=ready?sbLangs():[], cur=ready?sbCur():'', x=sbSt(), mode=S.view.sbMode||'practice', study=sbStudy();
   const chips = ls.length>1 ? `<div class="lp-filter" role="group" aria-label="${tr('c.fLang')}">${ls.map(l=>`<button data-act="sb-lang" data-v="${esc(l)}" aria-pressed="${l===cur}">${esc(langName(l))}</button>`).join('')}</div>` : '';
   const staff=S.mode==='teacher', inf=x.info||{}, until=+inf.until||0, paid=!staff && !!inf.paid, secs=+inf.secs||0, left=inf.left!=null ? inf.left : null;   // the server counts the minutes
   const pend=myPassOrders().some(o=>o.kind==='speak'&&o.st==='wait');
   const rate=S.mode==='teacher' ? '' : `<p class="small sb-rate"><b>${tr('sb.rate',{p:som(pmInfo().speak.perMin)})}</b></p>`;   // the price of one minute, before the call
-  const start=`${rate}<button class="btn pen" data-act="sb-start" ${x.busy?'disabled':''}>${I.mic} ${tr(x.busy?'sb.starting':'sb.start')}</button>`;
+  const start=`${rate}<button class="btn pen" data-act="sb-start" ${x.busy?'disabled':''}>${I.mic} ${tr(x.busy?'sb.starting':mode==='tutor'?'sb.studyStart':'sb.start')}</button>`;
+  const history=(study.recent||[]).slice(0,8).map((e,i)=>`<span class="row" style="gap:5px"><button class="btn sm" data-act="sb-recent" data-i="${i}">${esc(e.subject)} · ${esc(e.topic)}</button>${e.cid&&!sbPacks().some(p=>p.cid===e.cid)?`<button class="btn pen sm" data-act="sb-review" data-id="${esc(e.cid)}">${tr('sb.recap')}</button>`:''}</span>`).join('');
+  const studyBox=mode==='tutor'?`<div class="sb-study card section"><h3>${tr('sb.studyH')}</h3><p class="small muted">${tr('sb.studyP')}</p>
+    <div class="sb-study-fields"><label class="field"><span>${tr('sb.subject')}</span><input class="inp" id="sb-subject" maxlength="100" value="${esc(study.subject||'')}" placeholder="${esc(tr('sb.subjectPh'))}"></label>
+    <label class="field"><span>${tr('sb.topic')}</span><input class="inp" id="sb-topic" maxlength="200" value="${esc(study.topic||'')}" placeholder="${esc(tr('sb.topicPh'))}"></label></div>
+    <label class="field"><span>${tr('sb.notes')}</span><textarea class="inp" id="sb-notes" maxlength="1800" placeholder="${esc(tr('sb.notesPh'))}">${esc(study.notes||'')}</textarea></label>
+    ${history?`<div><span class="label">${tr('sb.previous')}</span><div class="sb-study-history" style="margin-top:8px">${history}</div></div>`:''}</div>`:'';
   let inner;
   if(!ready) inner=`<div class="loading">${tr('sb.loading')}</div>`;
   else if(!cur) inner=`<div class="notice">${tr('sb.noLang')}</div>`;
   else if(S.demo || !S.user) inner=`<div class="notice">${tr('sb.demo')}</div>`;
+  else if(inf.available===false || mode==='tutor' && inf.tutorAvailable===false) inner=`<div class="notice" role="status">${tr(inf.available===false?'sb.agentOff':'sb.tutorOff')}</div>`;
   else if(!staff && x.out && !x.live) inner=`<h3>${tr('sb.emptyH')}</h3><p class="muted">${tr('sb.out')}</p><p class="small sb-rate"><b>${tr('sb.rate',{p:som(pmInfo().speak.perMin)})}</b></p>${pend?`<div class="pm-status">${tr('pm.pending')}</div>`:`<button class="btn pen" data-act="pb-open" data-k="speak">${tr('sb.topup')}</button>`}`;
   else if(!staff && !paid && left===0) inner=`<h3>${tr(+inf.quota>0?'sb.emptyH':'sb.payH')}</h3><p class="muted">${tr('sb.payP',{p:som(pmInfo().speak.perMin)})}</p>${pend?`<div class="pm-status">${tr('pm.pending')}</div>`:`<button class="btn pen" data-act="pb-open" data-k="speak">${tr('mk.buy')}</button>`}`;
   else inner=`<p class="muted">${staff?tr('sb.staff'):paid?tr('sb.pass',{m:tr('sb.mm',{n:Math.ceil(secs/60)})}):left==null?tr('sb.loading'):tr('sb.freeLeft',{n:left,t:x.info.free||1})}</p>${x.err?`<div class="notice" role="alert" style="margin:0">${tr('sb.e.'+(staff&&['off','net','up'].includes(x.err)?x.err+'T':x.err),{w:esc(x.why||'')})}</div>`:''}${start}`;
   const body = cur ? `<div id="sb-box" class="sb-box" data-l="${esc(cur)}">${inner}</div>` : `<div id="sb-box" class="sb-box">${inner}</div>`;
-  return `<div class="page-head"><div><h1>${tr('sb.h')}</h1><p>${tr('sb.p')}</p></div></div>${chips}
+  return `<div class="page-head"><div><h1>${tr('sb.h')}</h1><p>${tr('sb.p')}</p></div></div><div class="lp-filter" role="group" aria-label="${tr('sb.mode')}"><button data-act="sb-mode" data-v="practice" aria-pressed="${mode==='practice'}">${tr('sb.practice')}</button><button data-act="sb-mode" data-v="tutor" aria-pressed="${mode==='tutor'}">${tr('sb.study')}</button></div>${chips}${studyBox}
     <div class="card section sb-card">${body}</div>
+    ${mode==='tutor'&&x.studyCid?`<button class="btn sm" data-act="sb-review" data-id="${esc(x.studyCid)}" ${x.reviewing?'disabled':''}>${tr('sb.createPack')}</button>`:''}${x.reviewErr?`<div class="notice" role="status">${esc(x.reviewErr)}</div>`:''}${mode==='tutor'?sbPackHtml():''}
     <div class="card section" style="padding:16px 20px"><h3>${tr('sb.tipsH')}</h3><ol class="small muted lv-steps" style="margin-top:8px"><li>${tr('sb.t1')}</li><li>${tr('sb.t2')}</li><li>${tr('sb.t3')}</li></ol></div>
     <div class="notice" style="margin-top:16px">${tr('sb.limit')}</div>`;
 }
 // after each draw: students without a pass ask the server how many free conversations are left
 function sbLoad(){
-  const x=sbSt(); if(S.mode==='teacher' || S.demo || !S.user || !langsReady() || x.live || x.asking || (x.info && Date.now()-(x.infoAt||0)<30e3)) return;
+  sbLoadPacks();
+  const x=sbSt(); if(S.mode==='teacher' || S.demo || !S.user || !langsReady() || x.live || x.asking || (x.info && x.infoLang===sbCur() && Date.now()-(x.infoAt||0)<30e3)) return;
   x.asking=true;
-  sbApi('status', sbCur()||'English').then(r=>{ x.info=r && r.ok ? r : {left:null}; x.infoAt=Date.now(); if(x.info.paid) x.out=false; }).catch(()=>{ x.info={left:null}; }).finally(()=>{ x.asking=false; if(S.view.name==='speak') renderMain(); });
+  const lang=sbCur()||'English';
+  sbApi('status', lang).then(r=>{ x.info=r && r.ok ? r : {left:null}; x.infoAt=Date.now(); x.infoLang=lang; if(x.info.paid) x.out=false; }).catch(()=>{ x.info={left:null}; }).finally(()=>{ x.asking=false; if(S.view.name==='speak') renderMain(); });
 }
 async function sbStart(){
   const x=sbSt(), lang=sbCur(); if(x.busy || !lang) return;
+  const mode=S.view.sbMode==='tutor'?'tutor':'practice', study=mode==='tutor'?sbReadStudy():null;
+  if(study && (!study.subject || !study.topic)){ x.err='input'; renderMain(); return; }
+  if(study){ study.recent=[{subject:study.subject,topic:study.topic,notes:study.notes},...(study.recent||[]).filter(e=>e.subject!==study.subject||e.topic!==study.topic)].slice(0,8); LS.set(sbStudyKey(),study); }
   x.busy=true; x.err=''; renderMain();
   try{
     try{ await sbScript(); }catch(e){ x.err='script'; x.busy=false; renderMain(); return; }   // the widget code first, so a failed download never uses up a free conversation
-    const r=await sbApi('start', lang);
-    if(r.ok && r.signedUrl){ x.busy=false; x.out=false; x.info=r; x.infoAt=Date.now(); sbMount(lang, r.signedUrl, r.paid ? +r.secs||0 : +r.trialSecs||60, !!r.paid); renderMain(); return; }
+    const r=await sbApi('start', lang, {mode,...(study?{subject:study.subject,topic:study.topic,notes:study.notes}:{})});
+    if(r.ok && r.signedUrl){ x.busy=false; x.out=false; x.info=r; x.infoAt=Date.now(); x.studyCid=study?r.cid:''; if(study&&r.cid){ study.recent[0].cid=r.cid; LS.set(sbStudyKey(),study); } sbMount(lang, r.signedUrl, r.paid ? +r.secs||0 : +r.trialSecs||60, !!r.paid, r.tutorPrompt); renderMain(); return; }
     if(r.error==='paywall'){ x.info=r; x.infoAt=Date.now(); x.err=''; }
     else if(r.error==='busy'){ x.err='busy'; x.info=null; }
     else { x.err = r.error==='off' ? 'off' : r.error==='upstream' ? 'up' : 'server'; x.why=r.why||''; }
@@ -8352,7 +8442,20 @@ document.addEventListener('click', async ev => {
   switch(act){
     case 'go': if(b.dataset.v==='write'){ startEdit(); } else go(b.dataset.v); break;
     case 'lang': setLang(b.dataset.l); break;
-    case 'sb-lang': S.view.lang=b.dataset.v; renderMain(); break;
+    case 'sb-lang': if(S.view.sbMode==='tutor') sbReadStudy(); S.view.lang=b.dataset.v; sbSt().info=null; renderMain(); break;
+    case 'sb-mode': if(sbSt().live) break; if(S.view.sbMode==='tutor') sbReadStudy(); S.view.sbMode=b.dataset.v; sbSt().err=''; sbSt().info=null; renderMain(); break;
+    case 'sb-recent': { const d=sbReadStudy(), e=d.recent?.[+b.dataset.i]; if(e){ Object.assign(d,{subject:e.subject,topic:e.topic,notes:e.notes||''}); LS.set(sbStudyKey(),d); renderMain(); } break; }
+    case 'sb-review': if(b.dataset.id) sbReview(b.dataset.id); break;
+    case 'sb-refresh': sbReview(b.dataset.id); break;
+    case 'sb-pack': sbReadStudy(); S.view.sbPack=b.dataset.id; S.view.sbQuiz=0; S.view.sbAnswer=false; S.view.sbMatch=-1; renderMain(); break;
+    case 'sb-answer': S.view.sbAnswer=!S.view.sbAnswer; sbReadStudy(); renderMain(); break;
+    case 'sb-grade': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); if(!pack?.cards.length) break;
+      const i=(S.view.sbQuiz||0)%pack.cards.length; pack.cards[i]=sbNext(pack.cards[i],b.dataset.hard==='1'); sbSavePacks(packs,pack);
+      S.view.sbQuiz=(i+1)%pack.cards.length; S.view.sbAnswer=false; sbReadStudy(); renderMain(); break; }
+    case 'sb-match': S.view.sbMatch=+b.dataset.i; S.view.sbMatchResult=''; sbReadStudy(); renderMain(); break;
+    case 'sb-pair': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); const selected=pack?.cards[S.view.sbMatch];
+      if(selected){ const yes=selected.id===+b.dataset.i; S.view.sbMatchResult=yes?'yes':'no'; if(yes){ pack.cards[S.view.sbMatch]=sbNext(selected,false); sbSavePacks(packs,pack); S.view.sbMatch=-1; } sbReadStudy(); renderMain(); } break; }
+    case 'sb-pdf': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); if(pack) sbPrintPack(pack); break; }
     case 'sb-start': sbStart(); break;
     case 'sign-out': if(S.au) S.au.signOut(S.auth); break;
     case 'login-step': S.view={name:'login',step:b.dataset.s,email:($('#login-email')?.value||S.view.email||'').trim()}; renderMain(); break;

@@ -190,6 +190,14 @@ Har bir talaba va ustoz shaxsiy kirish ruxsatini oladi (faqat o'sha dars, o'sha 
 
 ## Fayllar
 
+### Speaking Buddy: o‘zbek tili va o‘quv tutori
+
+ElevenLabs’da **o‘zbek tilida gapiradigan ikki maxfiy agent** tayyorlang: asosiy agent suhbatini 300 soniya, bepul sinov agentini 60 soniya bilan cheklang. Ikkalasining nutqni tanishi, ovozi va boshlang‘ich xabari o‘zbek tiliga mos bo‘lsin. GitHub Actions secrets’ga `ELEVENLABS_UZBEK_AGENT_ID` va `ELEVENLABS_UZBEK_TRIAL_AGENT_ID` ni qo‘shing; mavjud `ELEVENLABS_API_KEY` ham kerak. Agent identifikatorlari yo‘q bo‘lsa, o‘zbek tilida suhbat boshlanmaydi va bepul/pullik daqiqa sarflanmaydi.
+
+Tutor rejimi uchun **barcha olti agentda** (ingliz, rus va o‘zbek tillarining asosiy va sinov agentlarida) Security → Overrides → System prompt’ni yoqing. Shundan so‘ng GitHub Actions variable `ELEVENLABS_TUTOR_OVERRIDES_ENABLED=true` ni qo‘ying va Firebase workflow’ni ishga tushiring. Ushbu variable yoqilmaguncha tutor suhbat boshlatmaydi va daqiqa sarflamaydi. Mavzu va dars konspekti suhbatga aynan shu ruxsat orqali uzatiladi; ruxsatni yoqmasdan tutor deb ko‘rsatish noto‘g‘ri bo‘ladi.
+
+Talaba suhbat tugagach **O‘quv to‘plamini yaratish** tugmasini bosadi. ElevenLabs suhbat matni va avtomatik xulosasi tayyor bo‘lganda Lexora eslash testi, kartalar va moslashtirish o‘yinini yaratadi. **Hali qiyin / Esimda qoldi** javoblariga qarab takrorlash muddati 1, 3, 7, 14 va 30 kun oralig‘ida o‘zgaradi. To‘plam Firebase’da o‘quvchining akkauntiga saqlanadi; yuklash muvaffaqiyatsiz bo‘lsa, brauzer xotirasidagi nusxa qoladi. **Konspektni PDF qilib saqlash** chop etish oynasini ochadi; u yerdan **Save as PDF** ni tanlash mumkin. Avtomatik savollar suhbatdagi tutor tushuntirishlaridan tuziladi; muhim faktlarni o‘quvchi tekshirishi lozim.
+
 | Fayl | Nima uchun |
 |---|---|
 | `index.html` | Butun sayt: dizayn, o'qituvchi va talaba sahifalari |
