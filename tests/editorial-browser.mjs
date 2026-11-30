@@ -141,6 +141,18 @@ try{
     if(!v.toLowerCase().includes('sign in')&&!v.toLowerCase().includes('login'))throw Error('No login form: '+v.slice(0,160));
   });
   await context.close();
+  const {page:buddy,context:buddyContext}=await open({width:1280,height:900});
+  const buddyErrors=[];
+  buddy.on('pageerror',e=>buddyErrors.push(e.message));
+  await check('Speaking Buddy loads for the owner without a page error',async()=>{
+    await buddy.locator('[data-act="demo-role"][data-role="teacher"]').click();
+    await buddy.locator('[data-nav-group="lessons"]').click();
+    await buddy.locator('[data-act="go"][data-v="speak"]').click();
+    await buddy.locator('#sb-box').waitFor();
+    await buddy.waitForTimeout(100);
+    if(buddyErrors.length)throw Error(buddyErrors.join('; '));
+  });
+  await buddyContext.close();
 }finally{
  await browser.close();
  await new Promise(r=>server.close(r));
