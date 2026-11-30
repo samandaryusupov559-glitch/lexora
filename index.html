@@ -7788,11 +7788,11 @@ async function sbApi(action, lang, extra={}){
   const r=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/speakToken`, {method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+tok}, body:JSON.stringify({action, lang, ...extra})});
   try{ return await r.json(); }catch(e){ return {ok:false, error:'server'}; }
 }
-function sbMount(lang, url, limit, paid, study){
+function sbMount(lang, url, limit, paid, study, sid){
   const b=$('#sb-box'), x=sbSt(); if(!b || S.view.name!=='speak') return;
   x.live=lang; clearTimeout(x.t);
   b.dataset.l=lang;
-  const context={study_mode:study?'tutor':'practice',study_subject:study?.subject||'none',study_topic:study?.topic||'none',study_notes:study?.notes||'none'};
+  const context={study_mode:study?'tutor':'practice',study_subject:study?.subject||'none',study_topic:study?.topic||'none',study_notes:study?.notes||'none',lexora_session:sid||'none'};
   b.innerHTML=`<p>${tr('sb.ready')}</p><p class="small muted">${tr('sb.keep')}</p><elevenlabs-convai signed-url="${esc(url)}" dynamic-variables="${esc(JSON.stringify(context))}"></elevenlabs-convai>${study?`<button class="btn sm" data-act="sb-review" data-id="${esc(sbSt().studyCid||'')}">${tr('sb.createPack')}</button>`:''}`;
   // the chat is closed after SB_MAX_MIN minutes (the link itself lives 15); a new start (a new trial) is needed
   // the chat ends when the minutes run out, even before 5 minutes (limit = seconds left); a free try lasts 1 minute
@@ -7846,7 +7846,7 @@ async function sbStart(){
   try{
     try{ await sbScript(); }catch(e){ x.err='script'; x.busy=false; renderMain(); return; }   // the widget code first, so a failed download never uses up a free conversation
     const r=await sbApi('start', lang, {mode,...(study?{subject:study.subject,topic:study.topic,notes:study.notes}:{})});
-    if(r.ok && r.signedUrl){ x.busy=false; x.out=false; x.info=r; x.infoAt=Date.now(); x.studyCid=study?r.cid:''; if(study&&r.cid){ study.recent[0].cid=r.cid; LS.set(sbStudyKey(),study); } sbMount(lang, r.signedUrl, r.paid ? +r.secs||0 : +r.trialSecs||60, !!r.paid, study); renderMain(); return; }
+    if(r.ok && r.signedUrl){ x.busy=false; x.out=false; x.info=r; x.infoAt=Date.now(); x.studyCid=study?(r.sid||r.cid):''; if(study&&x.studyCid){ study.recent[0].cid=x.studyCid; LS.set(sbStudyKey(),study); } sbMount(lang, r.signedUrl, r.paid ? +r.secs||0 : +r.trialSecs||60, !!r.paid, study, r.sid); renderMain(); return; }
     if(r.error==='paywall'){ x.info=r; x.infoAt=Date.now(); x.err=''; }
     else if(r.error==='busy'){ x.err='busy'; x.info=null; }
     else { x.err = r.error==='off' ? 'off' : r.error==='upstream' ? 'up' : 'server'; x.why=r.why||''; }

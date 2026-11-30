@@ -276,8 +276,10 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   store.delete('tg/own');
 
   console.log('Speaking Buddy');
-  const tgFetch = global.fetch; let elCalls = 0, elOk = true, cidN = 0, noCid = false; const convs = {};   // convs[cid] = {status, dur} or a status code number
+  const tgFetch = global.fetch; let elCalls = 0, elOk = true, cidN = 0, noCid = false; const convs = {}, sessionConvs = {};   // convs[cid] = {status, dur} or a status code number
   global.fetch = async (url) => { if (!/api\.elevenlabs\.io/.test(url)) return tgFetch(url); elCalls++;
+    if (/\/conversations\?/.test(url)) { const filter = new URL(url).searchParams.get('dynamic_variable_filter') || '', sid = filter.replace(/^lexora_session:eq:/, ''), cid = sessionConvs[sid], session = store.get('speakSessions/' + sid);
+      return { ok:true, json:async () => ({ conversations:cid && session ? [{conversation_id:cid, agent_id:session.agent}] : [] }) }; }
     const summary = /conversations\/([^/?]+)\/summary$/.exec(url);
     if (summary) return { ok: true, json: async () => ({ transcript_summary: 'Understood the example after a correction.' }) };
     const cm = /conversations\/([^/?]+)$/.exec(url);
@@ -298,14 +300,17 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   sr = await sp('s3', { action: 'start', lang: 'English' });
   ok('first conversation: signed link, 0 left', sr.code === 200 && /agent_2301/.test(sr.body.signedUrl) && sr.body.left === 0);
   users.s5 = { email:'s5@x.com', emailVerified:true };
-  uz = await sp('s5', { action:'start', lang:'Uzbek', mode:'tutor', subject:'Economics', topic:'Supply and demand' });
-  ok('Uzbek tutor signs its own trial agent without a prompt override', uz.code === 200 && /agent_2201m8pg6p5ee69b59ex5wxgmprn/.test(uz.body.signedUrl) && !('tutorPrompt' in uz.body) && !!uz.body.cid);
-  const studyId=uz.body.cid;
-  convs[studyId]={status:'done',dur:60,transcript:[{role:'user',message:'I am confused.'},{role:'agent',message:'Let us use an example.'}]};
-  let review=await sp('s3', {action:'review', lang:'Uzbek', cid:studyId});
+  noCid = true; uz = await sp('s5', { action:'start', lang:'Uzbek', mode:'tutor', subject:'Economics', topic:'Supply and demand' }); noCid = false;
+  ok('Uzbek tutor starts even when ElevenLabs omits conversation_id', uz.code === 200 && /agent_2201m8pg6p5ee69b59ex5wxgmprn/.test(uz.body.signedUrl) && !('tutorPrompt' in uz.body) && /^[a-f0-9]{32}$/.test(uz.body.sid) && !uz.body.cid);
+  const studyId=uz.body.sid;
+  let review=await sp('s5', {action:'review', lang:'Uzbek', cid:studyId});
+  ok('a recap waits until ElevenLabs has indexed the conversation', review.code===202);
+  sessionConvs[studyId]='conv_recorded';
+  convs.conv_recorded={status:'done',dur:60,transcript:[{role:'user',message:'I am confused.'},{role:'agent',message:'Let us use an example.'}]};
+  review=await sp('s3', {action:'review', lang:'Uzbek', cid:studyId});
   ok('another student cannot download the tutor transcript', review.code===403);
   review=await sp('s5', {action:'review', lang:'Uzbek', cid:studyId});
-  ok('the student can retrieve a completed recap and transcript', review.code===200 && review.body.summary && review.body.transcript.length===2);
+  ok('the student can retrieve a completed recap and transcript by session marker', review.code===200 && review.body.cid==='conv_recorded' && review.body.summary && review.body.transcript.length===2);
   const calls0 = elCalls; sr = await sp('s3', { action: 'start', lang: 'Russian' });
   ok('second is refused with 402 and no link is asked for', sr.code === 402 && sr.body.error === 'paywall' && elCalls === calls0);
   // ---- paid minutes: a prepaid balance, the real length is taken off after each conversation
@@ -320,6 +325,11 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   convs[cidA] = { status: 'done', dur: 143 };
   sr = await sp('s3', { action: 'end', lang: 'English' }, 5e12 + 200e3);
   ok('when it is done the real 143 seconds come off: 457 left, nothing held', sr.code === 200 && sr.body.secs === 457 && !sr.body.pending && store.get('speakUse/s3').spent === 143);
+  users.s6={email:'six@x.com',emailVerified:true}; store.set('passes/s6',{speak:{quota:200}});
+  noCid=true; let missing=await sp('s6',{action:'start',lang:'English'},5e12); noCid=false;
+  sessionConvs[missing.body.sid]='conv_later'; convs.conv_later={status:'done',dur:87};
+  const settled=await sp('s6',{action:'status',lang:'English'},5e12+100e3);
+  ok('paid call with a missing initial ID is matched and billed for its actual duration', missing.code===200 && !missing.body.cid && settled.body.spent===87 && settled.body.secs===113);
   sr = await sp('s3', { action: 'end', lang: 'English' }, 5e12 + 300e3);
   ok('ending twice charges once', sr.body.secs === 457 && store.get('speakUse/s3').spent === 143);
   sr = await sp('s3', { action: 'start', lang: 'English' }, 5e12 + 400e3); const cidB = store.get('speakUse/s3').pend.cid; convs[cidB] = { status: 'done', dur: 900 };

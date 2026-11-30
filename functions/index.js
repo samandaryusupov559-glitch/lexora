@@ -625,12 +625,12 @@ async function speakState(uid, now) {
   return { free: SPEAK_FREE, trialSecs: SPEAK_TRIAL_SECS, used, left: Math.max(0, SPEAK_FREE - used), until, quota, spent, secs, paid: secs > 0 && (typeof sp.quota === 'number' || until > now), pending: !!ud.pend };
 }
 // one trial is taken inside a transaction, so two tabs opened at once cannot both slip through
-async function speakTake(uid, lang, now) {
+async function speakTake(uid, lang, now, sid) {
   const ref = db.doc('speakUse/' + uid);
   return db.runTransaction(async tx => {
     const cur = await tx.get(ref), d = (cur.exists && cur.data()) || {}, used = +d.used || 0;
     if (used >= SPEAK_FREE || d.pend) return false;
-    tx.set(ref, { ...d, used: used + 1, log: [...(d.log || []).slice(-9), { at: now, lang }] });
+    tx.set(ref, { ...d, used: used + 1, log: [...(d.log || []).slice(-9), { at: now, lang, sid }] });
     return true;
   });
 }
@@ -645,11 +645,34 @@ async function speakTrialId(uid, now, cid) {
     tx.set(ref, { ...d, log: log.map(x => x.at === now ? { ...x, cid } : x) });
   });
 }
-async function speakReview(uid, cid) {
-  if (!/^[\w-]{1,100}$/.test(cid)) return { code: 400, body: { ok: false, error: 'input' } };
-  const d = (await db.doc('speakUse/' + uid).get()).data() || {};
-  if (![...(d.log || []), ...(d.hist || []), d.pend || {}].some(x => x.cid === cid)) return { code: 403, body: { ok: false, error: 'auth' } };
+// The signed-url endpoint may omit conversation_id. A random server-issued session marker is
+// sent as a dynamic variable, then used to find the exact conversation after it starts.
+async function speakSessionId(sid, session, key) {
+  if (session.cid) return session.cid;
+  const params = new URLSearchParams({ agent_id: session.agent, dynamic_variable_filter: 'lexora_session:eq:' + sid, page_size: '5' });
+  const r = await fetch('https://api.elevenlabs.io/v1/convai/conversations?' + params, { headers: { 'xi-api-key': key } });
+  if (!r.ok) throw new Error('ElevenLabs conversation lookup ' + r.status);
+  const j = await r.json(), match = (j.conversations || []).find(c => c.agent_id === session.agent && /^[\w-]{1,100}$/.test(c.conversation_id || ''));
+  if (!match) return '';
+  await db.doc('speakSessions/' + sid).set({ cid: match.conversation_id }, { merge: true });
+  return match.conversation_id;
+}
+async function speakReview(uid, refId) {
+  if (!/^[\w-]{1,100}$/.test(refId)) return { code: 400, body: { ok: false, error: 'input' } };
   const key = elKey(); if (!key) return { code: 503, body: { ok: false, error: 'off' } };
+  let cid = refId;
+  const sessionSnap = await db.doc('speakSessions/' + refId).get();
+  if (sessionSnap.exists) {
+    const session = sessionSnap.data();
+    if (session.uid !== uid || session.mode !== 'tutor') return { code: 403, body: { ok: false, error: 'auth' } };
+    try { cid = await speakSessionId(refId, session, key); }
+    catch (e) { logger.warn('speakReview lookup', e); return { code: 502, body: { ok: false, error: 'upstream' } }; }
+    if (!cid) return { code: 202, body: { ok: false, error: 'processing' } };
+  } else {
+    // Older study packs used a conversation ID directly.
+    const d = (await db.doc('speakUse/' + uid).get()).data() || {};
+    if (![...(d.log || []), ...(d.hist || []), d.pend || {}].some(x => x.cid === cid)) return { code: 403, body: { ok: false, error: 'auth' } };
+  }
   const base = 'https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(cid);
   const headers = { 'xi-api-key': key };
   const [r, sr] = await Promise.all([fetch(base, { headers }), fetch(base + '/summary', { headers })]);
@@ -658,15 +681,15 @@ async function speakReview(uid, cid) {
   if (j.status !== 'done' && j.status !== 'failed') return { code: 202, body: { ok: false, error: 'processing' } };
   const transcript = (j.transcript || []).filter(m => (m.role === 'agent' || m.role === 'user') && typeof m.message === 'string')
     .slice(0, 100).map(m => ({ role: m.role, text: m.message.slice(0, 1800) }));
-  return { code: 200, body: { ok: true, summary: String(summary.transcript_summary || '').slice(0, 5000), transcript } };
+  return { code: 200, body: { ok: true, cid, summary: String(summary.transcript_summary || '').slice(0, 5000), transcript } };
 }
 // a paid conversation is held before the link is asked for, so two tabs cannot run two conversations on one balance
-async function speakHold(uid, lang, now) {
+async function speakHold(uid, lang, now, sid) {
   const ref = db.doc('speakUse/' + uid);
   return db.runTransaction(async tx => {
     const cur = await tx.get(ref), d = (cur.exists && cur.data()) || {};
     if (d.pend) return false;
-    tx.set(ref, { ...d, pend: { at: now, lang, cid: '' } });
+    tx.set(ref, { ...d, pend: { at: now, lang, sid, cid: '' } });
     return true;
   });
 }
@@ -680,10 +703,14 @@ async function speakSettle(uid, now) {
   const ref = db.doc('speakUse/' + uid), cur = await ref.get(), d = (cur.exists && cur.data()) || {}, pd = d.pend;
   if (!pd) return true;
   const age = now - (+pd.at || 0), over = age > SPEAK_GRACE, key = elKey();
-  let secs = null;   // null = not known yet
-  if (pd.cid && key) {
+  let secs = null, cid = pd.cid || '';   // null = not known yet
+  if (!cid && pd.sid && key) {
+    try { const snap = await db.doc('speakSessions/' + pd.sid).get(); if (snap.exists && snap.data().uid === uid) cid = await speakSessionId(pd.sid, snap.data(), key); }
+    catch (e) { logger.warn('speakSettle lookup', e); }
+  }
+  if (cid && key) {
     try {
-      const r = await fetch('https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(pd.cid), { headers: { 'xi-api-key': key } });
+      const r = await fetch('https://api.elevenlabs.io/v1/convai/conversations/' + encodeURIComponent(cid), { headers: { 'xi-api-key': key } });
       if (r.status === 404) { if (over) secs = 0; }   // it never started
       else if (r.ok) {
         const j = await r.json().catch(() => ({})), st = String(j.status || ''), m = j.metadata || {};
@@ -698,7 +725,7 @@ async function speakSettle(uid, now) {
   await db.runTransaction(async tx => {
     const c = await tx.get(ref), x = (c.exists && c.data()) || {};
     if (!x.pend) return;
-    tx.set(ref, { ...x, spent: (+x.spent || 0) + secs, pend: null, hist: [...(x.hist || []).slice(-19), { at: pd.at, secs, cid: pd.cid || '' }] });
+    tx.set(ref, { ...x, spent: (+x.spent || 0) + secs, pend: null, hist: [...(x.hist || []).slice(-19), { at: pd.at, secs, cid, sid: pd.sid || '' }] });
   });
   return true;
 }
@@ -717,12 +744,13 @@ async function speakRun(uid, body, now = Date.now()) {
   if (mode === 'tutor' && (!subject || !topic)) return { code: 400, body: { ok: false, error: 'input', ...info } };
   const key = elKey();
   if (!key) return { code: 503, body: { ok: false, error: 'off' } };
+  const sid = crypto.randomBytes(16).toString('hex');
   let trial = false, held = false;
   if (!staff) {
     if (st.pending) return { code: 409, body: { ok: false, error: 'busy', ...info } };   // the last conversation is still running or being counted
-    if (st.paid) { if (!(await speakHold(uid, lang, now))) return { code: 409, body: { ok: false, error: 'busy', ...info } }; held = true; }
+    if (st.paid) { if (!(await speakHold(uid, lang, now, sid))) return { code: 409, body: { ok: false, error: 'busy', ...info } }; held = true; }
     else {
-      if (!(await speakTake(uid, lang, now))) return { code: 402, body: { ok: false, error: 'paywall', ...info } };
+      if (!(await speakTake(uid, lang, now, sid))) return { code: 402, body: { ok: false, error: 'paywall', ...info } };
       trial = true;
     }
   }
@@ -730,11 +758,11 @@ async function speakRun(uid, body, now = Date.now()) {
     const r = await fetch('https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=' + encodeURIComponent(speakAgent(lang, trial)) + '&include_conversation_id=true', { headers: { 'xi-api-key': key } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.signed_url) { const e = new Error('elevenlabs ' + r.status); e.why = r.status + ' ' + JSON.stringify(j.detail || j).slice(0, 130); throw e; }
-    if (mode === 'tutor' && !j.conversation_id) throw new Error('ElevenLabs did not return a tutor conversation id');
+    await db.doc('speakSessions/' + sid).set({ uid, agent: speakAgent(lang, trial), at: now, mode, lang, cid: String(j.conversation_id || '') });
     if (trial && j.conversation_id) await speakTrialId(uid, now, String(j.conversation_id));
     if (held) await speakRelease(uid, String(j.conversation_id || ''), true);   // keeps the hold, writes the conversation id
     const after = trial || held ? await speakState(uid, now) : st;
-    return { code: 200, body: { ok: true, signedUrl: j.signed_url, cid: String(j.conversation_id || ''), ...after, staff } };
+    return { code: 200, body: { ok: true, signedUrl: j.signed_url, sid, cid: String(j.conversation_id || ''), ...after, staff } };
   } catch (e) {
     if (trial) await speakGive(uid, now);
     if (held) await speakRelease(uid, '');   // nothing started: the hold goes
