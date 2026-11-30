@@ -146,6 +146,7 @@ try{
   buddy.on('pageerror',e=>buddyErrors.push(e.message));
   await check('Speaking Buddy loads for the owner without a page error',async()=>{
     await buddy.locator('[data-act="demo-role"][data-role="teacher"]').click();
+    await buddy.locator('[data-nav-group="lessons"]').click();
     await buddy.locator('[data-act="go"][data-v="speak"]').click();
     await buddy.locator('#sb-box').waitFor();
     await buddy.waitForTimeout(100);
