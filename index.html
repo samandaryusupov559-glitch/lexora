@@ -1853,7 +1853,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.11.30b';
+import { LANGS, DICT } from './i18n.js?v=2026.12.01b';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
@@ -2794,14 +2794,34 @@ const methodName = m => METHODS.includes(m) ? tr('lg.m.'+m) : (m||'');
 const money = n => Math.round(+n||0).toLocaleString('en-US').replace(/,/g,' ');
 const som = n => money(n)+' '+tr('lg.som');
 const lgActive = (st, ym) => st.start <= ym && (!st.end || st.end >= ym);
+// A price change applies from its effective month; earlier months retain their fee.
+// Older student records have no history and keep using their single stored fee.
+function lgFeeForMonth(st, ym){
+  const history=st.feeHistory||[];
+  let fee = history.length ? (+history[0].fee||0) : (+st.fee||0);
+  for(const change of history){
+    if(change.month <= ym) fee = +change.fee||0;
+    else break;
+  }
+  return fee;
+}
+function lgFeeHistory(st, fee, oldFee, effectiveMonth){
+  const history = (st.feeHistory||[]).map(x=>({month:x.month, fee:+x.fee||0}));
+  if(!history.length) history.push({month:st.start, fee:oldFee});
+  const at = st.start > effectiveMonth ? st.start : effectiveMonth;
+  const existing = history.findIndex(x=>x.month===at);
+  if(existing<0) history.push({month:at, fee});
+  else history[existing].fee=fee;
+  return history.sort((a,b)=>a.month.localeCompare(b.month));
+}
 function lgCalcWith(st, ym, payments){
   let due = 0, m = st.start, guard = 0;
   const last = st.end && st.end < ym ? st.end : ym;
-  while (m <= last && guard++ < 600){ due += +st.fee||0; m = addM(m,1); }
+  while (m <= last && guard++ < 600){ due += lgFeeForMonth(st,m); m = addM(m,1); }
   const pays = payments.filter(p => p.studentId === st.id);
   const sum = a => a.reduce((x,p)=>x+(+p.amount||0),0);
   const paidUpTo = sum(pays.filter(p => p.month <= ym)), paidThis = sum(pays.filter(p => p.month === ym));
-  const thisFee = lgActive(st, ym) ? (+st.fee||0) : 0;
+  const thisFee = lgActive(st, ym) ? lgFeeForMonth(st,ym) : 0;
   const carried = (due - thisFee) - (paidUpTo - paidThis);
   const dueNow = thisFee + carried, left = dueNow - paidThis;
   const status = left < 0 ? 'credit' : left === 0 ? 'paid' : paidThis > 0 ? 'partial' : 'unpaid';
@@ -2820,7 +2840,7 @@ function balanceDoc(st, payments, ym){
   const L = lgCalcWith(st, ym, payments);
   const history = payments.filter(p=>p.studentId===st.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,24)
     .map(p=>({date:p.date||'', month:p.month||'', amount:+p.amount||0, method:p.method||''}));
-  return {month:ym, fee:+st.fee||0, start:st.start||'', end:st.end||'', dueNow:L.dueNow, paidThis:L.paidThis, left:L.left, carried:L.carried, status:L.status, totalPaid:L.totalPaid, history};
+  return {month:ym, fee:L.thisFee, start:st.start||'', end:st.end||'', dueNow:L.dueNow, paidThis:L.paidThis, left:L.left, carried:L.carried, status:L.status, totalPaid:L.totalPaid, history};
 }
 let lgSyncT=null;
 function lgScheduleSync(){ clearTimeout(lgSyncT); lgSyncT=setTimeout(lgSync, 600); }
@@ -2931,7 +2951,7 @@ function lgCostUpdate(){
   $('#lc-hour').textContent = som(perHour); $('#lc-min').textContent = som(minutes? per/minutes : 0);
   $('#lc-hours').textContent = tr('lg.hShort',{n:Math.round(lessons*minutes/6)/10});
   const act=G.students.filter(st=>lgActive(st,G.month));
-  $('#lc-all').textContent = som(act.reduce((a,st)=>a+(+st.fee||0)/(lessons||1),0))+' · '+act.length;
+  $('#lc-all').textContent = som(act.reduce((a,st)=>a+lgFeeForMonth(st,G.month)/(lessons||1),0))+' · '+act.length;
   for(const [id,k] of [['#lc-fee','fee'],['#lc-lessons','lessons'],['#lc-minutes','minutes']]){ const el=$(id); if(document.activeElement!==el) el.value=s[k]; }
   document.querySelectorAll('[data-act="lc-pre"]').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.l===lessons)));
   const dirty=!!G.draft && JSON.stringify(G.draft)!==JSON.stringify(G.settings);
@@ -2956,7 +2976,7 @@ const mini = items => `<div class="lg-mini">${items.map(([k,v,owe])=>`<div><span
 
 function openLgPay(id, month, fromStudent){
   const st=S.lg.students.find(s=>s.id===id); if(!st) return;
-  const ym=month||S.lg.month, L=lgCalc(st,ym), left=Math.max(0,L.left), fee=+st.fee||0;
+  const ym=month||S.lg.month, L=lgCalc(st,ym), left=Math.max(0,L.left), fee=L.thisFee;
   const quick=[...new Set([left,fee,Math.round(fee/2)].filter(v=>v>0))];
   showDlg(`<form id="lg-form" novalidate>${dlgHead(tr('lg.recordH'), esc(st.name))}
     <div class="dlg-body">
@@ -2991,6 +3011,8 @@ function openLgStudent(id){
       <label class="field"><span>${tr('lg.name')}</span><input class="inp" id="ls-name" value="${v('name')}" maxlength="80" autocomplete="off"></label>
       <div class="lg-2"><label class="field"><span>${tr('lg.phone')} <span class="faint">${tr('optional')}</span></span><input class="inp" id="ls-phone" type="tel" value="${v('phone')}" placeholder="+998" autocomplete="off"></label>
         <label class="field"><span>${tr('lg.fee')}</span><input class="inp num" id="ls-fee" type="number" min="0" step="10000" inputmode="numeric" value="${st?esc(st.fee):G.settings.fee}"></label></div>
+      ${st?`<p class="small faint">${tr('lg.feeEffective',{month:esc(ymLabel(curYM()))})}</p>`:''}
+      ${st && !st.feeHistory?.length && st.start<curYM()?`<label class="field"><span>${tr('lg.priorFee')} <span class="faint">${tr('optional')}</span></span><input class="inp num" id="ls-prior-fee" type="number" min="0" step="10000" inputmode="numeric" placeholder="${tr('lg.priorFeePh')}"><span class="small faint" style="font-weight:500">${tr('lg.priorFeeHint')}</span></label>`:''}
       <div class="lg-2"><label class="field"><span>${tr('lg.start')}</span><input class="inp" id="ls-start" type="month" value="${st?v('start'):G.month}" placeholder="YYYY-MM"></label>
         <label class="field"><span>${tr('lg.end')} <span class="faint">${tr('optional')}</span></span><input class="inp" id="ls-end" type="month" value="${v('end')}" placeholder="YYYY-MM"><span class="small faint" style="font-weight:500">${tr('lg.endHint')}</span></label></div>
       <label class="field"><span>${tr('lg.link')}</span><select class="inp" id="ls-link"><option value="">${tr('lg.linkNone')}</option>${profs.map(([uid,p])=>`<option value="${esc(uid)}" ${st?.journalId===uid?'selected':''}>${esc(p.name||uid)}${p.level?' · '+esc(p.level):''}</option>`).join('')}</select><span class="small faint" style="font-weight:500">${tr('lg.linkHint')}</span></label>
@@ -3003,11 +3025,15 @@ function openLgStudent(id){
   $('#lg-form').addEventListener('submit', async e=>{
     e.preventDefault(); const err=$('#ls-err');
     const name=$('#ls-name').value.trim(), fee=Math.round(+$('#ls-fee').value), start=$('#ls-start').value.trim(), end=$('#ls-end').value.trim();
+    const priorInput=$('#ls-prior-fee'), priorFee=!priorInput || priorInput.value==='' ? null : Math.round(+priorInput.value);
     if(!name){ err.textContent=tr('lg.nameErr'); return; }
     if($('#ls-fee').value==='' || !(fee>=0)){ err.textContent=tr('lg.feeErr'); return; }
+    if(priorFee!==null && !(priorFee>=0)){ err.textContent=tr('lg.feeErr'); return; }
     if(!/^\d{4}-\d{2}$/.test(start)){ err.textContent=tr('lg.startErr'); return; }
     if(end && (!/^\d{4}-\d{2}$/.test(end) || end<start)){ err.textContent=tr('lg.endErr'); return; }
     const data={name, phone:$('#ls-phone').value.trim(), fee, start, end:end||'', note:$('#ls-note').value.trim(), journalId:$('#ls-link').value||'', createdAt:st?.createdAt||new Date().toISOString()};
+    if(st?.feeHistory?.length) data.feeHistory=fee===+st.fee ? st.feeHistory : lgFeeHistory(st,fee,+st.fee||0,curYM());
+    else if(st && (fee!==+st.fee || priorFee!==null)) data.feeHistory=lgFeeHistory(st,fee,priorFee??(+st.fee||0),curYM());
     const btn=$('#ls-save'); btn.disabled=true;
     try{ await S.db.doc('ledger/main/students/'+(id||newId())).set(data); toast(id?tr('lg.changed'):tr('lg.added')); closeDlg(); }
     catch(e2){ err.textContent=lgErrText(e2); btn.disabled=false; }
@@ -3040,7 +3066,7 @@ function lgExport(){
   const G=S.lg, q = v => { const s=String(v??''); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
   const byId = Object.fromEntries(G.students.map(s=>[s.id,s]));
   const lines = [['Student','Phone','Monthly fee','First month','Last month','Due '+G.month,'Paid '+G.month,'Left '+G.month,'Status'].join(',')];
-  G.students.forEach(st => { const L=lgCalc(st,G.month); lines.push([st.name,st.phone,st.fee,st.start,st.end,Math.max(0,L.dueNow),L.paidThis,Math.max(0,L.left),tr('lg.st.'+L.status)].map(q).join(',')); });
+  G.students.forEach(st => { const L=lgCalc(st,G.month); lines.push([st.name,st.phone,L.thisFee,st.start,st.end,Math.max(0,L.dueNow),L.paidThis,Math.max(0,L.left),tr('lg.st.'+L.status)].map(q).join(',')); });
   lines.push(''); lines.push(['Payment date','Student','For month','Amount','Method','Note'].join(','));
   [...G.payments].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(p => lines.push([p.date,byId[p.studentId]?.name||'(deleted)',p.month,p.amount,p.method,p.note].map(q).join(',')));
   const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));
