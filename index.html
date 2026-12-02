@@ -4348,13 +4348,13 @@ Turn these notes into practice material for my student. Rules:
 2. MEANING: if I gave a translation, it shows which meaning I taught (e.g. "bear – tug'moq" is the verb, not the animal). Use that meaning, but correct my translation if it is wrong.
 3. GRAMMAR: find every grammar point I taught (rules, patterns, "how to say…" explanations). For each one write a short, clear explanation a ${level} learner understands, in simple English, the same explanation in Uzbek (Latin script) and the same explanation in Russian. Use only correct examples.
 4. CORRECT MY MISTAKES: check everything — spelling, translations, meanings, grammar rules and examples. My student must see ONLY correct English, correct Uzbek and correct Russian; never copy a mistake. List every mistake you corrected in "fixes" so I can see it.
-5. EXERCISES: for every grammar point write 6–10 multiple-choice questions ("qs", 3 options, "a" is the index of the right option), 4–8 fill-the-gap sentences ("gaps", the gap is ___), and 3–6 short correct sentences for a word-order game ("order"). Use the lesson vocabulary where you can. Level: ${level}. Every question has exactly one correct answer.
+5. EXERCISES: for every grammar point write 6–10 multiple-choice questions ("qs", 3 options, "a" is the index of the right option), 4–8 fill-the-gap sentences ("gaps", the gap is ___), and 3–6 short correct sentences for a word-order game ("order"). Use the lesson vocabulary where you can. Level: ${level}. Every question has exactly one correct answer. For EACH answer explanation provide "whyUz" in Uzbek (Latin script) and "whyRu" in Russian. All instructions and explanations must be provided in BOTH Uzbek and Russian; keep English exercise sentences and answer options in English.
 
 Return ONLY valid JSON, with no text before or after it, in exactly this shape:
 {"title":"Short lesson title",
 "words":[{"was":"the item as I wrote it","w":"correct word or phrase","m":"simple English meaning","ex":"Example sentence that contains w.","uz":"correct Uzbek translation","ru":"correct Russian translation"}],
 "grammar":[{"t":"Grammar point","rule":"Simple explanation in English.","uz":"Shu tushuntirish o'zbek tilida.","ru":"То же объяснение на русском языке.","ex":["Correct example."],
-  "qs":[{"q":"Question?","o":["option 1","option 2","option 3"],"a":0,"why":"Short reason."}],
+  "qs":[{"q":"Question?","o":["option 1","option 2","option 3"],"a":0,"why":"Short reason.","whyUz":"Javobning o‘zbekcha izohi.","whyRu":"Объяснение ответа на русском."}],
   "gaps":[{"s":"I ___ born in 2004.","a":"was"}],
   "order":["I was born in 2004."]}],
 "fixes":[{"was":"what I wrote","now":"the correct version","why":"short reason"}]}`;
@@ -4362,7 +4362,7 @@ Return ONLY valid JSON, with no text before or after it, in exactly this shape:
 function cleanGrammar(g){
   if(!g || typeof g!=='object') return null; const t=str(g.t,100); if(!t) return null;
   const qs=(Array.isArray(g.qs)?g.qs:[]).map(q=>{ if(!q || typeof q!=='object') return null; const o=(Array.isArray(q.o)?q.o:[]).map(x=>str(x,160)).filter(Boolean).slice(0,5), a=Math.round(+q.a);
-    return str(q.q,300) && o.length>=2 && new Set(o.map(wNorm)).size===o.length && a>=0 && a<o.length ? {q:str(q.q,300), o, a, why:str(q.why,240)} : null; }).filter(Boolean).slice(0,15);
+    return str(q.q,300) && o.length>=2 && new Set(o.map(wNorm)).size===o.length && a>=0 && a<o.length ? {q:str(q.q,300), o, a, why:str(q.why,240), whyUz:str(q.whyUz,600), whyRu:str(q.whyRu,600)} : null; }).filter(Boolean).slice(0,15);
   const gaps=(Array.isArray(g.gaps)?g.gaps:[]).map(x=>x && typeof x==='object' ? {s:str(x.s,240), a:str(x.a,80)} : null).filter(x=>x && /_{2,}/.test(x.s) && x.a).slice(0,12);
   const order=(Array.isArray(g.order)?g.order:[]).map(x=>str(typeof x==='string'?x:x?.s,200)).filter(s=>{ const n=s.split(/\s+/).length; return n>=3 && n<=14; }).slice(0,8);
   return {t, rule:str(g.rule,1200), uz:str(g.uz,1200), ru:str(g.ru,1200), ex:(Array.isArray(g.ex)?g.ex:[]).map(x=>str(x,240)).filter(Boolean).slice(0,10), qs, gaps, order};
@@ -4389,7 +4389,7 @@ const gCount = gr => (gr||[]).reduce((a,g)=>a+(g.qs||[]).length+(g.gaps||[]).len
 function wordsPage(set, embedded){
   const words=(set.words||[]).filter(x=>x.w&&x.m), grammar=(set.grammar||[]).filter(g=>g&&g.t), data=JSON.stringify({id:set.id, title:set.title, level:set.level||'', words, grammar, embedded:!!embedded,
     cardProgress: embedded && S.mode==='student' ? S.myScores?.cards?.[set.id]||{} : {}}).replace(/</g,'\\u003c');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(set.title||'Words')}</title>
+  return `<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(set.title||'Words')}</title>
 <style>
 :root{--ink:#14213D;--ink-2:#434F69;--ink-3:#5F6880;--desk:#F3EDE1;--sheet:#FBF8F1;--paper:#FFFDF8;--line:#DCD2BF;--hero:#14213D;--hero-2:#1D2E55;--on-ink:#FBF8F1;--pen:#B9472F;--pen-soft:#FAE3DA;--coral:#EE7B5F;--blue:#24407C;--blue-soft:#E3E8F2;--ok:#2C7650;--ok-ink:#215C3E;--ok-soft:#DCEDE2;--shadow:rgba(20,33,61,.25)}
 html,body{overflow-x:clip}
@@ -4431,7 +4431,7 @@ ol.rev{text-align:left;padding-left:22px}ol.rev li{margin:7px 0}.g{color:var(--o
 .grx{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.grx li{display:flex;gap:8px;align-items:center;padding:8px 11px;background:var(--paper);border:1px solid var(--line);border-radius:11px}
 .ow{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.ow button{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 12px;font:600 16px/1 inherit;font-family:inherit;color:var(--ink);cursor:pointer}
 .ow.built{min-height:52px;border:2px dashed var(--line);border-radius:13px;padding:8px}.ow.built button{background:var(--blue-soft);border-color:var(--blue)}
-</style></head><body><div class="wrap"><div id="app"></div>${embedded?'':'<div class="foot">Lexora · practice page</div>'}</div>
+</style></head><body><div class="wrap"><div id="app"></div>${embedded?'':'<div class="foot">Lexora · Mashq sahifasi / Страница практики</div>'}</div>
 <script>
 const D=${data}, W=D.words, G=D.grammar||[];
 const scheduleCard=${scheduleCard.toString()}, dueCardIndices=${dueCardIndices.toString()}, nextCardDue=${nextCardDue.toString()};
@@ -4449,26 +4449,37 @@ new ResizeObserver(fit).observe(document.body);
 const hide=x=>{ if(!x.ex) return null; const re=new RegExp('(^|[^A-Za-z])('+x.w.replace(/[.*+?^\${}()|[\\]\\\\]/g,'\\\\$&')+')(?![A-Za-z])','i'); const m=x.ex.match(re); if(!m) return null;
   return E(x.ex.slice(0,m.index+m[1].length))+'<span class="gap">____</span>'+E(x.ex.slice(m.index+m[1].length+m[2].length)); };
 const others=(x,k,n)=>sh(W.filter(y=>y!==x&&nz(y[k])!==nz(x[k]))).slice(0,n).map(y=>y[k]);
-const TABS=[...(G.length?[['grammar','📘 Grammar']]:[]),...(W.length?[['learn','📖 Words'],['cards','🃏 Flashcards'],['quiz','✅ Quiz']]:[]),...(G.some(g=>g.qs.length||g.gaps.length)?[['gquiz','🧠 Grammar quiz']]:[]),
-  ...(W.length||G.some(g=>g.gaps.length)?[['test','📝 Test']]:[]),...(W.length>=2?[['match','🧩 Match']]:[]),...(W.length?[['spell','🔤 Spelling']]:[]),...(G.some(g=>g.order.length)?[['order','🔀 Word order']]:[])];
+const TABS=[...(G.length?[['grammar','📘 Grammatika / Грамматика']]:[]),...(W.length?[['learn','📖 So‘zlar / Слова'],['cards','🃏 Kartochkalar / Карточки'],['quiz','✅ Viktorina / Викторина']]:[]),...(G.some(g=>g.qs.length||g.gaps.length)?[['gquiz','🧠 Grammatika testi / Тест по грамматике']]:[]),
+  ...(W.length||G.some(g=>g.gaps.length)?[['test','📝 Test / Тест']]:[]),...(W.length>=2?[['match','🧩 Moslashtirish / Найти пары']]:[]),...(W.length?[['spell','🔤 Imlo / Правописание']]:[]),...(G.some(g=>g.order.length)?[['order','🔀 So‘z tartibi / Порядок слов']]:[])];
+const help={
+learn:'So‘zlarning ma’nosi va misollarini o‘qing. Ovoz uchun 🔊 tugmasini bosing. / Прочитайте значения и примеры. Нажмите 🔊 для прослушивания.',
+cards:'Avval javobni eslang, so‘ng kartochkani oching. Qayta — eslolmadim; Qiyin — zo‘rg‘a esladim; Yaxshi — esladim; Oson — darhol esladim. / Сначала вспомните ответ, затем откройте карточку. Снова — не вспомнил; Трудно — с трудом; Хорошо — вспомнил; Легко — сразу.',
+quiz:'To‘g‘ri javobni tanlang. / Выберите правильный ответ.',
+gquiz:'To‘g‘ri variantni tanlang yoki bo‘sh joyni to‘ldiring. / Выберите правильный вариант или заполните пропуск.',
+test:'Javoblarni ingliz tilida yozing. Vaqt tugasa, test avtomatik yakunlanadi. / Пишите ответы на английском. По истечении времени тест завершится автоматически.',
+match:'So‘z va uning ma’nosini juftlang. / Соедините слово с его значением.',
+spell:'Harflarni bosib inglizcha so‘z tuzing. Tanlangan harfni bosib ortga qaytishingiz mumkin. / Нажимайте буквы, чтобы составить английское слово. Нажмите выбранную букву, чтобы вернуться назад.',
+order:'So‘zlarni bosib to‘g‘ri gap tuzing. / Нажимайте слова, чтобы составить правильное предложение.',
+grammar:'Qoidalarni o‘qing, keyin misollarni tinglang va mashqlarga o‘ting. / Прочитайте правила, затем прослушайте примеры и перейдите к упражнениям.'
+};
 let tab=W.length?'cards':'grammar', st={};
-function shell(inner){ app.innerHTML=\`<h1>\${E(D.title)}</h1><p class="sub">\${[W.length?W.length+' words':'',G.length?G.length+' grammar '+(G.length>1?'points':'point'):'',D.level].filter(Boolean).map(E).join(' · ')}</p>
-  <div class="tabs">\${TABS.map(([k,n])=>\`<button data-t="\${k}" aria-pressed="\${k===tab}">\${n}</button>\`).join('')}</div>\${inner}\`; fit(); }
+function shell(inner){ app.innerHTML=\`<h1>\${E(D.title)}</h1><p class="sub">\${[W.length?W.length+' ta so‘z / слов':'',G.length?G.length+' ta grammatika mavzusi / тем по грамматике':'',D.level].filter(Boolean).map(E).join(' · ')}</p>
+  <div class="tabs">\${TABS.map(([k,n])=>\`<button data-t="\${k}" aria-pressed="\${k===tab}">\${n}</button>\`).join('')}</div><p class="mut">\${E(help[tab]||'')}</p>\${inner}\`; fit(); }
 app.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(b){ tab=b.dataset.t; st={}; go(); } });
-function go(){ if(!TABS.length){ shell('<div class="card">No words yet.</div>'); return; } if(!TABS.some(t=>t[0]===tab)) tab=TABS[0][0]; ({grammar,learn,cards,quiz,gquiz,test,match,spell,order})[tab](); }
+function go(){ if(!TABS.length){ shell('<div class="card">Hozircha so‘zlar yo‘q. / Пока нет слов.</div>'); return; } if(!TABS.some(t=>t[0]===tab)) tab=TABS[0][0]; ({grammar,learn,cards,quiz,gquiz,test,match,spell,order})[tab](); }
 function result(act,s,n,rev,again){ const p=n?Math.round(s/n*100):0; send(act,s,n);
-  shell(\`<div class="card res"><div class="ring" style="--p:\${p}"><b>\${p}%</b></div><h2 style="margin:0 0 4px">\${p>=90?'Excellent!':p>=70?'Good job!':p>=50?'Not bad, keep going!':'Keep practising!'}</h2><p class="mut">\${s} of \${n} right</p>
-    <div class="row c"><button class="btn p" id="again">Try again</button></div>\${rev?'<ol class="rev">'+rev+'</ol>':''}</div>\`); $('#again').onclick=again; }
+  shell(\`<div class="card res"><div class="ring" style="--p:\${p}"><b>\${p}%</b></div><h2 style="margin:0 0 4px">\${p>=90?'A’lo! / Отлично!':p>=70?'Yaxshi bajardingiz! / Хорошая работа!':p>=50?'Yomon emas, davom eting! / Неплохо, продолжайте!':'Mashq qilishda davom eting! / Продолжайте практиковаться!'}</h2><p class="mut">To‘g‘ri javoblar / Верных ответов: \${s} / \${n}</p>
+    <div class="row c"><button class="btn p" id="again">Qayta urinish / Попробовать снова</button></div>\${rev?'<ol class="rev">'+rev+'</ol>':''}</div>\`); $('#again').onclick=again; }
 /* list */
 function learn(){ shell(\`<div class="list">\${W.map((x,i)=>\`<div><div class="row" style="justify-content:space-between"><b>\${E(x.w)}</b><button class="btn" data-say="\${i}" style="padding:6px 10px">🔊</button></div><div>\${E(x.m)}\${x.uz?' · <span class="uz">'+E(x.uz)+'</span>':''}\${x.ru?' · <span class="ru">'+E(x.ru)+'</span>':''}</div>\${x.ex?'<div class="mut"><i>'+E(x.ex)+'</i></div>':''}</div>\`).join('')}</div>\`);
   app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{const x=W[+b.dataset.say];say(x.w+(x.ex?'. '+x.ex:''));}); }
 /* Each word returns when its own review is due. */
 function cards(){ if(!st.q){ st={q:sh(dueCardIndices(W.length,cardProgress)),ok:0,again:0,fl:false}; st.total=st.q.length; }
   if(!st.q.length){ const next=nextCardDue(W.length,cardProgress);
-    shell(\`<div class="card res"><h2>🎉 You're caught up!</h2><p class="mut">Knew: \${st.ok} · Again: \${st.again}</p><p class="mut">\${next?'Next review: '+E(new Date(next).toLocaleString()):'Check back for new cards.'}</p><button class="btn p" id="again">Check due cards</button></div>\`); $('#again').onclick=()=>{st={};cards();}; return; }
+    shell(\`<div class="card res"><h2>🎉 Bugungi takrorlash tugadi! / Повторение на сегодня завершено!</h2><p class="mut">Bildim / Знаю: \${st.ok} · Qayta / Снова: \${st.again}</p><p class="mut">\${next?'Keyingi takrorlash / Следующее повторение: '+E(new Date(next).toLocaleString()):'Yangi kartochkalarni keyinroq tekshiring. / Проверьте новые карточки позже.'}</p><button class="btn p" id="again">Takrorlashni tekshirish / Проверить повторение</button></div>\`); $('#again').onclick=()=>{st={};cards();}; return; }
   const x=W[st.q[0]], done=st.total-new Set(st.q).size;
-  shell(\`<div class="bar"><i style="width:\${done/st.total*100}%"></i></div><button class="fc \${st.fl?'on':''}" id="fc"><span class="fi"><span class="ff f1"><b>\${E(x.w)}</b><small>tap to turn</small></span><span class="ff f2"><b>\${E(x.m)}</b>\${x.uz?'<span class="uz">'+E(x.uz)+'</span>':''}\${x.ru?'<span class="ru">'+E(x.ru)+'</span>':''}\${x.ex?'<em>“'+E(x.ex)+'”</em>':''}</span></span></button>
-    <div class="row c">\${st.fl?'<button class="btn" data-grade="again">Again</button><button class="btn" data-grade="hard">Hard</button><button class="btn p" data-grade="good">Good</button><button class="btn r" data-grade="easy">Easy</button>':'<button class="btn p" id="flip">Show the answer</button>'}<button class="btn" id="say">🔊</button></div>\`);
+  shell(\`<div class="bar"><i style="width:\${done/st.total*100}%"></i></div><button class="fc \${st.fl?'on':''}" id="fc"><span class="fi"><span class="ff f1"><b>\${E(x.w)}</b><small>Ochish uchun bosing / Нажмите, чтобы перевернуть</small></span><span class="ff f2"><b>\${E(x.m)}</b>\${x.uz?'<span class="uz">'+E(x.uz)+'</span>':''}\${x.ru?'<span class="ru">'+E(x.ru)+'</span>':''}\${x.ex?'<em>“'+E(x.ex)+'”</em>':''}</span></span></button>
+    <div class="row c">\${st.fl?'<button class="btn" data-grade="again">Qayta / Снова</button><button class="btn" data-grade="hard">Qiyin / Трудно</button><button class="btn p" data-grade="good">Yaxshi / Хорошо</button><button class="btn r" data-grade="easy">Oson / Легко</button>':'<button class="btn p" id="flip">Javobni ko‘rish / Показать ответ</button>'}<button class="btn" id="say">🔊</button></div>\`);
   const flip=()=>{st.fl=!st.fl;cards();}; $('#fc').onclick=flip; if($('#flip'))$('#flip').onclick=flip; $('#say').onclick=()=>say(x.w);
   app.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{const grade=b.dataset.grade, i=st.q.shift(), at=Date.now();
     cardProgress[i]=scheduleCard(cardProgress[i],grade,at);
@@ -4477,40 +4488,40 @@ function cards(){ if(!st.q){ st={q:sh(dueCardIndices(W.length,cardProgress)),ok:
     grade==='again'?st.again++:st.ok++;st.fl=false;cards(); }); }
 /* quiz: one question at a time, answer straight away */
 function mkQuiz(){ const qs=sh(W).map((x,i)=>{ const t=i%3, g=hide(x), o2=others(x,'w',3);
-  if(t===1 && o2.length>=1) return {q:'Which word means: <i>'+E(x.m)+'</i>?', o:sh([x.w,...o2]), a:x.w};
+  if(t===1 && o2.length>=1) return {q:'Shu ma’nodagi so‘zni tanlang / Выберите слово с этим значением: <i>'+E(x.m)+'</i>?', o:sh([x.w,...o2]), a:x.w};
   if(t===2 && g && o2.length>=1) return {q:g, o:sh([x.w,...o2]), a:x.w};
-  const o1=others(x,'m',3); return o1.length ? {q:'What does <b>'+E(x.w)+'</b> mean?', o:sh([x.m,...o1]), a:x.m} : {q:'Which word means: <i>'+E(x.m)+'</i>?', o:[x.w], a:x.w}; });
+  const o1=others(x,'m',3); return o1.length ? {q:'So‘z ma’nosini tanlang / Выберите значение слова: <b>'+E(x.w)+'</b>', o:sh([x.m,...o1]), a:x.m} : {q:'Shu ma’nodagi so‘zni tanlang / Выберите слово с этим значением: <i>'+E(x.m)+'</i>?', o:[x.w], a:x.w}; });
   return qs.slice(0,Math.min(qs.length,15)); }
 function quiz(){ if(!st.qs){ st={qs:mkQuiz(),i:0,ok:0,picks:[]}; } const Q=st, n=Q.qs.length;
   if(Q.i>=n){ return result('quiz',Q.ok,n,Q.qs.map((q,i)=>\`<li class="\${Q.picks[i]===q.a?'g':'x'}">\${q.q} → <b>\${E(q.a)}</b></li>\`).join(''),()=>{st={};quiz();}); }
   const q=Q.qs[Q.i], p=Q.picks[Q.i];
-  shell(\`<p class="mut">Question \${Q.i+1} of \${n}</p><div class="bar"><i style="width:\${Q.i/n*100}%"></i></div><div class="card"><p class="q">\${q.q}</p>
+  shell(\`<p class="mut">Savol / Вопрос \${Q.i+1} / \${n}</p><div class="bar"><i style="width:\${Q.i/n*100}%"></i></div><div class="card"><p class="q">\${q.q}</p>
     \${q.o.map(o=>\`<button class="opt \${p!=null?(o===q.a?'ok':(o===p?'no':'')):''}" data-o="\${E(o)}" \${p!=null?'disabled':''}>\${E(o)}</button>\`).join('')}
-    \${p!=null?\`<div class="fb \${p===q.a?'ok':'no'}">\${p===q.a?'Right!':'Not quite. The answer is <b>'+E(q.a)+'</b>.'}</div><button class="btn p" id="nx">\${Q.i+1<n?'Next →':'See my score'}</button>\`:''}</div>\`);
+    \${p!=null?\`<div class="fb \${p===q.a?'ok':'no'}">\${p===q.a?'To‘g‘ri! / Верно!':'To‘g‘ri javob / Правильный ответ: <b>'+E(q.a)+'</b>.'}</div><button class="btn p" id="nx">\${Q.i+1<n?'Keyingi / Далее':'Natijam / Мой результат'}</button>\`:''}</div>\`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const v=b.textContent; Q.picks[Q.i]=v; if(v===q.a)Q.ok++; quiz(); });
   if($('#nx')) $('#nx').onclick=()=>{Q.i++;quiz();}; }
 /* test: everything at once, typed answers, with a timer */
 function test(){ if(!st.qs){ const gq=sh(G.flatMap(g=>g.gaps)).slice(0,W.length?8:20).map(x=>({q:gapHTML(x.s), hint:'', a:x.a}));
-    const qs=sh([...sh(W).slice(0,20-gq.length).map(x=>{ const g=hide(x); return g?{q:g, hint:x.m, a:x.w}:{q:'Write the word that means: <i>'+E(x.m)+'</i>', hint:'', a:x.w}; }), ...gq]);
+    const qs=sh([...sh(W).slice(0,20-gq.length).map(x=>{ const g=hide(x); return g?{q:g, hint:x.m, a:x.w}:{q:'Shu ma’nodagi so‘zni yozing / Напишите слово с этим значением: <i>'+E(x.m)+'</i>', hint:'', a:x.w}; }), ...gq]);
     st={qs, ans:{}, start:0, mins:Math.max(3,Math.ceil(qs.length*0.6))}; }
   const T=st, n=T.qs.length;
-  if(!T.start){ shell(\`<div class="card res"><h2 style="margin-top:0">📝 \${n} questions</h2><p class="mut">Type the missing word. You have \${T.mins} minutes.</p><button class="btn r" id="go">Start the test</button></div>\`); $('#go').onclick=()=>{T.start=Date.now();T.end=T.start+T.mins*60000;test();}; return; }
+  if(!T.start){ shell(\`<div class="card res"><h2 style="margin-top:0">📝 \${n} ta savol / вопросов</h2><p class="mut">Tushirib qoldirilgan so‘zni yozing / Впишите пропущенное слово. Vaqt / Время: \${T.mins} daqiqa / мин.</p><button class="btn r" id="go">Testni boshlash / Начать тест</button></div>\`); $('#go').onclick=()=>{T.start=Date.now();T.end=T.start+T.mins*60000;test();}; return; }
   if(T.done){ const ok=T.qs.filter((q,i)=>nz(T.ans[i])===nz(q.a)).length;
     return result('test',ok,n,T.qs.map((q,i)=>{const r=nz(T.ans[i])===nz(q.a);return \`<li class="\${r?'g':'x'}">\${q.q}<br>\${r?'✓':'✗'} \${E(T.ans[i]||'—')}\${r?'':' → <b>'+E(q.a)+'</b>'}</li>\`;}).join(''),()=>{st={};test();}); }
-  shell(\`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mut">Type the missing word</span><span class="timer" id="tm"></span></div>
-    <ol class="tl">\${T.qs.map((q,i)=>\`<li class="card"><p class="q" style="font-size:18px">\${q.q}</p>\${q.hint?'<p class="mut" style="margin:-8px 0 8px">Meaning: '+E(q.hint)+'</p>':''}<input class="t" data-i="\${i}" value="\${E(T.ans[i]||'')}" autocomplete="off" autocapitalize="off" spellcheck="false"></li>\`).join('')}</ol>
-    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn r" id="fin">Finish the test</button></div>\`);
+  shell(\`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mut">Tushirib qoldirilgan so‘zni yozing / Впишите пропущенное слово</span><span class="timer" id="tm"></span></div>
+    <ol class="tl">\${T.qs.map((q,i)=>\`<li class="card"><p class="q" style="font-size:18px">\${q.q}</p>\${q.hint?'<p class="mut" style="margin:-8px 0 8px">Ma’nosi / Значение: '+E(q.hint)+'</p>':''}<input class="t" data-i="\${i}" value="\${E(T.ans[i]||'')}" autocomplete="off" autocapitalize="off" spellcheck="false"></li>\`).join('')}</ol>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn r" id="fin">Testni tugatish / Завершить тест</button></div>\`);
   app.querySelectorAll('input.t').forEach(inp=>{ inp.oninput=()=>{T.ans[+inp.dataset.i]=inp.value;}; inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const nx=app.querySelector('input.t[data-i="'+(+inp.dataset.i+1)+'"]'); if(nx) nx.focus(); } }; });
   const fin=()=>{ clearInterval(T.iv); T.done=true; test(); window.scrollTo(0,0); };
-  $('#fin').onclick=()=>{ const left=T.qs.filter((q,i)=>!nz(T.ans[i])).length; if(left && !T.sure){ T.sure=1; $('#fin').textContent=left+' without an answer. Finish anyway?'; return; } fin(); };
+  $('#fin').onclick=()=>{ const left=T.qs.filter((q,i)=>!nz(T.ans[i])).length; if(left && !T.sure){ T.sure=1; $('#fin').textContent=left+' ta javobsiz savol / вопросов без ответа. Baribir tugatilsinmi? / Всё равно завершить?'; return; } fin(); };
   clearInterval(T.iv); const tick=()=>{ const l=T.end-Date.now(), el=$('#tm'); if(!el) return clearInterval(T.iv); if(l<=0) return fin(); const s=Math.ceil(l/1000); el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); el.classList.toggle('late',l<60000); };
   tick(); T.iv=setInterval(tick,1000); }
 /* game 1: match words and meanings, six at a time */
 function match(){ if(!st.all){ st={all:sh(W), r:0, ok:0, miss:0, t0:Date.now()}; }
   const M=st, round=M.all.slice(M.r*6, M.r*6+6);
-  if(!round.length){ const s=Math.round((Date.now()-M.t0)/1000); return result('match',Math.max(0,W.length-M.miss),W.length,'<li>Time: '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' · mistakes: '+M.miss+'</li>',()=>{st={};match();}); }
+  if(!round.length){ const s=Math.round((Date.now()-M.t0)/1000); return result('match',Math.max(0,W.length-M.miss),W.length,'<li>Vaqt / Время: '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' · xatolar / ошибки: '+M.miss+'</li>',()=>{st={};match();}); }
   if(!M.tiles){ M.tiles=sh([...round.map((x,i)=>({k:i,t:x.w,s:'w'})),...round.map((x,i)=>({k:i,t:x.m,s:'m'}))]); M.left=round.length; M.sel=null; }
-  shell(\`<p class="mut">Tap a word, then its meaning. Round \${M.r+1} of \${Math.ceil(W.length/6)} · mistakes: \${M.miss}</p><div class="mg">\${M.tiles.map((x,i)=>\`<button class="tile \${x.done?'done':''} \${M.sel===i?'sel':''}" data-i="\${i}">\${E(x.t)}</button>\`).join('')}</div>\`);
+  shell(\`<p class="mut">So‘zni, keyin uning ma’nosini bosing. / Нажмите слово, затем его значение. Bosqich / Раунд \${M.r+1} / \${Math.ceil(W.length/6)} · xatolar / ошибки: \${M.miss}</p><div class="mg">\${M.tiles.map((x,i)=>\`<button class="tile \${x.done?'done':''} \${M.sel===i?'sel':''}" data-i="\${i}">\${E(x.t)}</button>\`).join('')}</div>\`);
   app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, x=M.tiles[i]; if(x.done) return;
     if(M.sel==null || M.tiles[M.sel].s===x.s){ M.sel=i; return match(); }
     const y=M.tiles[M.sel]; if(y.k===x.k){ x.done=y.done=true; M.sel=null; M.left--; if(!M.left){ M.r++; M.tiles=null; } match(); }
@@ -4520,11 +4531,11 @@ function spell(){ if(!st.q){ st={q:sh(W).slice(0,15), i:0, ok:0, pick:[], wrong:
   if(P.i>=n) return result('spell',P.ok,n,'',()=>{st={};spell();});
   const x=P.q[P.i], letters=P.letters||(P.letters=sh([...x.w].map((c,j)=>({c,j}))));
   const built=P.pick.map(j=>letters[j].c).join('');
-  shell(\`<p class="mut">Word \${P.i+1} of \${n}</p><div class="bar"><i style="width:\${P.i/n*100}%"></i></div><div class="card"><p class="q">\${E(x.m)}</p>\${x.uz||x.ru?'<p class="mut" style="margin-top:-8px">'+[x.uz,x.ru].filter(Boolean).map(E).join(' · ')+'</p>':''}
+  shell(\`<p class="mut">So‘z / Слово \${P.i+1} / \${n}</p><div class="bar"><i style="width:\${P.i/n*100}%"></i></div><div class="card"><p class="q">\${E(x.m)}</p>\${x.uz||x.ru?'<p class="mut" style="margin-top:-8px">'+[x.uz,x.ru].filter(Boolean).map(E).join(' · ')+'</p>':''}
     <div class="ans">\${P.pick.map((j,k)=>\`<button class="lt \${letters[j].c===' '?'sp':''}" data-u="\${k}">\${E(letters[j].c)}</button>\`).join('')}</div>
     <div class="row">\${letters.map((l,j)=>P.pick.includes(j)?'':\`<button class="lt \${l.c===' '?'sp':''}" data-j="\${j}">\${E(l.c===' '?'␣':l.c)}</button>\`).join('')}</div>
-    \${P.wrong?'<div class="fb no">Not quite. It is <b>'+E(x.w)+'</b>.</div>':''}
-    <div class="row" style="margin-top:12px">\${P.wrong?'<button class="btn p" id="nx">Next →</button>':'<button class="btn" id="hint">Hint</button><button class="btn" id="say">🔊</button><button class="btn" id="skip">Skip</button>'}</div></div>\`);
+    \${P.wrong?'<div class="fb no">To‘g‘ri javob / Правильный ответ: <b>'+E(x.w)+'</b>.</div>':''}
+    <div class="row" style="margin-top:12px">\${P.wrong?'<button class="btn p" id="nx">Keyingi / Далее</button>':'<button class="btn" id="hint">Yordam / Подсказка</button><button class="btn" id="say">🔊</button><button class="btn" id="skip">O‘tkazish / Пропустить</button>'}</div></div>\`);
   const next=()=>{P.i++;P.pick=[];P.letters=null;P.wrong=false;P.hinted=false;spell();};
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ P.pick.push(+b.dataset.j); const w=P.pick.map(j=>letters[j].c).join('');
     if(w.length===x.w.length){ if(nz(w)===nz(x.w)){ if(!P.hinted)P.ok++; say(x.w); return next(); } P.wrong=true; } spell(); });
@@ -4535,18 +4546,18 @@ function spell(){ if(!st.q){ st={q:sh(W).slice(0,15), i:0, ok:0, pick:[], wrong:
   if($('#hint')) $('#hint').onclick=()=>{ P.hinted=true; const k=P.pick.length; if(k>=x.w.length) return; const j=letters.findIndex((l,jj)=>!P.pick.includes(jj)&&l.c.toLowerCase()===x.w[k].toLowerCase()); if(j>=0)P.pick.push(j); spell(); }; }
 /* grammar: the rules from the lesson */
 function gapHTML(s){ return E(s).split(/_{2,}/).join('<span class="gap">____</span>'); }
-function grammar(){ shell(G.map((g,i)=>\`<div class="card gr"><h2>\${E(g.t)}</h2>\${g.rule?'<p>'+E(g.rule)+'</p>':''}\${g.uz?'<p class="uzx">'+E(g.uz)+'</p>':''}\${g.ru?'<p class="rux">'+E(g.ru)+'</p>':''}
+function grammar(){ shell(G.map((g,i)=>\`<div class="card gr"><h2>\${E(g.t)}</h2>\${g.rule?'<p>'+E(g.rule)+'</p>':''}\${g.uz?'<p class="uzx" lang="uz"><b>O‘zbekcha:</b> '+E(g.uz)+'</p>':''}\${g.ru?'<p class="rux" lang="ru"><b>Русский:</b> '+E(g.ru)+'</p>':''}
     \${g.ex.length?'<ul class="grx">'+g.ex.map((x,j)=>'<li><button class="btn" data-gx="'+i+'.'+j+'" style="padding:6px 10px">🔊</button><span>'+E(x)+'</span></li>').join('')+'</ul>':''}</div>\`).join(''));
   app.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.gx.split('.'); say(G[+i].ex[+j]); }); }
 /* grammar quiz: choices and gaps, one at a time */
-function gquiz(){ if(!st.qs){ st={qs:sh([...G.flatMap(g=>g.qs.map(q=>({q:E(q.q), o:sh(q.o), a:q.o[q.a], why:q.why}))), ...G.flatMap(g=>g.gaps.map(x=>({q:gapHTML(x.s), a:x.a})))]).slice(0,20), i:0, ok:0, picks:[]}; }
+function gquiz(){ if(!st.qs){ st={qs:sh([...G.flatMap(g=>g.qs.map(q=>({q:E(q.q), o:sh(q.o), a:q.o[q.a], why:[q.whyUz||g.uz,q.whyRu||g.ru].filter(Boolean).join(" / ")||q.why}))), ...G.flatMap(g=>g.gaps.map(x=>({q:gapHTML(x.s), a:x.a})))]).slice(0,20), i:0, ok:0, picks:[]}; }
   const Q=st, n=Q.qs.length;
   if(Q.i>=n) return result('gquiz',Q.ok,n,Q.qs.map((q,i)=>\`<li class="\${nz(Q.picks[i])===nz(q.a)?'g':'x'}">\${q.q} → <b>\${E(q.a)}</b></li>\`).join(''),()=>{st={};gquiz();});
   const q=Q.qs[Q.i], p=Q.picks[Q.i], done=p!=null, ok=done&&nz(p)===nz(q.a);
-  shell(\`<p class="mut">Question \${Q.i+1} of \${n}</p><div class="bar"><i style="width:\${Q.i/n*100}%"></i></div><div class="card"><p class="q">\${q.q}</p>
+  shell(\`<p class="mut">Savol / Вопрос \${Q.i+1} / \${n}</p><div class="bar"><i style="width:\${Q.i/n*100}%"></i></div><div class="card"><p class="q">\${q.q}</p>
     \${q.o?q.o.map(o=>\`<button class="opt \${done?(o===q.a?'ok':(o===p?'no':'')):''}" \${done?'disabled':''}>\${E(o)}</button>\`).join('')
-      :\`<div class="row"><input class="t" id="gin" style="flex:1" value="\${done?E(p):''}" \${done?'disabled':''} autocomplete="off" autocapitalize="off" spellcheck="false">\${done?'':'<button class="btn p" id="gck">Check</button>'}</div>\`}
-    \${done?\`<div class="fb \${ok?'ok':'no'}">\${ok?'Right!':'Not quite. The answer is <b>'+E(q.a)+'</b>.'}\${q.why?'<br>'+E(q.why):''}</div><button class="btn p" id="nx">\${Q.i+1<n?'Next →':'See my score'}</button>\`:''}</div>\`);
+      :\`<div class="row"><input class="t" id="gin" style="flex:1" value="\${done?E(p):''}" \${done?'disabled':''} autocomplete="off" autocapitalize="off" spellcheck="false">\${done?'':'<button class="btn p" id="gck">Tekshirish / Проверить</button>'}</div>\`}
+    \${done?\`<div class="fb \${ok?'ok':'no'}">\${ok?'To‘g‘ri! / Верно!':'To‘g‘ri javob / Правильный ответ: <b>'+E(q.a)+'</b>.'}\${q.why?'<br>'+E(q.why):''}</div><button class="btn p" id="nx">\${Q.i+1<n?'Keyingi / Далее':'Natijam / Мой результат'}</button>\`:''}</div>\`);
   const pick=v=>{ Q.picks[Q.i]=v; if(nz(v)===nz(q.a)) Q.ok++; gquiz(); };
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(b.textContent));
   if($('#gck')){ const go1=()=>{ const v=$('#gin').value; if(nz(v)) pick(v); }; $('#gck').onclick=go1; $('#gin').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go1(); } }; setTimeout(()=>$('#gin')&&$('#gin').focus(),30); }
@@ -4555,11 +4566,11 @@ function gquiz(){ if(!st.qs){ st={qs:sh([...G.flatMap(g=>g.qs.map(q=>({q:E(q.q),
 function order(){ if(!st.q){ st={q:sh(G.flatMap(g=>g.order)).slice(0,12), i:0, ok:0, pick:[], wrong:false}; } const P=st, n=P.q.length;
   if(P.i>=n) return result('order',P.ok,n,'',()=>{st={};order();});
   const s=P.q[P.i], toks=P.toks||(P.toks=(()=>{ const t=s.split(' ').filter(Boolean).map((w,j)=>({w,j})); let x=sh(t); for(let k=0;k<5&&x.map(y=>y.w).join(' ')===s;k++) x=sh(t); return x; })());
-  shell(\`<p class="mut">Sentence \${P.i+1} of \${n} · tap the words in the right order</p><div class="bar"><i style="width:\${P.i/n*100}%"></i></div><div class="card">
+  shell(\`<p class="mut">Gap / Предложение \${P.i+1} / \${n} · So‘zlarni to‘g‘ri tartibda bosing / Нажимайте слова в правильном порядке</p><div class="bar"><i style="width:\${P.i/n*100}%"></i></div><div class="card">
     <div class="ow built">\${P.pick.map((j,k)=>\`<button data-u="\${k}">\${E(toks[j].w)}</button>\`).join('')}</div>
     <div class="ow">\${toks.map((t,j)=>P.pick.includes(j)?'':\`<button data-j="\${j}">\${E(t.w)}</button>\`).join('')}</div>
-    \${P.wrong?'<div class="fb no">Not quite. It is: <b>'+E(s)+'</b></div>':''}
-    <div class="row" style="margin-top:12px">\${P.wrong?'<button class="btn p" id="nx">Next →</button>':'<button class="btn" id="say">🔊</button><button class="btn" id="skip">Skip</button>'}</div></div>\`);
+    \${P.wrong?'<div class="fb no">To‘g‘ri javob / Правильный ответ: <b>'+E(s)+'</b></div>':''}
+    <div class="row" style="margin-top:12px">\${P.wrong?'<button class="btn p" id="nx">Keyingi / Далее</button>':'<button class="btn" id="say">🔊</button><button class="btn" id="skip">O‘tkazish / Пропустить</button>'}</div></div>\`);
   const next=()=>{P.i++;P.pick=[];P.toks=null;P.wrong=false;order();};
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ P.pick.push(+b.dataset.j); if(P.pick.length===toks.length){ const w=P.pick.map(j=>toks[j].w).join(' '); if(nz(w)===nz(s)){ P.ok++; say(s); return next(); } P.wrong=true; } order(); });
   app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ P.pick.splice(+b.dataset.u); order(); });
@@ -4671,22 +4682,30 @@ function downloadSet(id){
   a.href=url; a.download=(s.title||'words').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast(tr('nw.dlDone'));
 }
+// Practice instructions always show both languages, including previously saved sets.
+function practiceTr(k,v){
+  return ['uz','ru'].map(lang=>{
+    let text=DICT[lang]?.[k]??DICT.en[k]??k;
+    if(typeof text==='object'){const cat=new Intl.PluralRules(lang).select(+(v?.n??0));text=text[cat]??text.other;}
+    return v?text.replace(/\{(\w+)\}/g,(m,x)=>v[x]!=null?v[x]:m):text;
+  }).join(' / ');
+}
 function fcStart(s, keep){ const cards=keep || (S.mode==='student'?(S.myScores?.cards?.[s.id]||{}):{});
   S.fc={id:s.id, order:dueCardIndices((s.cards||[]).length,cards).sort((a,b)=>(+cards[a]?.due||0)-(+cards[b]?.due||0)), pos:0, flip:false, ok:0, again:0, cards:{...cards}}; }
-const fcActs = () => S.fc.flip ? ['again','hard','good','easy'].map(g=>`<button class="btn ${g==='good'?'pen':''}" data-act="fc-ans" data-v="${g}">${tr('st.grade.'+g)}</button>`).join('') : `<button class="btn primary" data-act="fc-flip">${tr('st.show')}</button>`;
+const fcActs = () => S.fc.flip ? ['again','hard','good','easy'].map(g=>`<button class="btn ${g==='good'?'pen':''}" data-act="fc-ans" data-v="${g}">${practiceTr('st.grade.'+g)}</button>`).join('') : `<button class="btn primary" data-act="fc-flip">${practiceTr('st.show')}</button>`;
 function vCards(s){
   if(!S.fc || S.fc.id!==s.id) fcStart(s);
   const F=S.fc, cards=s.cards||[], n=cards.length, due=dueCardIndices(n,F.cards).length;
-  const head=`<div class="page-head"><div><span class="label">${tr('st.k.cards')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1><p>${tr('st.fcP')}</p></div>
-    <div class="st-prog wide"><span class="small st-due num">${tr('st.due',{n:due})}</span><div class="goal ${F.pos>=F.order.length?'done':''}"><i style="width:${F.order.length?F.pos/F.order.length*100:100}%"></i></div></div></div>`;
-  if(!n) return head+`<div class="empty"><h3>${tr('st.noCards')}</h3></div>`;
-  if(F.pos>=F.order.length) return head+`<div class="card st-done"><b class="st-big">🎉</b><h2>${F.ok+F.again?tr('st.fcDone'):tr('st.caughtUp')}</h2>${F.ok+F.again?`<p class="muted">${tr('st.fcDoneP',{a:F.ok,b:F.again})}</p>`:''}<p class="muted">${nextCardDue(n,F.cards)?tr('st.nextDue',{d:esc(dloc(new Date(nextCardDue(n,F.cards)),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}):tr('st.noNext')}</p>
-    <div class="row" style="justify-content:center"><button class="btn primary" data-act="fc-restart">${tr('st.checkDue')}</button><button class="btn" data-act="go" data-v="study">${tr('st.name')}</button></div></div>`;
+  const head=`<div class="page-head"><div><span class="label">${practiceTr('st.k.cards')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1><p>${practiceTr('st.fcP')}</p></div>
+    <div class="st-prog wide"><span class="small st-due num">${practiceTr('st.due',{n:due})}</span><div class="goal ${F.pos>=F.order.length?'done':''}"><i style="width:${F.order.length?F.pos/F.order.length*100:100}%"></i></div></div></div>`;
+  if(!n) return head+`<div class="empty"><h3>${practiceTr('st.noCards')}</h3></div>`;
+  if(F.pos>=F.order.length) return head+`<div class="card st-done"><b class="st-big">🎉</b><h2>${F.ok+F.again?practiceTr('st.fcDone'):practiceTr('st.caughtUp')}</h2>${F.ok+F.again?`<p class="muted">${practiceTr('st.fcDoneP',{a:F.ok,b:F.again})}</p>`:''}<p class="muted">${nextCardDue(n,F.cards)?practiceTr('st.nextDue',{d:esc(dloc(new Date(nextCardDue(n,F.cards)),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}):practiceTr('st.noNext')}</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-act="fc-restart">${practiceTr('st.checkDue')}</button><button class="btn" data-act="go" data-v="study">${practiceTr('st.name')}</button></div></div>`;
   const c=cards[F.order[F.pos]]||{};
   return head+`<div class="fc-wrap"><div class="small faint num">${F.pos+1} / ${F.order.length}</div>
-    <button class="fc ${F.flip?'flip':''}" data-act="fc-flip" aria-label="${tr('st.show')}"><span class="fc-in"><span class="fc-face fc-front"><b>${esc(c.f)}</b><i>${tr('st.tapFlip')}</i></span><span class="fc-face fc-back"><b>${esc(c.b)}</b>${c.ex?`<em>“${esc(c.ex)}”</em>`:''}</span></span></button>
+    <button class="fc ${F.flip?'flip':''}" data-act="fc-flip" aria-label="${practiceTr('st.show')}"><span class="fc-in"><span class="fc-face fc-front"><b>${esc(c.f)}</b><i>${practiceTr('st.tapFlip')}</i></span><span class="fc-face fc-back"><b>${esc(c.b)}</b>${c.ex?`<em>“${esc(c.ex)}”</em>`:''}</span></span></button>
     <div class="fc-acts">${fcActs()}</div>
-    <button class="btn ghost sm" data-act="say-t" data-t="${esc(c.f+(c.ex?'. '+c.ex:''))}">🔊 ${tr('st.listen')}</button></div>`;
+    <button class="btn ghost sm" data-act="say-t" data-t="${esc(c.f+(c.ex?'. '+c.ex:''))}">🔊 ${practiceTr('st.listen')}</button></div>`;
 }
 let fcWrite=Promise.resolve();
 function fcPersist(id, i, grade, at){
@@ -4710,38 +4729,38 @@ async function stSaveResult(s, sc, n){ await pmSaveScores(x=>{ const p=x.study[s
 function vQuiz(s){
   if(!S.quiz || S.quiz.id!==s.id) S.quiz={id:s.id, i:0, ans:[]};
   const Q=S.quiz, qs=s.qs||[], n=qs.length;
-  const head=`<div class="page-head"><div><span class="label">${tr('st.k.quiz')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
+  const head=`<div class="page-head"><div><span class="label">${practiceTr('st.k.quiz')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
     <div class="st-prog wide"><span class="small muted num">${Math.min(Q.i+1,n)} / ${n}</span><div class="goal"><i style="width:${n?Math.min(Q.i,n)/n*100:0}%"></i></div></div></div>`;
-  if(!n) return head+`<div class="empty"><h3>${tr('st.noQs')}</h3></div>`;
+  if(!n) return head+`<div class="empty"><h3>${practiceTr('st.noQs')}</h3></div>`;
   if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n); }
     return head+stResult(sc, n, qs, Q.ans.map(a=>a?.v), 'qz-restart'); }
   const q=qs[Q.i], a=Q.ans[Q.i];
   return head+`<div class="card qz"><p class="qz-q">${qHTML(q.q)}</p>
     ${q.o?`<div class="qz-opts">${q.o.map((o,j)=>`<button class="qz-opt ${a?(j===q.a?'right':(a.v===j?'wrong':'')):''}" data-act="qz-pick" data-j="${j}" ${a?'disabled':''}><b>${String.fromCharCode(65+j)}</b> ${esc(o)}</button>`).join('')}</div>`
-      :`<div class="qz-gap"><input class="inp" id="qz-in" ${a?`value="${esc(a.v)}" disabled`:''} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tr('st.typeAns')}">${a?'':`<button class="btn pen" data-act="qz-type">${tr('st.check')}</button>`}</div>`}
-    ${a?`<div class="qz-fb ${a.ok?'ok':'no'}"><b>${a.ok?tr('st.right'):tr('st.wrong')}</b> ${a.ok?'':tr('st.answerIs',{a:`<b>${esc(qRightText(q))}</b>`})}${q.why?`<p>${esc(q.why)}</p>`:''}</div>
-      <button class="btn primary" data-act="qz-next">${Q.i+1<n?tr('st.next'):tr('st.finish')} →</button>`:''}</div>`;
+      :`<div class="qz-gap"><input class="inp" id="qz-in" ${a?`value="${esc(a.v)}" disabled`:''} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${practiceTr('st.typeAns')}">${a?'':`<button class="btn pen" data-act="qz-type">${practiceTr('st.check')}</button>`}</div>`}
+    ${a?`<div class="qz-fb ${a.ok?'ok':'no'}"><b>${a.ok?practiceTr('st.right'):practiceTr('st.wrong')}</b> ${a.ok?'':practiceTr('st.answerIs',{a:`<b>${esc(qRightText(q))}</b>`})}${q.why?`<p>${esc(q.why)}</p>`:''}</div>
+      <button class="btn primary" data-act="qz-next">${Q.i+1<n?practiceTr('st.next'):practiceTr('st.finish')} →</button>`:''}</div>`;
 }
 function stResult(sc, n, qs, picks, again){
   const pct=n?Math.round(sc/n*100):0, msg=pct>=90?'st.r.great':pct>=70?'st.r.good':pct>=50?'st.r.ok':'st.r.low';
-  return `<div class="card st-done"><div class="st-ring" style="--p:${pct}"><b class="num">${pct}%</b></div><h2>${tr(msg)}</h2><p class="muted">${tr('st.score',{s:sc,n})}</p>
-    <div class="row" style="justify-content:center"><button class="btn primary" data-act="${again}">${tr('st.again2')}</button><button class="btn" data-act="${S.mode==='teacher'?'go':'st-leave'}" data-v="study">${tr('st.name')}</button></div></div>
-    <div class="section"><h2>${tr('st.review')}</h2><ol class="st-rev">${qs.map((q,i)=>{ const v=picks[i], ok=qRight(q,v), given=q.o?(v!=null?q.o[v]:''):(v||'');
-      return `<li class="${ok?'ok':'no'}"><p>${qHTML(q.q)}</p><p class="small">${ok?'✓':'✗'} ${given?esc(given):`<span class="faint">${tr('st.blank')}</span>`}${ok?'':` → <b>${esc(qRightText(q))}</b>`}</p>${q.why?`<p class="small muted">${esc(q.why)}</p>`:''}</li>`; }).join('')}</ol></div>`;
+  return `<div class="card st-done"><div class="st-ring" style="--p:${pct}"><b class="num">${pct}%</b></div><h2>${tr(msg)}</h2><p class="muted">${practiceTr('st.score',{s:sc,n})}</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-act="${again}">${practiceTr('st.again2')}</button><button class="btn" data-act="${S.mode==='teacher'?'go':'st-leave'}" data-v="study">${practiceTr('st.name')}</button></div></div>
+    <div class="section"><h2>${practiceTr('st.review')}</h2><ol class="st-rev">${qs.map((q,i)=>{ const v=picks[i], ok=qRight(q,v), given=q.o?(v!=null?q.o[v]:''):(v||'');
+      return `<li class="${ok?'ok':'no'}"><p>${qHTML(q.q)}</p><p class="small">${ok?'✓':'✗'} ${given?esc(given):`<span class="faint">${practiceTr('st.blank')}</span>`}${ok?'':` → <b>${esc(qRightText(q))}</b>`}</p>${q.why?`<p class="small muted">${esc(q.why)}</p>`:''}</li>`; }).join('')}</ol></div>`;
 }
 const mmss = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return pad(Math.floor(s/60))+':'+pad(s%60); };
 function vTest(s){
   if(!S.test || S.test.id!==s.id) S.test={id:s.id, start:0, ans:{}, done:false};
   const T=S.test, qs=s.qs||[], n=qs.length, mins=Math.max(0,+s.mins||0), best=S.myScores?.study?.[s.id];
-  const head=`<div class="page-head"><div><span class="label">${tr('st.k.test')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
-    ${T.start&&!T.done?`<div class="ts-timer ${mins?'':'up'}"><span class="label">${mins?tr('st.left'):tr('st.time')}</span><b class="num" id="ts-left">${mins?mmss(T.end-Date.now()):mmss(Date.now()-T.start)}</b></div>`:''}</div>`;
-  if(!n) return head+`<div class="empty"><h3>${tr('st.noQs')}</h3></div>`;
-  if(!T.start) return head+`<div class="card st-done"><b class="st-big">📝</b><h2>${tr('st.tIntro',{n})}</h2><p class="muted">${mins?tr('st.tTime',{m:mins}):tr('st.tNoTime')}</p>${best?`<p class="small muted">${tr('st.best',{s:best.best,n:best.n})}</p>`:''}
-    <div class="row" style="justify-content:center"><button class="btn pen" data-act="ts-start">${tr('st.startTest')}</button></div></div>`;
+  const head=`<div class="page-head"><div><span class="label">${practiceTr('st.k.test')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
+    ${T.start&&!T.done?`<div class="ts-timer ${mins?'':'up'}"><span class="label">${mins?practiceTr('st.left'):practiceTr('st.time')}</span><b class="num" id="ts-left">${mins?mmss(T.end-Date.now()):mmss(Date.now()-T.start)}</b></div>`:''}</div>`;
+  if(!n) return head+`<div class="empty"><h3>${practiceTr('st.noQs')}</h3></div>`;
+  if(!T.start) return head+`<div class="card st-done"><b class="st-big">📝</b><h2>${practiceTr('st.tIntro',{n})}</h2><p class="muted">${mins?practiceTr('st.tTime',{m:mins}):practiceTr('st.tNoTime')}</p>${best?`<p class="small muted">${practiceTr('st.best',{s:best.best,n:best.n})}</p>`:''}
+    <div class="row" style="justify-content:center"><button class="btn pen" data-act="ts-start">${practiceTr('st.startTest')}</button></div></div>`;
   if(T.done) return head+stResult(T.res, n, qs, qs.map((q,i)=>T.ans[i]), 'ts-restart');
   return head+`<ol class="ts-list">${qs.map((q,i)=>`<li class="card"><p class="qz-q sm">${qHTML(q.q)}</p>${q.o?`<div class="nw-opts">${q.o.map((o,j)=>`<label class="nw-opt"><input type="radio" name="ts-${i}" data-act="ts-pick" data-i="${i}" data-j="${j}" ${T.ans[i]===j?'checked':''}><span>${esc(o)}</span></label>`).join('')}</div>`
-      :`<input class="inp ts-in" data-i="${i}" value="${esc(T.ans[i]??'')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tr('st.typeAns')}">`}</li>`).join('')}</ol>
-    <div class="row" style="justify-content:flex-end;margin-top:16px"><span class="small muted" id="ts-count">${tr('st.answered',{a:Object.keys(T.ans).filter(k=>T.ans[k]!==''&&T.ans[k]!=null).length,n})}</span><button class="btn pen" data-act="ts-submit" id="ts-submit">${tr('st.submit')}</button></div>`;
+      :`<input class="inp ts-in" data-i="${i}" value="${esc(T.ans[i]??'')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${practiceTr('st.typeAns')}">`}</li>`).join('')}</ol>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><span class="small muted" id="ts-count">${practiceTr('st.answered',{a:Object.keys(T.ans).filter(k=>T.ans[k]!==''&&T.ans[k]!=null).length,n})}</span><button class="btn pen" data-act="ts-submit" id="ts-submit">${practiceTr('st.submit')}</button></div>`;
 }
 function tsTick(){
   clearInterval(S.tsInt); const T=S.test; if(!T || !T.start || T.done) return;
@@ -4752,12 +4771,12 @@ function tsTick(){
 function tsSubmit(auto, b){
   const T=S.test, s=S.stSets[T?.id]?.d; if(!T || !s || T.done) return; const qs=s.qs||[];
   const empty=qs.filter((q,i)=>T.ans[i]==null || T.ans[i]==='').length;
-  if(!auto && empty && b && !b.dataset.armed){ b.dataset.armed='1'; b.textContent=tr('st.submitSure',{n:empty}); return; }
+  if(!auto && empty && b && !b.dataset.armed){ b.dataset.armed='1'; b.textContent=practiceTr('st.submitSure',{n:empty}); return; }
   T.res=qs.filter((q,i)=>qRight(q,T.ans[i])).length; T.done=true; clearInterval(S.tsInt);
-  if(auto) toast(tr('st.timeUp'));
+  if(auto) toast(practiceTr('st.timeUp'));
   stSaveResult(s, T.res, qs.length); renderMain(); window.scrollTo({top:0});
 }
-function tsCount(){ const T=S.test, s=S.stSets[T?.id]?.d, el=$('#ts-count'); if(!T||!s||!el) return; el.textContent=tr('st.answered',{a:Object.values(T.ans).filter(v=>v!==''&&v!=null).length, n:(s.qs||[]).length}); const b=$('#ts-submit'); if(b && b.dataset.armed){ delete b.dataset.armed; b.textContent=tr('st.submit'); } }
+function tsCount(){ const T=S.test, s=S.stSets[T?.id]?.d, el=$('#ts-count'); if(!T||!s||!el) return; el.textContent=practiceTr('st.answered',{a:Object.values(T.ans).filter(v=>v!==''&&v!=null).length, n:(s.qs||[]).length}); const b=$('#ts-submit'); if(b && b.dataset.armed){ delete b.dataset.armed; b.textContent=practiceTr('st.submit'); } }
 // a student in the middle of a test or typing an answer: don't redraw the page under them
 const busyNow = () => (S.view.name==='set' && ((S.test && S.test.start && !S.test.done) || !!$('#wp-frame') || (S.fc && S.fc.pos<S.fc.order.length))) || document.activeElement?.id==='qz-in';
 
