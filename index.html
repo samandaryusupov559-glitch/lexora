@@ -814,6 +814,7 @@ pre{background:var(--sheet-2);border:1px solid var(--line);border-radius:10px;pa
 .st-card:hover{transform:translateY(-3px);box-shadow:var(--lift)}
 .st-card.k-quiz{--kc:var(--c-prep)} .st-card.k-test{--kc:var(--pen)} .st-card.off{opacity:.55}
 .st-card h3{font-size:19px;line-height:1.2}
+.st-created{font-size:14px;color:var(--ink-2)}
 .st-top{display:flex;justify-content:space-between;align-items:center}
 .st-kind{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;letter-spacing:0;color:var(--kc)} .st-kind svg{width:17px;height:17px}
 .st-prog{display:flex;align-items:center;gap:10px;margin-top:4px} .st-prog.wide{min-width:220px;flex-direction:column;align-items:flex-end;gap:6px} .st-prog.wide .goal{width:220px;flex:none}
@@ -3463,7 +3464,7 @@ const vMarket = () => S.mode==='teacher' ? vMarketT() : vMarketS();
                         That student can open it from releaseAt on, while passes/{uid}.news.until is in the future.
    study/{id}           {id, uid, kind:'cards'|'quiz'|'test', title, level, desc, mins, cards:[{f,b,ex}] | qs:[...]}
                         one student's set; they can open it while passes/{uid}.study.until is in the future.
-   studyIndex/{uid}     {sets:[{id,kind,title,level,desc,n,mins,on}]}   the list of a student's sets (teacher writes)
+   studyIndex/{uid}     {sets:[{id,kind,title,level,desc,n,mins,on,createdAt}]}   the list of a student's sets (teacher writes)
    passScores/{uid}     {name, news:{[date]:{[storyId]:{a,s,n,at}}}, study:{[id]:{best,last,n,tries,at}}, cards:{[id]:{[i]:box}}} */
 const NW_TZ = 5, NW_NEVER = 8.64e15, DAY = 864e5;   // the paper runs on Tashkent time (UTC+5, no summer time)
 const ymdU = t => { const d=new Date(t); return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()); };
@@ -3540,6 +3541,16 @@ const speakPacks = () => { const P=pmInfo().speak, raw=Array.isArray(P.packs)?P.
 const pmDays = k => Math.max(1, +pmInfo()[k].days || 30);
 const pmName = k => k==='news' ? pmInfo().news.name : k==='bundle' ? bName() : k==='speak' ? tr('sb.nav') : tr('st.name');
 const dayMonth = ms => dloc(new Date(ms),{day:'numeric',month:'long'});
+// Show a set's creation date in Tashkent time, regardless of the viewer's device timezone.
+function packDate(ms){
+  if(!Number.isFinite(+ms) || +ms<=0) return '';
+  const date=new Date(+ms);
+  if(LANG==='uz'){
+    const day=new Date(+ms+NW_TZ*36e5);
+    return `${day.getUTCDate()} ${UZ_M[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+  }
+  return new Intl.DateTimeFormat(LOCALE(),{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Tashkent'}).format(date);
+}
 function nwDay(id){
   const x=S.nwDays[id]; if(!x) return {st: S.mode==='teacher' && S.pmL['w'+weekOf(id.slice(-10))] ? 'none' : 'wait'};
   if(S.mode==='student' && x.st==='ok' && !((+x.d.releaseAt||NW_NEVER)<=Date.now() && hasNews())) return {st:'locked'};
@@ -4596,7 +4607,7 @@ function stCard(x, teacher, uid){
   const btn = teacher ? `<button class="btn ghost sm" data-act="st-open" data-id="${esc(x.id)}" data-uid="${esc(uid||'')}">👁 ${tr('st.try')}</button><button class="btn sm" data-act="st-edit" data-id="${esc(x.id)}" data-uid="${esc(uid||'')}">${tr('edit')}</button>${uid&&x.on!==false&&hasPassNow(uid,'study')?`<button class="btn ghost sm" data-act="st-remind" data-id="${esc(x.id)}" data-uid="${esc(uid)}" title="${esc(tr('st.remindT'))}">${tr('st.remind')}</button>`:''}`
     : hasStudy() ? `<button class="btn pen sm" data-act="st-open" data-id="${esc(x.id)}">${tr(x.kind==='test'?'st.startTest':x.kind==='words'?'st.practise':'st.start')}</button>` : `<span class="small faint">${I.lock}</span>`;
   return `<article class="st-card k-${x.kind} ${x.on===false?'off':''}"><div class="st-top"><span class="st-kind">${I[ST_IC[x.kind]]||''} ${tr('st.k.'+x.kind)}</span>${x.level?`<span class="pill">${esc(x.level)}</span>`:''}</div>
-    <h3>${esc(x.title)}</h3>${x.desc?`<p class="small muted">${esc(x.desc)}</p>`:''}<p class="small faint">${tr('st.n.'+x.kind,{n:x.n||0,m:x.mins||0})}${x.g?' · '+tr('st.gN',{n:x.g}):''}${x.on===false?' · '+tr('mk.hidden'):''}</p>
+    <h3>${esc(x.title)}</h3>${x.createdAt?`<time class="st-created" datetime="${esc(ymdU(+x.createdAt+NW_TZ*36e5))}">${tr('st.added',{date:esc(packDate(x.createdAt))})}</time>`:''}${x.desc?`<p class="small muted">${esc(x.desc)}</p>`:''}<p class="small faint">${tr('st.n.'+x.kind,{n:x.n||0,m:x.mins||0})}${x.g?' · '+tr('st.gN',{n:x.g}):''}${x.on===false?' · '+tr('mk.hidden'):''}</p>
     ${prog}<div class="st-foot">${btn}</div></article>`;
 }
 function stFilter(sets){
@@ -4654,14 +4665,14 @@ function vSet(){
   if(S.mode==='student' && !S.pmL?.scores) return top+`<div class="loading">${tr('nw.loading')}</div>`;
   if(x.st==='wait') return top+`<div class="loading">${tr('nw.loading')}</div>`;
   if(x.st!=='ok') return top+`<div class="empty"><h3>${hasStudy()?tr('st.gone'):tr('st.locked')}</h3>${hasStudy()?'':`<p style="margin-top:12px"><button class="btn pen" data-act="pb-open" data-k="study">${tr('mk.buy')}</button></p>`}</div>`;
-  const s={...x.d, title:x.d.title||meta?.title||''};
+  const s={...x.d, title:x.d.title||meta?.title||'', createdAt:meta?.createdAt||x.d.createdAt||x.d.at};
   if(s.kind==="words") return top + vWordSet(s);
   return top + (s.kind==='cards' ? vCards(s) : s.kind==='test' ? vTest(s) : vQuiz(s));
 }
 // the word set runs in a sandboxed frame: it can't touch Lexora, it can only send back its height and scores
 function vWordSet(s){
   const n=(s.words||[]).length;
-  return `<div class="page-head"><div><span class="label">${tr('st.k.words')}${s.level?' · '+esc(s.level):''}</span><h1>${esc(s.title)}</h1><p>${tr('st.wP',{n})}${(s.grammar||[]).length?' '+tr('st.wPg',{n:s.grammar.length}):''}</p></div>
+  return `<div class="page-head"><div><span class="label">${tr('st.k.words')}${s.level?' · '+esc(s.level):''}</span><h1>${esc(s.title)}</h1>${s.createdAt?`<p class="st-created">${tr('st.added',{date:esc(packDate(s.createdAt))})}</p>`:''}<p>${tr('st.wP',{n})}${(s.grammar||[]).length?' '+tr('st.wPg',{n:s.grammar.length}):''}</p></div>
     <button class="btn" data-act="st-dl" data-id="${esc(s.id)}">${I.down} ${tr('st.dlHtml')}</button></div>
     <iframe class="wp-frame" id="wp-frame" data-id="${esc(s.id)}" sandbox="allow-scripts" title="${esc(s.title)}" srcdoc="${esc(wordsPage(s,true))}"></iframe>`;
 }
@@ -4784,7 +4795,7 @@ const busyNow = () => (S.view.name==='set' && ((S.test && S.test.start && !S.tes
 function openSetEdit(id, uid){
   if(!id){ const lvl=S.profiles[uid]?.level||'B1'; S.ste={id:newId(), uid, isNew:true, meta:{kind:'words', title:'', level:lvl, desc:'', on:true}, text:'', grammar:[], fixes:[], notes:'', mode:'lesson', copies:[]}; go('setEdit'); return; }
   const m=(S.stIdx[uid]?.sets||[]).find(x=>x.id===id); if(!m) return;
-  const fill = d => { S.ste={id, uid, isNew:false, meta:{kind:m.kind, title:m.title, level:m.level||'B1', desc:m.desc||'', mins:+m.mins||15, on:m.on!==false},
+  const fill = d => { S.ste={id, uid, isNew:false, meta:{kind:m.kind, title:m.title, level:m.level||'B1', desc:m.desc||'', mins:+m.mins||15, on:m.on!==false, createdAt:m.createdAt||d?.createdAt||d?.at},
     text: m.kind==='words'?wordLinesText(d?.words):m.kind==='cards'?cardsText(d?.cards):qsText(d?.qs), grammar:clone(d?.grammar||[]), fixes:[], notes:'', mode:'words', copies:[]}; go('setEdit'); };
   const x=S.stSets[id]; if(x?.st==='ok') return fill(x.d);
   S.db.doc('study/'+id).get().then(s=>fill(s.exists?s.data():{})).catch(e=>dbErr(e,'premium'));
@@ -4850,8 +4861,9 @@ function openSetPreview(){
 
 async function stWriteSet(uid, id, m, words, grammar){
   grammar=grammar||[];
-  const doc={id, uid, kind:'words', title:m.title, level:m.level, at:nowTs(), words, ...(grammar.length?{grammar}:{})};
-  const meta={id, kind:'words', title:m.title, level:m.level, desc:'', n:words.length, g:grammar.length, mins:0, on:m.on!==false};
+  const at=nowTs(), createdAt=S.stIdx[uid]?.sets?.find(x=>x.id===id)?.createdAt||m.createdAt||at;
+  const doc={id, uid, kind:'words', title:m.title, level:m.level, at, createdAt, words, ...(grammar.length?{grammar}:{})};
+  const meta={id, kind:'words', title:m.title, level:m.level, desc:'', n:words.length, g:grammar.length, mins:0, on:m.on!==false, createdAt};
   await S.db.doc('study/'+id).set(doc); S.stSets[id]={st:'ok', d:doc};
   const idx=clone(S.stIdx[uid])||{sets:[]}; idx.sets=(idx.sets||[]); const i=idx.sets.findIndex(x=>x.id===id); i>=0?idx.sets[i]=meta:idx.sets.push(meta);
   await S.db.doc('studyIndex/'+uid).set(idx); S.stIdx[uid]=idx;
