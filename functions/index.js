@@ -137,6 +137,7 @@ async function bump(field, extra = {}) {
 }
 // send to one chat; `ref` makes a Reply to this message go back into a Lexora chat
 async function sendChat(chatId, text, extra = {}, ref = null) {
+  if (await controls.blocked(chatId)) return { ok: false, description: "Bot access removed" };
   const r = await api('sendMessage', { chat_id: chatId, text: clip(text, 4000), disable_web_page_preview: true, ...extra });
   if (r.ok) await bump('sent'); else await bump('failed', { lastErr: clip(r.description || 'unknown error', 120), lastErrAt: Date.now() });
   if (r.ok && ref) await db.doc(`tgMsgs/${chatId}_${r.result.message_id}`).set({ ...ref, at: Date.now() });
@@ -151,9 +152,10 @@ async function chatInfo(chatId, fallback) {
   const c = await db.doc('tgChats/' + chatId).get();
   if (!c.exists) return { linked: false, lang: fallback };
   const uid = c.data().uid, g = await db.doc('tg/' + uid).get();
-  if (!g.exists) return { linked: false, lang: fallback };
+  if (!g.exists || String(g.data().chatId) !== String(chatId) || await controls.blocked(chatId, uid)) return { linked: false, lang: fallback };
   return { linked: true, uid, lang: await langOf(uid), tg: g.data() };
 }
+const controls = require('./bot-controls')({ db, auth: () => admin.auth(), ownerEmail: OWNER, send: sendChat, info: chatInfo, site: SITE, report: sendReport });
 async function sendHelp(chatId, fallback) {
   const i = await chatInfo(chatId, fallback), k = !i.linked ? 'helpG' : i.tg.owner ? 'helpO' : i.tg.role === 'staff' ? 'helpT' : 'helpS';
   return sendChat(chatId, t(i.lang, k), menuKb(i.lang));
@@ -209,7 +211,7 @@ exports.telegram = onRequest({ cors: false, invoker: 'public' }, async (req, res
 const COMMANDS = { uz: [['help', 'Yordam: bot nima qiladi'], ['status', 'Ulanish holati'], ['menu', 'Tugmalar']], ru: [['help', 'Помощь: что умеет бот'], ['status', 'Статус подключения'], ['menu', 'Кнопки']], en: [['help', 'Help: what the bot does'], ['status', 'Connection status'], ['menu', 'Buttons']] };
 const ABOUT = { uz: 'Lexora xabarnomalari: ustoz xabarlari, dars havolalari, tekshirilgan yozuvlar.', ru: 'Уведомления Lexora: сообщения преподавателя, ссылки на уроки, проверенные записи.', en: 'Lexora notifications: teacher messages, lesson links, checked entries.' };
 async function setupMenu() {
-  const list = lang => COMMANDS[lang].map(([command, description]) => ({ command, description }));
+  const list = lang => [...COMMANDS[lang], ['practice', {uz:'Mashqlar',ru:'Практика',en:'Practice packs'}[lang]], ['homework', {uz:'Uyga vazifa',ru:'Домашнее задание',en:'Homework'}[lang]], ['schedule', {uz:'Dars jadvali',ru:'Расписание',en:'Lesson schedule'}[lang]], ['payments', {uz:'To‘lovlar',ru:'Оплата',en:'Payments'}[lang]]].map(([command, description]) => ({ command, description }));
   await api('setMyCommands', { commands: list('uz') });                 // everyone else sees Uzbek
   await api('setMyShortDescription', { short_description: ABOUT.uz });
   for (const lang of ['uz', 'ru', 'en']) {
@@ -225,6 +227,9 @@ async function onCallback(q) {
   const chat = q.message && q.message.chat;
   if (!chat || chat.type !== 'private') return;
   const lang = L((q.from && q.from.language_code || '').slice(0, 2));
+  await controls.observe(chat.id, q.from || {});
+  if (await controls.blocked(chat.id)) return;
+  if (/^(users|user|remove|restore|confirm|cancel):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
   if (q.data === 'help') return sendHelp(chat.id, lang);
   if (q.data === 'status') return sendStatus(chat.id, lang);
 }
@@ -232,19 +237,24 @@ async function onCallback(q) {
 async function onMessage(msg) {
   if (!msg || !msg.chat || msg.chat.type !== 'private' || typeof msg.text !== 'string') return;
   const chatId = msg.chat.id, text = msg.text.trim(), lang = L((msg.from && msg.from.language_code || '').slice(0, 2));
+  await controls.observe(chatId, msg.from || {});
+  if (await controls.blocked(chatId)) return api('sendMessage', {chat_id:chatId, text:controls.removed(lang), reply_markup:{remove_keyboard:true}});
+  const button = !msg.reply_to_message && controls.keyFor(text);
+  if (button === 'help') return sendHelp(chatId, lang);
+  if (button === 'status') return sendStatus(chatId, lang);
+  if (button) return controls.action(chatId, lang, button);
   const st = text.match(/^\/start(?:\s+(\S+))?/);
   if (st) {
     const p = st[1] || '';
     if (p.startsWith('u_')) return linkAccount(chatId, msg.from || {}, p.slice(2), lang);
     if (p.startsWith('l_')) return linkLead(chatId, msg.from || {}, p.slice(2), lang);
-    return sendChat(chatId, t(lang, 'hello'), menuKb(lang));
+    return controls.menu(chatId, lang, t(lang, 'hello'));
   }
   const cmd = text.match(/^\/(\w+)(?:@\w+)?(?:\s|$)/);
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
-    if (cmd[1] === 'report') { const i = await chatInfo(chatId, lang); if (i.linked && i.tg.owner) return sendReport(chatId); }
-    if (cmd[1] === 'menu') { const ml = (await chatInfo(chatId, lang)).lang; return sendChat(chatId, t(ml, 'menu'), menuKb(ml)); }
+    if (['users','report','menu','practice','homework','schedule','payments','club'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {
@@ -264,14 +274,25 @@ async function linkAccount(chatId, from, code, lang) {
   let role = 'student', tid = null, owner = false;
   if (email && email === OWNER() && user.emailVerified) { role = 'owner'; tid = 'main'; owner = true; }
   else if (email && user.emailVerified) { const sf = await db.doc('staff/' + email).get(); if (sf.exists && sf.data().tid) { role = 'staff'; tid = sf.data().tid; } }
-  // one Lexora account per Telegram chat: an older link of this chat is replaced
-  const old = await db.doc('tgChats/' + chatId).get();
-  if (old.exists && old.data().uid !== uid) await db.doc('tg/' + old.data().uid).delete().catch(() => {});
-  await db.doc('tg/' + uid).set({ chatId, username: from.username || '', first: from.first_name || '', role, tid, owner, at: Date.now() });
-  await db.doc('tgChats/' + chatId).set({ uid, at: Date.now() });
-  await ref.delete();
+  // Relink atomically: old chats must never retain permissions for this account.
+  const linked = await db.runTransaction(async tx => {
+    const reverse = db.doc('tgChats/' + chatId), forward = db.doc('tg/' + uid);
+    const [old, previous, access, revoked, ticket] = await Promise.all([
+      tx.get(reverse), tx.get(forward), tx.get(db.doc('tgAccess/' + chatId)), tx.get(db.doc('tgRevoked/' + uid)), tx.get(ref)
+    ]);
+    if (!ticket.exists || ticket.data().uid !== uid || Date.now() - ticket.data().at > 24 * 3600e3) return 'expired';
+    if (access.data()?.blocked || revoked.data()?.blocked) return 'blocked';
+    if (old.exists && old.data().uid !== uid) tx.delete(db.doc('tg/' + old.data().uid));
+    if (previous.exists && String(previous.data().chatId) !== String(chatId)) tx.delete(db.doc('tgChats/' + previous.data().chatId));
+    tx.set(forward, { chatId, username: from.username || '', first: from.first_name || '', role, tid, owner, at: Date.now() });
+    tx.set(reverse, { uid, at: Date.now() });
+    tx.delete(ref);
+    return true;
+  });
+  if (linked === 'expired') return sendChat(chatId, t(lang, 'expired'));
+  if (linked === 'blocked') return api('sendMessage', {chat_id:chatId, text:controls.removed(lang), reply_markup:{remove_keyboard:true}});
   await bump('ev_linked');
-  { const ul = await langOf(uid) || lang; return sendChat(chatId, t(ul, 'linked'), menuKb(ul)); }
+  { const ul = await langOf(uid) || lang; return controls.menu(chatId, ul, t(ul, 'linked')); }
 }
 
 async function linkLead(chatId, from, id, lang) {
@@ -292,7 +313,7 @@ async function sendInvite(l, id) {
 // a Reply in Telegram goes back into the Lexora chat it came from
 async function answer(chatId, replyTo, text, lang) {
   const [m, c] = await Promise.all([db.doc(`tgMsgs/${chatId}_${replyTo}`).get(), db.doc('tgChats/' + chatId).get()]);
-  if (!c.exists) return sendChat(chatId, t(lang, 'notLinked'), btn(t(lang, 'open'), SITE()));
+  if (!c.exists || !(await chatInfo(chatId, lang)).linked) return sendChat(chatId, t(lang, 'notLinked'), btn(t(lang, 'open'), SITE()));
   if (!m.exists) return sendChat(chatId, t(lang, 'noReply'), btn(t(lang, 'open'), SITE()));
   const uid = c.data().uid, ref = m.data(), tgd = (await db.doc('tg/' + uid).get()).data() || {}, now = Date.now(), body = clip(text, 1000);
   if (!tgd.owner && hasContact(body)) { await flagContact(tgd.first || uid, body, ref.kind, ref.id); return sendChat(chatId, t(lang, 'noContact')); }
@@ -1001,4 +1022,4 @@ exports.onPayClaim = onDocumentWritten('payClaims/{uid}', async ev => {
 });
 
 // for tests
-exports._t = { t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail };
+exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail };

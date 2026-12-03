@@ -1,0 +1,124 @@
+// Private-chat controls. Registry and revocations are server-only Firestore collections.
+module.exports = function controls({ db, auth, ownerEmail, send, info, site, report }) {
+  const TEXT = {
+    uz: { users:'👥 Foydalanuvchilar', report:'📈 Kunlik hisobot', practice:'🧠 Practice Pack', homework:'📚 Uyga vazifa', schedule:'🗓 Dars jadvali', payments:'💳 To‘lovlar', club:'🗣 Speaking Club', help:'❓ Yordam', status:'📊 Holat', open:'🌐 Lexora', menu:'📋 Menyu', denied:'Bu amal faqat Lexora egasi uchun.', removed:'🚫 Botga kirish yopilgan. Qayta ulanish uchun ustozingizga murojaat qiling.', title:'👥 Bot foydalanuvchilari', note:'Ro‘yxat: ulangan akkauntlar, sinov so‘rovlari va botga yozganlar. Oxirgi bot faolligi darsga qatnashishni bildirmaydi.', empty:'Foydalanuvchi topilmadi.', linked:'Ulangan', guest:'Ulanmagan / sinov', blocked:'Kirish yopilgan', last:'Oxirgi bot faolligi', unknown:'Ma’lumot yo‘q', remove:'🚫 Kirishni yopish', restore:'♻️ Kirishni ochish', confirm:'Tasdiqlash', cancel:'Bekor qilish', question:'Bot xabarlari va javoblari to‘xtaydi. O‘quv ma’lumotlari saqlanadi. Kirishni yopasizmi?', done:'✅ Kirish yopildi.', restored:'✅ Kirish ochildi. Foydalanuvchi Lexoradan Telegramni qayta ulashi mumkin.', protected:'Egasi akkauntini o‘chirib bo‘lmaydi.', stale:'Bu amal eskirgan. Ro‘yxatni qayta oching.', all:'Barchasi', noLessons:'Kelgusi band qilingan darslar yo‘q.', scheduleNote:'Toshkent vaqti · band qilingan darslar', connect:'Avval Lexorada Telegramni ulang.', teacher:'Ustoz', student:'Talaba', owner:'Egasi', back:'← Ro‘yxat', changed:'Ulanish o‘zgargan. Ro‘yxatni yangilang.' },
+    ru: { users:'👥 Пользователи', report:'📈 Отчёт за день', practice:'🧠 Практика', homework:'📚 Домашнее задание', schedule:'🗓 Расписание', payments:'💳 Оплата', club:'🗣 Speaking Club', help:'❓ Помощь', status:'📊 Статус', open:'🌐 Lexora', menu:'📋 Меню', denied:'Только владелец Lexora может выполнить это действие.', removed:'🚫 Доступ к боту закрыт. Обратитесь к преподавателю.', title:'👥 Пользователи бота', note:'Подключённые аккаунты, пробные заявки и написавшие боту. Активность в боте не означает посещение уроков.', empty:'Пользователи не найдены.', linked:'Подключён', guest:'Не подключён / пробный', blocked:'Доступ закрыт', last:'Последняя активность в боте', unknown:'Нет данных', remove:'🚫 Закрыть доступ', restore:'♻️ Открыть доступ', confirm:'Подтвердить', cancel:'Отмена', question:'Уведомления и ответы через бот прекратятся. Учебные данные сохранятся. Закрыть доступ?', done:'✅ Доступ закрыт.', restored:'✅ Доступ открыт. Пользователь может снова подключить Telegram в Lexora.', protected:'Нельзя удалить владельца.', stale:'Действие устарело. Откройте список заново.', all:'Все', noLessons:'Нет предстоящих забронированных уроков.', scheduleNote:'Время Ташкента · забронированные уроки', connect:'Сначала подключите Telegram в Lexora.', teacher:'Преподаватель', student:'Ученик', owner:'Владелец', back:'← Список', changed:'Подключение изменилось. Обновите список.' },
+    en: { users:'👥 Users', report:'📈 Daily Report', practice:'🧠 Practice Packs', homework:'📚 Homework', schedule:'🗓 Lesson Schedule', payments:'💳 Payments', club:'🗣 Speaking Club', help:'❓ Help', status:'📊 Status', open:'🌐 Lexora', menu:'📋 Menu', denied:'Only the Lexora owner can do this.', removed:'🚫 Bot access is closed. Contact your teacher to reconnect.', title:'👥 Bot users', note:'Linked accounts, trial requests and people who contacted the bot. Last bot activity is not lesson attendance.', empty:'No users found.', linked:'Connected', guest:'Unlinked / trial', blocked:'Access removed', last:'Last bot activity', unknown:'Unknown', remove:'🚫 Remove access', restore:'♻️ Restore access', confirm:'Confirm', cancel:'Cancel', question:'Bot notifications and replies will stop. Study records will stay. Remove access?', done:'✅ Access removed.', restored:'✅ Access restored. The user can reconnect Telegram from Lexora.', protected:'The owner cannot be removed.', stale:'This action expired. Open the list again.', all:'All', noLessons:'No upcoming booked lessons.', scheduleNote:'Tashkent time · booked lessons', connect:'Connect Telegram from Lexora first.', teacher:'Teacher', student:'Student', owner:'Owner', back:'← Users', changed:'The connection changed. Refresh the list.' }
+  };
+  const tr = l => TEXT[l] || TEXT.uz;
+  const cut = (s,n=70) => String(s || '').slice(0,n);
+  const markup = rows => ({ reply_markup: { inline_keyboard: rows } });
+  const cb = (text,data) => ({text,callback_data:data});
+  async function blocked(chatId, uid) {
+    const a = await db.doc('tgAccess/' + chatId).get();
+    if (a.exists && a.data().blocked) return true;
+    if (!uid) uid = (await db.doc('tgChats/' + chatId).get()).data()?.uid;
+    return !!(uid && (await db.doc('tgRevoked/' + uid).get()).data()?.blocked);
+  }
+  async function observe(chatId, from) {
+    const r = db.doc('tgPeople/' + chatId), old = await r.get();
+    await r.set({ chatId, first:cut(from.first_name), username:cut(from.username,32), lastAt:Date.now(), ...(!old.exists ? {firstAt:Date.now()} : {}) },{merge:true});
+  }
+  async function isOwner(i) {
+    if (!i.linked || !i.tg.owner) return false;
+    try { const u = await auth().getUser(i.uid); return !u.disabled && u.emailVerified && !!ownerEmail() && String(u.email || '').toLowerCase() === ownerEmail(); } catch { return false; }
+  }
+  function keyboard(lang, owner=false) {
+    const x=tr(lang), rows = [[x.practice,x.homework],[x.schedule,x.payments],[x.club,x.open],[x.help,x.status]];
+    if(owner) rows.unshift([x.users,x.report]);
+    return {reply_markup:{keyboard:rows.map(r=>r.map(text=>({text}))), resize_keyboard:true, is_persistent:true}};
+  }
+  async function menu(chatId, lang, text) {
+    const i=await info(chatId,lang); return send(chatId,text || tr(i.lang).menu,keyboard(i.lang,await isOwner(i)));
+  }
+  async function roster() {
+    const [people, links, leads, access] = await Promise.all(['tgPeople','tg','leads','tgAccess'].map(c=>db.collection(c).get()));
+    const map = new Map();
+    for(const d of people.docs) map.set(String(d.data().chatId),{...d.data()});
+    for(const d of leads.docs) { const v=d.data(); if(v.tgChat) map.set(String(v.tgChat),{...map.get(String(v.tgChat)),chatId:v.tgChat,name:v.name,username:v.tgUser}); }
+    for(const d of links.docs) { const v=d.data(), key=String(v.chatId); map.set(key,{...map.get(key),...v,uid:d.id}); }
+    for(const d of access.docs) { const v=d.data(); if(v.blocked) map.set(d.id,{...map.get(d.id),...v,chatId:Number(d.id)}); }
+    return [...map.values()].filter(v=>Number.isSafeInteger(v.chatId)).sort((a,b)=>a.chatId-b.chatId);
+  }
+  async function list(chatId, lang, page=0, filter='all') {
+    const i=await info(chatId,lang), x=tr(i.lang);
+    if(!await isOwner(i)) return send(chatId,x.denied);
+    const rows=(await roster()).filter(v=>filter==='removed'?v.blocked:filter==='linked'?v.uid&&!v.blocked:true);
+    page=Math.min(Math.max(0,page),Math.max(0,Math.ceil(rows.length/8)-1));
+    const buttons=rows.slice(page*8,page*8+8).map(v=>[cb(`${v.blocked?'🚫':v.uid?'✅':'👤'} ${cut(v.name||v.first||v.username||v.chatId,45)}`,`user:${v.chatId}`)]);
+    buttons.push([cb(x.all,'users:all:0'),cb(x.linked,'users:linked:0'),cb(x.blocked,'users:removed:0')]);
+    const nav=[]; if(page>0) nav.push(cb('←',`users:${filter}:${page-1}`)); if((page+1)*8<rows.length) nav.push(cb('→',`users:${filter}:${page+1}`)); if(nav.length) buttons.push(nav);
+    return send(chatId,`${x.title} · ${rows.length} · ${page+1}/${Math.max(1,Math.ceil(rows.length/8))}\n\n${x.note}${rows.length?'':'\n'+x.empty}`,markup(buttons));
+  }
+  async function detail(chatId,lang,target) {
+    const x=tr(lang), v=(await roster()).find(v=>String(v.chatId)===target);
+    if(!v) return send(chatId,x.stale);
+    const j=v.uid?(await db.doc('journals/'+v.uid).get()).data():null;
+    const name=j?.name||v.name||v.first||v.username||target;
+    const role=v.owner?x.owner:v.role==='staff'?x.teacher:v.uid?x.student:x.guest;
+    const last=v.lastAt?new Date(v.lastAt).toLocaleString('en-GB',{timeZone:'Asia/Tashkent'}):x.unknown;
+    const lines=[cut(name),v.username?'@'+v.username:'',`ID: ${target}`,role,v.blocked?x.blocked:v.uid?x.linked:x.guest,`${x.last}: ${last} (UTC+5)`];
+    if(j?.teacher) { const teacher=(await db.doc('teachers/'+j.teacher).get()).data(); lines.push(`${x.teacher}: ${cut(teacher?.name||j.teacher)}`); }
+    const buttons=[];
+    if(!v.owner) buttons.push([cb(v.blocked?x.restore:x.remove,`${v.blocked?'restore':'remove'}:${target}`)]);
+    buttons.push([cb(x.back,'users:all:0')]);
+    return send(chatId,lines.filter(Boolean).join('\n'),markup(buttons));
+  }
+  async function adminAction(chatId,lang,data) {
+    const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
+    if(!await isOwner(i)) return send(chatId,x.denied);
+    let m=data.match(/^users:(all|linked|removed):(\d{1,6})$/);
+    if(m) return list(chatId,lang,+m[2],m[1]);
+    m=data.match(/^(user|remove|restore):(\d{1,16})$/);
+    if(m) {
+      const [,action,target]=m;
+      if(action==='user') return detail(chatId,lang,target);
+      const v=(await roster()).find(v=>String(v.chatId)===target);
+      if(!v) return send(chatId,x.stale);
+      if(v.owner || target===String(chatId)) return send(chatId,x.protected);
+      // Confirm against an expiring server-side snapshot, not a caller-supplied UID.
+      const token=require('crypto').randomBytes(12).toString('hex');
+      const access=(await db.doc('tgAccess/'+target).get()).data();
+      await db.doc('tgActions/'+token).set({actor:i.uid,target,uid:v.uid||null,action,at:Date.now(),accessAt:access?.at||0,linkAt:v.blocked?0:v.at||0,first:v.first||'',username:v.username||''});
+      return send(chatId,`${cut(v.name||v.first||v.username||target)}\n${action==='remove'?x.question:x.restore}`,markup([[cb(x.confirm,'confirm:'+token),cb(x.cancel,'cancel:'+token)]]));
+    }
+    const cancel=data.match(/^cancel:([a-f0-9]{24})$/);
+    if(cancel) { const ref=db.doc('tgActions/'+cancel[1]), a=(await ref.get()).data(); if(a?.actor===i.uid) await ref.delete(); return list(chatId,lang); }
+    m=data.match(/^confirm:([a-f0-9]{24})$/);
+    if(!m) return;
+    const result=await db.runTransaction(async tx=>{
+      const ar=db.doc('tgActions/'+m[1]), a=(await tx.get(ar)).data();
+      if(!a || a.actor!==i.uid || Date.now()-a.at>600000) return 'stale';
+      const cr=db.doc('tgChats/'+a.target), c=(await tx.get(cr)).data();
+      const accessRef=db.doc('tgAccess/'+a.target), access=(await tx.get(accessRef)).data();
+      const uid=c?.uid||access?.uid||null;
+      if(uid!==a.uid || (access?.at||0)!==a.accessAt) return 'changed';
+      const gr=uid?db.doc('tg/'+uid):null, g=gr?(await tx.get(gr)).data():null;
+      if(g?.owner || String(chatId)===a.target || uid===i.uid) return 'protected';
+      if(g && (String(g.chatId)!==a.target || (g.at||0)!==a.linkAt)) return 'changed';
+      const revoked=a.action==='remove';
+      tx.set(accessRef,{blocked:revoked,uid,first:a.first||access?.first||g?.first||'',username:a.username||access?.username||g?.username||'',by:i.uid,at:Date.now()});
+      if(uid) tx.set(db.doc('tgRevoked/'+uid),{blocked:revoked,by:i.uid,at:Date.now()});
+      if(revoked) { if(gr) tx.delete(gr); tx.delete(cr); }
+      tx.delete(ar);
+      return revoked?'done':'restored';
+    });
+    return send(chatId,x[result],markup([[cb(x.back,'users:all:0')]]));
+  }
+  async function action(chatId,lang,key) {
+    const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
+    if(key==='users') return list(chatId,lang);
+    if(key==='report') return await isOwner(i)?report(chatId):send(chatId,x.denied);
+    if(key==='menu') return menu(chatId,lang);
+    if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});
+    if(key==='schedule') {
+      const lessons=(await db.doc('lessons/'+i.uid).get()).data()?.links||{};
+      const next=Object.values(lessons).filter(v=>v && Date.parse(`${v.date}T${v.from||'09:00'}:00+05:00`)>Date.now()).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).slice(0,10);
+      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${next.length?next.map(v=>`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`).join('\n'):x.noLessons}`,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});
+    }
+    const routes={practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
+    if(Object.hasOwn(routes,key)) return send(chatId,x[key],{reply_markup:{inline_keyboard:[[{text:x[key],url:site()+(routes[key]?'#'+routes[key]:'')}]]}});
+  }
+  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','payments','club','open','help','status','menu']) if(x[key]===text) return key; return null; }
+  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,removed:lang=>tr(lang).removed};
+};
