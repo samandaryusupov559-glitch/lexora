@@ -403,6 +403,16 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   ok('teacher cannot remove users using a forged callback',/faqat/.test(last().text) && store.has('tg/s1'));
   sent.length=0; await call(tgMsg(77,'/users'));
   ok('owner list includes connected students and unlinked visitors',controlButtons().some(b=>b.callback_data==='user:11') && controlButtons().some(b=>b.callback_data==='user:99'));
+  sent.length=0; await call(tgMsg(77,'/start placement'));
+  ok('owner can choose a newcomer for placement',controlButtons().some(b=>b.callback_data==='placementUser:99') && !controlButtons().some(b=>b.callback_data==='placementUser:11'));
+  sent.length=0; await callback(22,'placementSend:99');
+  ok('teacher cannot send placement using a forged button',!sent.some(v=>v.chat_id===99));
+  sent.length=0; await callback(77,'placementUser:99');
+  ok('newcomer detail offers placement send',controlButtons().some(b=>b.callback_data==='placementSend:99'));
+  sent.length=0; await callback(77,'placementSend:99');
+  ok('bot sends the direct placement link to the selected newcomer',sent.some(v=>v.chat_id===99 && v.reply_markup?.inline_keyboard?.[0]?.[0]?.url==='https://lexoralc.uz/?placement=1'));
+  sent.length=0; await callback(77,'placementSend:11');
+  ok('bot does not send placement to a connected student',!sent.some(v=>v.chat_id===11));
   sent.length=0; await callback(77,'user:11');
   ok('user detail includes journal name, teacher and last bot activity',/Aziza/.test(last().text) && /Dilso‘z/.test(last().text) && /bot faolligi/.test(last().text));
   sent.length=0; await callback(77,'remove:77');

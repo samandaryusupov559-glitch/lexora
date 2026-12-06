@@ -6,6 +6,12 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     en: { users:'👥 Users', report:'📈 Daily Report', practice:'🧠 Practice Packs', homework:'📚 Homework', schedule:'🗓 Lesson Schedule', payments:'💳 Payments', club:'🗣 Speaking Club', help:'❓ Help', status:'📊 Status', open:'🌐 Lexora', menu:'📋 Menu', denied:'Only the Lexora owner can do this.', removed:'🚫 Bot access is closed. Contact your teacher to reconnect.', title:'👥 Bot users', note:'Linked accounts, trial requests and people who contacted the bot. Last bot activity is not lesson attendance.', empty:'No users found.', linked:'Connected', guest:'Unlinked / trial', blocked:'Access removed', last:'Last bot activity', unknown:'Unknown', remove:'🚫 Remove access', restore:'♻️ Restore access', confirm:'Confirm', cancel:'Cancel', question:'Bot notifications and replies will stop. Study records will stay. Remove access?', done:'✅ Access removed.', restored:'✅ Access restored. The user can reconnect Telegram from Lexora.', protected:'The owner cannot be removed.', stale:'This action expired. Open the list again.', all:'All', noLessons:'No upcoming booked lessons.', scheduleNote:'Tashkent time · booked lessons', connect:'Connect Telegram from Lexora first.', teacher:'Teacher', student:'Student', owner:'Owner', back:'← Users', changed:'The connection changed. Refresh the list.' }
   };
   const tr = l => TEXT[l] || TEXT.uz;
+  const PLACE = {
+    uz: {choose:'Yangi o‘quvchiga test yuborish uchun foydalanuvchini tanlang.', send:'📝 Test havolasini yuborish', sent:'✅ Test havolasi yuborildi.', failed:'Havolani yuborib bo‘lmadi. Foydalanuvchi botni ochganini tekshiring.', empty:'Botda hali yangi o‘quvchi yo‘q.', msg:'📝 Lexora ingliz tili daraja testi. Testni tugating va natijangizni ustozga yuboring.', open:'Testni boshlash'},
+    ru: {choose:'Выберите нового ученика для отправки теста.', send:'📝 Отправить ссылку на тест', sent:'✅ Ссылка на тест отправлена.', failed:'Не удалось отправить ссылку. Проверьте, что пользователь запускал бота.', empty:'Новых учеников в боте пока нет.', msg:'📝 Тест Lexora для определения уровня английского. Пройдите его и отправьте результат преподавателю.', open:'Начать тест'},
+    en: {choose:'Choose a newcomer to send the placement test.', send:'📝 Send placement link', sent:'✅ Placement link sent.', failed:'Could not send the link. Check that this person started the bot.', empty:'No newcomer bot users yet.', msg:'📝 Lexora English placement check. Complete it and send your result to your teacher.', open:'Start the test'}
+  };
+  const placementUrl='https://lexoralc.uz/?placement=1';
   const cut = (s,n=70) => String(s || '').slice(0,n);
   const markup = rows => ({ reply_markup: { inline_keyboard: rows } });
   const cb = (text,data) => ({text,callback_data:data});
@@ -43,9 +49,14 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   async function list(chatId, lang, page=0, filter='all') {
     const i=await info(chatId,lang), x=tr(i.lang);
     if(!await isOwner(i)) return send(chatId,x.denied);
-    const rows=(await roster()).filter(v=>filter==='removed'?v.blocked:filter==='linked'?v.uid&&!v.blocked:true);
+    const rows=(await roster()).filter(v=>filter==='removed'?v.blocked:filter==='linked'?v.uid&&!v.blocked:filter==='placement'?!v.uid&&!v.blocked:true);
     page=Math.min(Math.max(0,page),Math.max(0,Math.ceil(rows.length/8)-1));
-    const buttons=rows.slice(page*8,page*8+8).map(v=>[cb(`${v.blocked?'🚫':v.uid?'✅':'👤'} ${cut(v.name||v.first||v.username||v.chatId,45)}`,`user:${v.chatId}`)]);
+    const buttons=rows.slice(page*8,page*8+8).map(v=>[cb(`${v.blocked?'🚫':v.uid?'✅':'👤'} ${cut(v.name||v.first||v.username||v.chatId,45)}`,`${filter==='placement'?'placementUser':'user'}:${v.chatId}`)]);
+    if(filter==='placement') {
+      const z=PLACE[lang]||PLACE.uz;
+      const nav=[]; if(page>0) nav.push(cb('←',`users:placement:${page-1}`)); if((page+1)*8<rows.length) nav.push(cb('→',`users:placement:${page+1}`)); if(nav.length) buttons.push(nav);
+      return send(chatId,`${z.choose}\n${rows.length?`${rows.length} · ${page+1}/${Math.max(1,Math.ceil(rows.length/8))}`:z.empty}`,markup(buttons));
+    }
     buttons.push([cb(x.all,'users:all:0'),cb(x.linked,'users:linked:0'),cb(x.blocked,'users:removed:0')]);
     const nav=[]; if(page>0) nav.push(cb('←',`users:${filter}:${page-1}`)); if((page+1)*8<rows.length) nav.push(cb('→',`users:${filter}:${page+1}`)); if(nav.length) buttons.push(nav);
     return send(chatId,`${x.title} · ${rows.length} · ${page+1}/${Math.max(1,Math.ceil(rows.length/8))}\n\n${x.note}${rows.length?'':'\n'+x.empty}`,markup(buttons));
@@ -60,6 +71,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const lines=[cut(name),v.username?'@'+v.username:'',`ID: ${target}`,role,v.blocked?x.blocked:v.uid?x.linked:x.guest,`${x.last}: ${last} (UTC+5)`];
     if(j?.teacher) { const teacher=(await db.doc('teachers/'+j.teacher).get()).data(); lines.push(`${x.teacher}: ${cut(teacher?.name||j.teacher)}`); }
     const buttons=[];
+    if(!v.owner && !v.uid && !v.blocked) buttons.push([cb(PLACE[lang]?.send||PLACE.uz.send,`placementSend:${target}`)]);
     if(!v.owner) buttons.push([cb(v.blocked?x.restore:x.remove,`${v.blocked?'restore':'remove'}:${target}`)]);
     buttons.push([cb(x.back,'users:all:0')]);
     return send(chatId,lines.filter(Boolean).join('\n'),markup(buttons));
@@ -67,8 +79,18 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   async function adminAction(chatId,lang,data) {
     const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
     if(!await isOwner(i)) return send(chatId,x.denied);
-    let m=data.match(/^users:(all|linked|removed):(\d{1,6})$/);
+    let m=data.match(/^users:(all|linked|removed|placement):(\d{1,6})$/);
     if(m) return list(chatId,lang,+m[2],m[1]);
+    m=data.match(/^placementUser:(\d{1,16})$/);
+    if(m) return detail(chatId,lang,m[1]);
+    m=data.match(/^placementSend:(\d{1,16})$/);
+    if(m){
+      const v=(await roster()).find(v=>String(v.chatId)===m[1]);
+      if(!v || v.uid || v.blocked || v.owner) return send(chatId,x.stale);
+      const z=PLACE[lang]||PLACE.uz;
+      const delivered=await send(Number(m[1]),z.msg,markup([[{text:z.open,url:placementUrl}]]));
+      return send(chatId,delivered?.ok?z.sent:z.failed);
+    }
     m=data.match(/^(user|remove|restore):(\d{1,16})$/);
     if(m) {
       const [,action,target]=m;
@@ -108,6 +130,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   async function action(chatId,lang,key) {
     const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
     if(key==='users') return list(chatId,lang);
+    if(key==='placement') return list(chatId,lang,0,'placement');
     if(key==='report') return await isOwner(i)?report(chatId):send(chatId,x.denied);
     if(key==='menu') return menu(chatId,lang);
     if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});

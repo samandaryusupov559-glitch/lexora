@@ -229,7 +229,7 @@ async function onCallback(q) {
   const lang = L((q.from && q.from.language_code || '').slice(0, 2));
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
-  if (/^(users|user|remove|restore|confirm|cancel):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
+  if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
   if (q.data === 'help') return sendHelp(chat.id, lang);
   if (q.data === 'status') return sendStatus(chat.id, lang);
 }
@@ -248,13 +248,14 @@ async function onMessage(msg) {
     const p = st[1] || '';
     if (p.startsWith('u_')) return linkAccount(chatId, msg.from || {}, p.slice(2), lang);
     if (p.startsWith('l_')) return linkLead(chatId, msg.from || {}, p.slice(2), lang);
+    if (p === 'placement') return controls.action(chatId, lang, 'placement');
     return controls.menu(chatId, lang, t(lang, 'hello'));
   }
   const cmd = text.match(/^\/(\w+)(?:@\w+)?(?:\s|$)/);
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
-    if (['users','report','menu','practice','homework','schedule','payments','club'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
+    if (['users','report','menu','practice','homework','schedule','payments','club','placement'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {

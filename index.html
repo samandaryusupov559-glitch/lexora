@@ -1855,7 +1855,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.06-placement-2';
+import { LANGS, DICT } from './i18n.js?v=2026.12.06-placement-3';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 /* ---------------- constants ---------------- */
@@ -2266,6 +2266,7 @@ function showLogin(){
   S.view = S.pendingLink ? {name:'login', step:'confirm', email: LS.get('signin-email','')||LS.get('last-email','')||''} : S.joinAsk ? {name:'login', step:'signup', email:''} : {name:'landing'};
   S.joinAsk=false; startCentre('guest');
   renderTop(); renderNav(); renderMain();
+  if(placementLinkRequested() && !placementComplete() && S.view.name==='landing') startPlacement();
 }
 function startSignedIn(user){
   teardown(); S.demo=false; S.user=user; S.db=S.realDb; S.uid=user.uid; S.realUid=user.uid;
@@ -2287,7 +2288,7 @@ function startDemo(role){
   teardown(); if(!('_meBak' in S)) S._meBak=S.me; if(role!=='staff') S.me=S._meBak;
   S.demo=true; S.db=new MemDB(); seedDemo(S.db); seedCentre(S.db);
   S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.loaded={}; S.seenWaiting=null;
-  if(role==='guest'){ S.uid=null; S.mode='guest'; S.role='guest'; S.view={name:'landing'}; startCentre('guest'); renderTop(); renderNav(); renderMain(); }
+  if(role==='guest'){ S.uid=null; S.mode='guest'; S.role='guest'; S.view={name:'landing'}; startCentre('guest'); renderTop(); renderNav(); renderMain(); if(placementLinkRequested() && !placementComplete()) startPlacement(); }
   else if(role==='staff'){ S.uid='ex-dilnoza'; S.me={name:'Dilnoza R. (example)', email:'dilnoza@example.com'}; startStaff('t-dilnoza'); }
   else if(role==='teacher'){ S.uid='ex-teacher'; startTeacher(); }
   else { S.uid='ex-aziza'; S.canWrite=true; startStudent(); }
@@ -2315,6 +2316,7 @@ function startTeacher(){
   S.db.doc('teacher/prefs').get().then(s=>{ S.prefs = s.exists? s.data(): {bank:DEFAULT_BANK.slice()}; }).catch(()=>{ S.prefs={bank:DEFAULT_BANK.slice()}; });
   startLedger(); startBoard('teacher'); startMarket('teacher'); startMail('teacher'); startPremium('teacher'); startCentre('owner');
   refresh(); renderMain();
+  if(placementLinkRequested()) startPlacement(true);
 }
 function startStudent(){
   S.mode='student'; S.role='student'; S.view=startView('home',['club','services','homework','pay','study','home']); S.loaded={};
@@ -6005,19 +6007,20 @@ function vVerify(){
 
 /* ---------- guest landing page ---------- */
 let PL = null;
+const placementLinkRequested = () => new URLSearchParams(location.search).get('placement') === '1';
 const placementComplete = () => localStorage.getItem('lexora-placement-complete') === '2';
-function startPlacement(){
-  if(S.mode!=='guest' || placementComplete()) return;
-  PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null};
+function startPlacement(preview=false){
+  if(preview ? S.role!=='owner' : S.mode!=='guest' || placementComplete()) return;
+  PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null, preview, returnView:preview?S.view:null};
   S.view={name:'placement'}; renderTop(); renderNav(); renderMain(); window.scrollTo({top:0});
 }
 function vPlacement(){
   if(!PL) PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null};
-  const p=PL, back=`<button class="btn ghost sm" data-act="c-landing">← ${tr('c.toCentre')}</button>`;
+  const p=PL, back=`<button class="btn ghost sm" data-act="${p.preview?'c-pl-close':'c-landing'}">← ${tr(p.preview?'pl.backDashboard':'c.toCentre')}</button>`;
   let body='';
-  if(p.step==='intro') body=`<div class="pl-card"><span class="label">LEXORA · ENGLISH</span><h1>${tr('pl.title')}</h1><p class="muted">${tr('pl.intro')}</p>
+  if(p.step==='intro') body=`<div class="pl-card"><span class="label">LEXORA · ENGLISH${p.preview?' · '+tr('pl.preview'):''}</span><h1>${tr('pl.title')}</h1><p class="muted">${tr('pl.intro')}</p>
       <div class="pl-facts"><span>${tr('pl.count')}</span><span>${tr('pl.time')}</span><span>${tr('pl.free')}</span></div>
-      <p class="small muted">${tr('pl.scope')}</p><button class="btn primary" data-act="c-pl-begin">${tr('pl.begin')} →</button></div>`;
+      <p class="small muted">${tr(p.preview?'pl.previewNote':'pl.scope')}</p><button class="btn primary" data-act="c-pl-begin">${tr('pl.begin')} →</button></div>`;
   if(p.step==='quiz'){
     const q=PLACEMENT_ITEMS[p.index], n=p.index+1;
     body=`<div class="pl-card"><div class="pl-progress"><span>${tr('pl.question',{n, total:PLACEMENT_ITEMS.length})}</span><span>${tr('pl.'+q.type)} · ${q.level}</span></div>
@@ -6028,17 +6031,17 @@ function vPlacement(){
   }
   if(p.step==='writing') body=`<div class="pl-card"><span class="label">${tr('pl.lastStep')}</span><h1>${tr('pl.writeTitle')}</h1><p class="muted">${tr('pl.writePrompt')}</p>
       <label class="field"><span>${tr('pl.writeLabel')}</span><textarea class="inp" id="pl-writing" rows="5" maxlength="400" placeholder="${tr('pl.writePlaceholder')}">${esc(p.writing)}</textarea></label>
-      <p class="small muted">${tr('pl.writeNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button><button class="btn primary" data-act="c-pl-finish">${tr('pl.continue')} →</button></div></div>`;
+      <p class="small muted">${tr(p.preview?'pl.previewNote':'pl.writeNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button><button class="btn primary" data-act="c-pl-finish">${tr(p.preview?'pl.resultBtn':'pl.continue')} →</button></div></div>`;
   if(p.step==='contact') body=`<form class="pl-card" id="pl-contact-form"><span class="label">LEXORA · ENGLISH</span><h1>${tr('pl.contactTitle')}</h1><p class="muted">${tr('pl.contactIntro')}</p>
       <label class="field"><span>${tr('c.fName')}</span><input class="inp" id="pl-name" maxlength="80" autocomplete="name" required></label>
       <label class="field"><span>${tr('c.fContact')}</span><input class="inp" id="pl-contact" maxlength="120" placeholder="+998 90 123 45 67 / @telegram" required></label>
       <p class="lg-err" id="pl-submit-error" role="alert"></p><div class="pl-actions"><button class="btn primary" id="pl-submit">${tr('pl.resultBtn')} →</button></div></form>`;
   if(p.step==='result'){
     const r=p.result;
-    body=`<div class="pl-card"><span class="label">${tr('pl.resultK')}</span><h1>${tr('pl.estimated')} <span class="pl-level">${esc(r.level)}</span></h1>
+    body=`<div class="pl-card"><span class="label">${tr('pl.resultK')}${p.preview?' · '+tr('pl.preview'):''}</span><h1>${tr('pl.estimated')} <span class="pl-level">${esc(r.level)}</span></h1>
       <p class="muted">${tr('pl.resultNote')}</p><div class="pl-scores">${PLACEMENT_SKILLS.map(skill=>`<div><span>${tr('pl.'+skill)}</span><b>${r.skills[skill].correct}/${r.skills[skill].total}</b></div>`).join('')}</div>
       <p class="small muted">${tr('pl.weaknesses')}: ${r.weak.length?r.weak.map(skill=>tr('pl.'+skill)).join(', '):tr('pl.none')}</p>
-      <p class="small muted">${tr('pl.speakingNote')}</p><div class="pl-actions"><button class="btn primary" data-act="c-landing">${tr('c.toCentre')} →</button></div></div>`;
+      <p class="small muted">${tr(p.preview?'pl.previewNote':'pl.speakingNote')}</p><div class="pl-actions">${p.preview?`<button class="btn ghost" data-act="c-pl-preview">${tr('pl.again')}</button>`:''}<button class="btn primary" data-act="${p.preview?'c-pl-close':'c-landing'}">${tr(p.preview?'pl.backDashboard':'c.toCentre')} →</button></div></div>`;
   }
   return `<section class="pl-page">${back}${body}</section>`;
 }
@@ -7244,6 +7247,7 @@ function vExamsT(){
       <div class="hw-meta"><span class="small muted num">${tr('ex.meta',{n:(x.qs||[]).length, m:x.mins})}</span><span class="small num">${x.price?som(x.price):tr('ex.free')}</span>${x.on?`<span class="pill bk-ok">${tr('ex.on')}</span>`:`<span class="pill bk-no">${tr('ex.off')}</span>`}</div></div>
       <div class="row hw-acts"><button class="btn sm" data-act="ex-res" data-id="${esc(x.id)}">${tr('ex.results')} <span class="num faint">${done.length}</span></button><button class="btn ghost sm" data-act="ex-edit" data-id="${esc(x.id)}">${tr('edit')}</button><button class="btn ghost sm del-btn" data-act="ex-del" data-id="${esc(x.id)}">${tr('delete')}</button></div></div></article>`; };
   return `<div class="page-head"><div><h1>${tr('ex.h')}</h1><p>${tr('ex.pT')}</p></div><button class="btn primary" data-act="ex-edit">+ ${tr('ex.add')}</button></div>
+    ${S.role==='owner'?`<div class="card section" style="margin-top:0;padding:20px"><h2 style="margin:0 0 8px">${tr('pl.ownerTitle')}</h2><p class="small muted" style="margin:0 0 12px">${tr('pl.ownerDesc')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="c-pl-preview">${tr('pl.preview')}</button><button class="btn primary" data-act="c-pl-copy">${tr('pl.copyLink')}</button>${botOn()?`<a class="btn" href="${esc(tgUrl('placement'))}" target="_blank" rel="noopener">✈ ${tr('pl.sendBot')}</a>`:''}<a href="${esc(siteUrl()+'?placement=1')}" target="_blank" rel="noopener" class="small">${esc(siteUrl()+'?placement=1')}</a></div></div>`:''}
     ${orders.length?`<div class="section" style="margin-top:0"><h2>${tr('ex.ordH')}</h2><div class="list">${orders.map(o=>`<div class="req"><span class="avwrap">${avatar(o.name,o.uid)}</span><div style="min-width:0"><b>${esc(o.name||'–')}</b> · ${esc(o.title)} · <b class="num">${som(o.price)}</b><div class="small faint">${tr('lg.m.'+(o.method||'card'))}${o.ref?' · '+esc(o.ref):''} · ${ago(o.at)}</div></div>
       <div class="req-act"><span class="pill bk-wait">${tr('ex.checking')}</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="ex-ord-no" data-uid="${esc(o.uid)}" data-oid="${esc(o.id)}">${tr('mk.notReceived')}</button><button class="btn primary sm" data-act="ex-ord-ok" data-uid="${esc(o.uid)}" data-oid="${esc(o.id)}">${tr('ex.open')}</button></span></div></div>`).join('')}</div></div>`:''}
     ${all.length?`<div class="list section">${all.map(card).join('')}</div>`:`<div class="empty section"><h3>${tr('ex.noneH')}</h3><p>${tr('ex.noneP')}</p></div>`}`;
@@ -8915,6 +8919,9 @@ document.addEventListener('click', async ev => {
       z.addEventListener('click', ()=>z.close()); z.addEventListener('close', ()=>z.remove()); document.body.appendChild(z); z.showModal(); break; }
     case 'c-trial': openTrial(b.dataset.tid||'', b.dataset.fmt||''); break;
     case 'c-placement': startPlacement(); break;
+    case 'c-pl-preview': if(S.role==='owner'){ if(PL?.preview && S.view.name==='placement'){ PL={...PL,step:'intro',index:0,answers:Array(PLACEMENT_ITEMS.length).fill(null),writing:'',result:null}; renderMain(); } else startPlacement(true); } break;
+    case 'c-pl-copy': if(S.role==='owner'){ const url=siteUrl()+'?placement=1'; try{ await navigator.clipboard.writeText(url); toast(tr('pl.linkCopied')); }catch(e){ prompt(tr('pl.copyLink'),url); } } break;
+    case 'c-pl-close': if(PL?.preview && S.role==='owner'){ const v=PL.returnView||{name:'exams'}; PL=null; if(placementLinkRequested()) history.replaceState(null,'',siteUrl()); S.view=v; renderTop(); renderNav(); renderMain(); } break;
     case 'c-pl-begin': PL.step='quiz'; renderMain(); break;
     case 'c-pl-back': if(PL.step==='writing'){ PL.writing=$('#pl-writing').value; PL.step='quiz'; PL.index=PLACEMENT_ITEMS.length-1; } else if(PL.step==='quiz' && PL.index){ PL.index--; } renderMain(); break;
     case 'c-pl-next': { const choice=document.querySelector('input[name="pl-choice"]:checked');
@@ -8922,7 +8929,7 @@ document.addEventListener('click', async ev => {
       PL.answers[PL.index]=Number(choice.value);
       if(++PL.index===PLACEMENT_ITEMS.length) PL.step='writing';
       renderMain(); break; }
-    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step='contact'; renderMain(); break;
+    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step=PL.preview?'result':'contact'; renderMain(); break;
     case 'c-pl-listen': { const q=PLACEMENT_ITEMS[PL.index]; if(!q?.audio) break;
       if(!('speechSynthesis' in window)){ toast(tr('pl.audioUnavailable')); break; }
       speechSynthesis.cancel(); const utterance=new SpeechSynthesisUtterance(q.audio); utterance.lang='en-US'; utterance.rate=q.level==='A1'?.85:q.level==='A2'?.9:1; speechSynthesis.speak(utterance); break; }
