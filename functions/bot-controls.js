@@ -7,9 +7,9 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   };
   const tr = l => TEXT[l] || TEXT.uz;
   const PLACE = {
-    uz: {choose:'Yangi o‘quvchiga test yuborish uchun foydalanuvchini tanlang.', send:'📝 Test havolasini yuborish', sent:'✅ Test havolasi yuborildi.', failed:'Havolani yuborib bo‘lmadi. Foydalanuvchi botni ochganini tekshiring.', empty:'Botda hali yangi o‘quvchi yo‘q.', msg:'📝 Lexora ingliz tili daraja testi. Testni tugating va natijangizni ustozga yuboring.', open:'Testni boshlash'},
-    ru: {choose:'Выберите нового ученика для отправки теста.', send:'📝 Отправить ссылку на тест', sent:'✅ Ссылка на тест отправлена.', failed:'Не удалось отправить ссылку. Проверьте, что пользователь запускал бота.', empty:'Новых учеников в боте пока нет.', msg:'📝 Тест Lexora для определения уровня английского. Пройдите его и отправьте результат преподавателю.', open:'Начать тест'},
-    en: {choose:'Choose a newcomer to send the placement test.', send:'📝 Send placement link', sent:'✅ Placement link sent.', failed:'Could not send the link. Check that this person started the bot.', empty:'No newcomer bot users yet.', msg:'📝 Lexora English placement check. Complete it and send your result to your teacher.', open:'Start the test'}
+    uz: {choose:'Yangi o‘quvchiga test yuborish uchun foydalanuvchini tanlang.', send:'📝 Test havolasini yuborish', sent:'✅ Test havolasi yuborildi.', failed:'Havolani yuborib bo‘lmadi. Foydalanuvchi botni ochganini tekshiring.', empty:'Botda hali yangi o‘quvchi yo‘q.', msg:'📝 Lexora orqali Oxford Online English saytida to‘rtta testni ishlang, so‘ng ball va darajalarni Lexoraga kiriting.', open:'Testni boshlash'},
+    ru: {choose:'Выберите нового ученика для отправки теста.', send:'📝 Отправить ссылку на тест', sent:'✅ Ссылка на тест отправлена.', failed:'Не удалось отправить ссылку. Проверьте, что пользователь запускал бота.', empty:'Новых учеников в боте пока нет.', msg:'📝 Через Lexora пройдите четыре теста Oxford Online English и внесите баллы и уровни в Lexora.', open:'Начать тест'},
+    en: {choose:'Choose a newcomer to send the placement test.', send:'📝 Send placement link', sent:'✅ Placement link sent.', failed:'Could not send the link. Check that this person started the bot.', empty:'No newcomer bot users yet.', msg:'📝 Take four Oxford Online English tests through Lexora, then enter your scores and levels in Lexora.', open:'Start the test'}
   };
   const placementUrl='https://lexoralc.uz/?placement=1';
   const cut = (s,n=70) => String(s || '').slice(0,n);

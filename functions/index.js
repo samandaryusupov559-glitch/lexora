@@ -369,10 +369,16 @@ const leadText = (lang, key, l) => {
   const base=t(lang, key, { name: l.name || '', contact: l.contact || '', lang: [l.lang, l.level].filter(Boolean).join(' · '),
     fmt: l.fmt ? ' · ' + (FMT[L(lang)][l.fmt] || l.fmt) + (l.quote ? ' · ' + l.quote : '') : '', msg: l.msg ? '\n“' + clip(l.msg, 500) + '”' : '' });
   const p=l.placement;
-  if(!p || p.version!==2) return base;
+  if(!p || ![2,3].includes(p.version)) return base;
   const names={uz:['Grammatika','Lug‘at','O‘qish','Tinglash'],ru:['Грамматика','Словарь','Чтение','Аудирование'],en:['Grammar','Vocabulary','Reading','Listening']};
   const keys=['grammar','vocabulary','reading','listening'], labels=names[L(lang)]||names.en;
   const weak=(Array.isArray(p.weak)?p.weak:[]).filter(k=>keys.includes(k)).map(k=>labels[keys.indexOf(k)]).join(', ');
+  if(p.version===3){
+    const order=[0,2,1,3], totals=[40,20,40,24];
+    return base+'\nOxford Online English (self-reported) · Lexora level: '+clip(p.level,10)+' (provisional)\n'
+      +order.map((j,i)=>labels[i]+': '+clip(p.oxfordLevels?.[j]||'—',3)+' · '+(Number(p.scores?.[j])||0)+'/'+totals[j]).join(' · ')
+      +'\n'+(L(lang)==='uz'?'Qiyin yo‘nalishlar':L(lang)==='ru'?'Слабые стороны':'Weak areas')+': '+(weak||'—');
+  }
   return base+'\nLexora placement: '+clip(p.level,10)+' (provisional)\n'+labels.map((s,i)=>s+': '+(Number(p.skills?.[i])||0)+'/8').join(' · ')
     +'\n'+(L(lang)==='uz'?'Qiyin yo‘nalishlar':L(lang)==='ru'?'Слабые стороны':'Weak areas')+': '+(weak||'—')
     +(p.writing?'\nWriting: “'+clip(p.writing,400)+'”':'');

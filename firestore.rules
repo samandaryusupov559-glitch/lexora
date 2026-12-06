@@ -529,19 +529,29 @@ service cloud.firestore {
           request.resource.data.lang == 'English'
           && request.resource.data.placement is map
           && request.resource.data.placement.keys().hasAll(['level', 'scores', 'writing', 'version'])
-          && request.resource.data.placement.keys().hasOnly(['level', 'scores', 'writing', 'version', 'skills', 'weak'])
-          && request.resource.data.placement.level in ['Pre-A1', 'A1', 'A2', 'B1', 'B2']
-          && request.resource.data.placement.version in [1, 2]
-          && (request.resource.data.placement.version == 2 || !request.resource.data.placement.keys().hasAny(['skills', 'weak']))
+          && request.resource.data.placement.keys().hasOnly(['level', 'scores', 'writing', 'version', 'skills', 'weak', 'oxfordLevels', 'source'])
+          && request.resource.data.placement.version in [1, 2, 3]
+          && (request.resource.data.placement.version == 3 ? request.resource.data.placement.level in ['A1', 'A2', 'B1', 'B2', 'C1'] : request.resource.data.placement.level in ['Pre-A1', 'A1', 'A2', 'B1', 'B2'])
+          && (request.resource.data.placement.version == 3 ? request.resource.data.placement.keys().hasAll(['oxfordLevels', 'source', 'weak']) && !request.resource.data.placement.keys().hasAny(['skills']) : !request.resource.data.placement.keys().hasAny(['oxfordLevels', 'source']) && (request.resource.data.placement.version == 2 || !request.resource.data.placement.keys().hasAny(['skills', 'weak'])))
           && request.resource.data.placement.writing is string
           && request.resource.data.placement.writing.size() <= 400
           && request.resource.data.placement.scores is list
           && request.resource.data.placement.scores.size() == 4
-          && request.resource.data.placement.scores[0] is int && request.resource.data.placement.scores[0] >= 0 && request.resource.data.placement.scores[0] <= (request.resource.data.placement.version == 2 ? 8 : 5)
-          && request.resource.data.placement.scores[1] is int && request.resource.data.placement.scores[1] >= 0 && request.resource.data.placement.scores[1] <= (request.resource.data.placement.version == 2 ? 8 : 5)
-          && request.resource.data.placement.scores[2] is int && request.resource.data.placement.scores[2] >= 0 && request.resource.data.placement.scores[2] <= (request.resource.data.placement.version == 2 ? 8 : 5)
-          && request.resource.data.placement.scores[3] is int && request.resource.data.placement.scores[3] >= 0 && request.resource.data.placement.scores[3] <= (request.resource.data.placement.version == 2 ? 8 : 5)
-          && (request.resource.data.placement.version == 1 || (
+          && request.resource.data.placement.scores[0] is int && request.resource.data.placement.scores[0] >= 0 && request.resource.data.placement.scores[0] <= (request.resource.data.placement.version == 3 ? 40 : request.resource.data.placement.version == 2 ? 8 : 5)
+          && request.resource.data.placement.scores[1] is int && request.resource.data.placement.scores[1] >= 0 && request.resource.data.placement.scores[1] <= (request.resource.data.placement.version == 3 ? 20 : request.resource.data.placement.version == 2 ? 8 : 5)
+          && request.resource.data.placement.scores[2] is int && request.resource.data.placement.scores[2] >= 0 && request.resource.data.placement.scores[2] <= (request.resource.data.placement.version == 3 ? 40 : request.resource.data.placement.version == 2 ? 8 : 5)
+          && request.resource.data.placement.scores[3] is int && request.resource.data.placement.scores[3] >= 0 && request.resource.data.placement.scores[3] <= (request.resource.data.placement.version == 3 ? 24 : request.resource.data.placement.version == 2 ? 8 : 5)
+          && (request.resource.data.placement.version != 3 || (
+            request.resource.data.placement.source == 'oxford-online-english'
+            && request.resource.data.placement.oxfordLevels is list && request.resource.data.placement.oxfordLevels.size() == 4
+            && request.resource.data.placement.oxfordLevels[0] in ['A1','A2','B1','B2','C1']
+            && request.resource.data.placement.oxfordLevels[1] in ['A1','A2','B1','B2','C1']
+            && request.resource.data.placement.oxfordLevels[2] in ['A1','A2','B1','B2','C1']
+            && request.resource.data.placement.oxfordLevels[3] in ['A1','A2','B1','B2','C1']
+            && request.resource.data.placement.weak is list && request.resource.data.placement.weak.size() <= 4
+            && request.resource.data.placement.weak.hasOnly(['grammar', 'vocabulary', 'reading', 'listening'])
+          ))
+          && (request.resource.data.placement.version != 2 || (
             request.resource.data.placement.keys().hasAll(['skills', 'weak'])
             && request.resource.data.placement.skills is list && request.resource.data.placement.skills.size() == 4
             && request.resource.data.placement.skills[0] is int && request.resource.data.placement.skills[0] >= 0 && request.resource.data.placement.skills[0] <= 8

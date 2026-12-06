@@ -1858,6 +1858,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 import { LANGS, DICT } from './i18n.js?v=2026.12.06-placement-3';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
+import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -2519,7 +2520,7 @@ function renderMain0(){
   if(v==='speak' && $('#sb-box elevenlabs-convai') && $('#sb-box').dataset.l===sbCur()) return;   // a running Speaking Buddy chat is never redrawn
   if(v==='login'){ m.innerHTML=vLogin(); setTimeout(()=>$('#login-email')?.focus(),50); return; }
   if(v==='landing'){ m.innerHTML=vLanding(); return; }
-  if(v==='placement'){ m.innerHTML=vPlacement(); $('#pl-contact-form')?.addEventListener('submit', submitPlacement); return; }
+  if(v==='placement'){ m.innerHTML=vPlacement(); $('#pl-contact-form')?.addEventListener('submit', submitPlacement); $('#pl-oxford-form')?.addEventListener('submit', submitOxfordPlacement); return; }
   if(v==='verify'){ m.innerHTML=vVerify(); return; }
   if(S.mode==='teacher' && !(S.loaded.p && S.loaded.f)){ m.innerHTML=`<div class="loading">${tr('load.teacher')}</div>`; return; }
   if(S.mode==='student' && S.myProfile===undefined){ m.innerHTML=`<div class="loading">${tr('load.student')}</div>`; return; }
@@ -6011,10 +6012,29 @@ const placementLinkRequested = () => new URLSearchParams(location.search).get('p
 const placementComplete = () => localStorage.getItem('lexora-placement-complete') === '2';
 function startPlacement(preview=false){
   if(preview ? S.role!=='owner' : S.mode!=='guest' || placementComplete()) return;
-  PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null, preview, returnView:preview?(placementLinkRequested()?{name:'exams'}:S.view):null};
+  PL={step:'oxford', reports:OXFORD_TESTS.map(()=>({level:'',score:null})), result:null, preview, returnView:preview?(placementLinkRequested()?{name:'exams'}:S.view):null};
   S.view={name:'placement'}; renderTop(); renderNav(); renderMain(); window.scrollTo({top:0});
 }
+function vOxfordPlacement(){
+  const p=PL, back=`<button class="btn ghost sm" data-act="${p.preview?'c-pl-close':'c-landing'}">← ${tr(p.preview?'pl.backDashboard':'c.toCentre')}</button>`;
+  let body='';
+  if(p.step==='oxford') body=`<form class="pl-card" id="pl-oxford-form"><span class="label">LEXORA · OXFORD ONLINE ENGLISH${p.preview?' · '+tr('pl.preview'):''}</span><h1>${tr('ox.title')}</h1><p class="muted">${tr('ox.intro')}</p>
+    <p class="small muted">${tr('ox.external')}</p>${OXFORD_TESTS.map((t,i)=>`<div class="card" style="padding:16px;margin:12px 0"><b>${i+1}. ${tr('pl.'+t.skill)}</b> · ${t.count} ${tr('ox.questions')}<div class="row" style="margin:10px 0;gap:10px;flex-wrap:wrap"><a class="btn" href="${t.url}" target="_blank" rel="noopener noreferrer">${tr('ox.open')} ↗</a><span class="small muted">${tr('ox.return')}</span></div><div class="row" style="gap:10px;flex-wrap:wrap"><label class="field" style="flex:1;min-width:120px"><span>${tr('ox.score')} / ${t.count}</span><input class="inp" name="ox-score-${i}" type="number" min="0" max="${t.count}" step="1" value="${p.reports[i].score??''}" required></label><label class="field" style="flex:1;min-width:120px"><span>${tr('ox.level')}</span><select class="inp" name="ox-level-${i}" required><option value="">${tr('ox.choose')}</option>${OXFORD_LEVELS.map(l=>`<option value="${l}" ${p.reports[i].level===l?'selected':''}>${l}</option>`).join('')}</select></label></div></div>`).join('')}
+    <p class="small muted">${tr('ox.selfReport')}</p><div class="pl-actions"><button class="btn primary" type="submit">${tr('pl.continue')} →</button></div></form>`;
+  if(p.step==='contact') body=`<form class="pl-card" id="pl-contact-form"><span class="label">LEXORA · OXFORD ONLINE ENGLISH</span><h1>${tr('pl.contactTitle')}</h1><p class="muted">${tr('ox.contact')}</p><label class="field"><span>${tr('c.fName')}</span><input class="inp" id="pl-name" maxlength="80" autocomplete="name" required></label><label class="field"><span>${tr('c.fContact')}</span><input class="inp" id="pl-contact" maxlength="120" placeholder="+998 90 123 45 67 / @telegram" required></label><p class="lg-err" id="pl-submit-error" role="alert"></p><div class="pl-actions"><button class="btn primary" id="pl-submit">${tr('pl.resultBtn')} →</button></div></form>`;
+  if(p.step==='result'){ const r=p.result; body=`<div class="pl-card"><span class="label">${tr('pl.resultK')}${p.preview?' · '+tr('pl.preview'):''}</span><h1>${tr('pl.estimated')} <span class="pl-level">${r.level}</span></h1><p class="muted">${tr('ox.resultNote')}</p><div class="pl-scores">${r.reports.map(x=>`<div><span>${tr('pl.'+x.skill)} · ${x.level}</span><b>${x.score}/${x.total}</b></div>`).join('')}</div><p class="small muted">${tr('pl.weaknesses')}: ${r.weak.length?r.weak.map(x=>tr('pl.'+x)).join(', '):tr('pl.none')}</p><p class="small muted">${tr('pl.speakingNote')}</p><div class="pl-actions">${p.preview?`<button class="btn ghost" data-act="c-pl-preview">${tr('pl.again')}</button>`:''}<button class="btn primary" data-act="${p.preview?'c-pl-close':'c-landing'}">${tr(p.preview?'pl.backDashboard':'c.toCentre')} →</button></div></div>`; }
+  return `<section class="pl-page">${back}${body}</section>`;
+}
+function submitOxfordPlacement(ev){
+  ev.preventDefault();
+  if(PL?.step!=='oxford') return;
+  const form=ev.currentTarget;
+  const reports=OXFORD_TESTS.map((_,i)=>({score:Number(form.elements.namedItem('ox-score-'+i).value),level:form.elements.namedItem('ox-level-'+i).value}));
+  try{ PL.result=scoreOxford(reports); }catch(e){ form.reportValidity(); return; }
+  PL.reports=reports; PL.source='oxford'; PL.step=PL.preview?'result':'contact'; renderMain();
+}
 function vPlacement(){
+  if(PL?.step==='oxford' || PL?.source==='oxford') return vOxfordPlacement();
   if(!PL) PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null};
   const p=PL, back=`<button class="btn ghost sm" data-act="${p.preview?'c-pl-close':'c-landing'}">← ${tr(p.preview?'pl.backDashboard':'c.toCentre')}</button>`;
   let body='';
@@ -6051,7 +6071,7 @@ async function submitPlacement(ev){
   const name=$('#pl-name').value.trim(), contact=$('#pl-contact').value.trim();
   if(!name || contact.length<3){ $('#pl-submit-error').textContent=tr(!name?'c.needName':'c.needContact'); return; }
   const r=PL.result, btn=$('#pl-submit'); btn.disabled=true;
-  const placement={level:r.level, scores:PLACEMENT_LEVELS.map(k=>r.scores[k].correct), skills:PLACEMENT_SKILLS.map(k=>r.skills[k].correct), weak:r.weak, writing:PL.writing.slice(0,400), version:2};
+  const placement=PL.source==='oxford' ? {level:r.level, scores:r.reports.map(x=>x.score), oxfordLevels:r.reports.map(x=>x.level), weak:r.weak, writing:'', version:3, source:'oxford-online-english'} : {level:r.level, scores:PLACEMENT_LEVELS.map(k=>r.scores[k].correct), skills:PLACEMENT_SKILLS.map(k=>r.skills[k].correct), weak:r.weak, writing:PL.writing.slice(0,400), version:2};
   try{
     await S.db.collection('leads').add({name,contact,lang:'English',level:r.level,tid:'',msg:'',at:Date.now(),placement});
     try{ localStorage.setItem('lexora-placement-complete','2'); }catch(e){}
@@ -6435,6 +6455,7 @@ function centreActivity(limit){
 const newLeads = () => S.role==='staff' ? 0 : Object.values(S.leads||{}).filter(l=>!l.st).length;
 function placementLeadHtml(l){
   const p=l.placement; if(!p) return '';
+  if(p.version===3) return `<div class="small req-note"><b>${tr('ox.teacherResult',{level:esc(p.level)})}</b><br>${OXFORD_TESTS.map((t,i)=>`${tr('pl.'+t.skill)}: ${esc(p.oxfordLevels?.[i]||'–')} · ${Number(p.scores?.[i])||0}/${t.count}`).join(' · ')}<br>${tr('pl.weaknesses')}: ${(p.weak||[]).map(k=>tr('pl.'+k)).join(', ')||tr('pl.none')}<br>${tr('ox.selfReport')} · ${tr('pl.speakingPending')}</div>`;
   return `<div class="small req-note"><b>${tr('pl.teacherResult',{level:esc(p.level)})}</b> · ${PLACEMENT_LEVELS.map((k,i)=>`${k}: ${Number(p.scores?.[i])||0}/${p.version===2?8:5}`).join(' · ')}
     ${p.version===2?`<br>${PLACEMENT_SKILLS.map((k,i)=>`${tr('pl.'+k)}: ${Number(p.skills?.[i])||0}/8`).join(' · ')}<br>${tr('pl.weaknesses')}: ${(p.weak||[]).map(k=>tr('pl.'+k)).join(', ')||tr('pl.none')}`:''}
     <br>${tr('pl.speakingPending')}${p.writing?`<blockquote class="pl-teacher-writing">${esc(p.writing)}</blockquote>`:''}</div>`;
@@ -8919,7 +8940,7 @@ document.addEventListener('click', async ev => {
       z.addEventListener('click', ()=>z.close()); z.addEventListener('close', ()=>z.remove()); document.body.appendChild(z); z.showModal(); break; }
     case 'c-trial': openTrial(b.dataset.tid||'', b.dataset.fmt||''); break;
     case 'c-placement': startPlacement(); break;
-    case 'c-pl-preview': if(S.role==='owner'){ if(PL?.preview && S.view.name==='placement'){ PL={...PL,step:'intro',index:0,answers:Array(PLACEMENT_ITEMS.length).fill(null),writing:'',result:null}; renderMain(); } else startPlacement(true); } break;
+    case 'c-pl-preview': if(S.role==='owner'){ if(PL?.preview && S.view.name==='placement'){ PL={...PL,step:'oxford',reports:OXFORD_TESTS.map(()=>({level:'',score:null})),result:null,source:'oxford'}; renderMain(); } else startPlacement(true); } break;
     case 'c-pl-copy': if(S.role==='owner'){ const url=siteUrl()+'?placement=1'; try{ await navigator.clipboard.writeText(url); toast(tr('pl.linkCopied')); }catch(e){ prompt(tr('pl.copyLink'),url); } } break;
     case 'c-pl-close': if(PL?.preview && S.role==='owner'){ const v=PL.returnView||{name:'exams'}; PL=null; if(placementLinkRequested()) history.replaceState(null,'',siteUrl()); S.view=v; renderTop(); renderNav(); renderMain(); } break;
     case 'c-pl-begin': PL.step='quiz'; renderMain(); break;
