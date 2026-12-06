@@ -1838,6 +1838,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
+<link rel="stylesheet" href="placement.css?v=1">
 </head>
 <body>
 
@@ -1854,8 +1855,9 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.01b';
+import { LANGS, DICT } from './i18n.js?v=2026.12.06-placement';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
+import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, scorePlacement } from './placement.js';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -2515,6 +2517,7 @@ function renderMain0(){
   if(v==='speak' && $('#sb-box elevenlabs-convai') && $('#sb-box').dataset.l===sbCur()) return;   // a running Speaking Buddy chat is never redrawn
   if(v==='login'){ m.innerHTML=vLogin(); setTimeout(()=>$('#login-email')?.focus(),50); return; }
   if(v==='landing'){ m.innerHTML=vLanding(); return; }
+  if(v==='placement'){ m.innerHTML=vPlacement(); return; }
   if(v==='verify'){ m.innerHTML=vVerify(); return; }
   if(S.mode==='teacher' && !(S.loaded.p && S.loaded.f)){ m.innerHTML=`<div class="loading">${tr('load.teacher')}</div>`; return; }
   if(S.mode==='student' && S.myProfile===undefined){ m.innerHTML=`<div class="loading">${tr('load.student')}</div>`; return; }
@@ -6001,6 +6004,37 @@ function vVerify(){
 }
 
 /* ---------- guest landing page ---------- */
+let PL = null;
+function startPlacement(){
+  PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null};
+  S.view={name:'placement'}; renderTop(); renderNav(); renderMain(); window.scrollTo({top:0});
+}
+function vPlacement(){
+  if(!PL) PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null};
+  const p=PL, back=`<button class="btn ghost sm" data-act="c-landing">← ${tr('c.toCentre')}</button>`;
+  let body='';
+  if(p.step==='intro') body=`<div class="pl-card"><span class="label">LEXORA · ENGLISH</span><h1>${tr('pl.title')}</h1><p class="muted">${tr('pl.intro')}</p>
+      <div class="pl-facts"><span>${tr('pl.count')}</span><span>${tr('pl.time')}</span><span>${tr('pl.free')}</span></div>
+      <p class="small muted">${tr('pl.scope')}</p><button class="btn primary" data-act="c-pl-begin">${tr('pl.begin')} →</button></div>`;
+  if(p.step==='quiz'){
+    const q=PLACEMENT_ITEMS[p.index], n=p.index+1;
+    body=`<div class="pl-card"><div class="pl-progress"><span>${tr('pl.question',{n, total:PLACEMENT_ITEMS.length})}</span><span>${tr('pl.'+q.type)} · ${q.level}</span></div>
+      <progress max="${PLACEMENT_ITEMS.length}" value="${n}"></progress>
+      ${q.text?`<blockquote class="pl-passage">${esc(q.text)}</blockquote>`:''}<h1 class="pl-question">${esc(q.q)}</h1>
+      <fieldset class="pl-options"><legend class="sr-only">${tr('pl.choose')}</legend>${q.options.map((option,i)=>`<label class="pl-option"><input type="radio" name="pl-choice" value="${i}" ${p.answers[p.index]===i?'checked':''}><span>${esc(option)}</span></label>`).join('')}</fieldset>
+      <p id="pl-error" class="lg-err" role="alert"></p><div class="pl-actions">${p.index?`<button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button>`:''}<button class="btn primary" data-act="c-pl-next">${n===PLACEMENT_ITEMS.length?tr('pl.continue'):tr('pl.next')} →</button></div></div>`;
+  }
+  if(p.step==='writing') body=`<div class="pl-card"><span class="label">${tr('pl.lastStep')}</span><h1>${tr('pl.writeTitle')}</h1><p class="muted">${tr('pl.writePrompt')}</p>
+      <label class="field"><span>${tr('pl.writeLabel')}</span><textarea class="inp" id="pl-writing" rows="5" maxlength="400" placeholder="${tr('pl.writePlaceholder')}">${esc(p.writing)}</textarea></label>
+      <p class="small muted">${tr('pl.writeNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button><button class="btn primary" data-act="c-pl-finish">${tr('pl.resultBtn')} →</button></div></div>`;
+  if(p.step==='result'){
+    const r=p.result;
+    body=`<div class="pl-card"><span class="label">${tr('pl.resultK')}</span><h1>${tr('pl.estimated')} <span class="pl-level">${esc(r.level)}</span></h1>
+      <p class="muted">${tr('pl.resultNote')}</p><div class="pl-scores">${PLACEMENT_LEVELS.map(level=>`<div><span>${level}</span><b>${r.scores[level].correct}/${r.scores[level].total}</b></div>`).join('')}</div>
+      <p class="small muted">${tr('pl.speakingNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-placement">${tr('pl.again')}</button><button class="btn primary" data-act="c-pl-trial">${tr('pl.sendResult')} →</button></div></div>`;
+  }
+  return `<section class="pl-page">${back}${body}</section>`;
+}
 function vLanding(){
   const all=teamList(false), f=S.view.lang||'';
   const list = f ? all.filter(t=>(t.langs||[]).includes(f)) : all;
@@ -6031,7 +6065,7 @@ function vLanding(){
         <span class="lx-tag">${tr('lx.tag')}</span>
         <h1>${tr('lx.h')}</h1>
         <p class="lx-desc">${tr('lx.p')}</p>
-        <div class="lx-ctas"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button><a class="btn lx-btn outline" href="#lx-how">${tr('lx.how')} <span aria-hidden="true">›</span></a></div>
+        <div class="lx-ctas"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button><button class="btn lx-btn outline" data-act="c-placement">${tr('pl.start')} <span aria-hidden="true">›</span></button></div>
         <div class="lx-meta"><div class="lx-stats"><div><b class="num">${all.length||'–'}</b><span>${tr('c.sTeachers')}</span></div><div><b class="num">${names.length}</b><span>${tr('c.sLangs')}</span></div></div>
           <div class="lx-links"><button class="lx-chip" data-act="c-gchat">${I.chat} ${tr('dm.guestBtn')}${guestDot()}</button><button class="lx-chip" data-act="c-apply">${I.team} ${tr('c.joinBtn')}</button></div></div>
       </div>
@@ -6098,7 +6132,7 @@ function vLanding(){
     <section class="lx lx-sec section lx-end"><div><span class="lx-k">${tr('lx.endK')}</span><h2>${tr('lx.endH')}</h2></div>
       <div class="lx-end-btns"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button><button class="btn lx-btn" data-act="c-gchat">${tr('dm.guestBtn')}${guestDot()}</button></div></section>
     <footer class="lx lx-foot"><div><div class="brand">${brandMark()}</div><p>${tr('lx.footP')}</p>${LX_IG}</div>
-      <nav class="lx-flinks" aria-label="Lexora">${lxLinks()}<button data-act="c-apply">${tr('c.joinBtn')}</button><button data-act="c-signin">${tr('c.signin')}</button></nav></footer>
+      <nav class="lx-flinks" aria-label="Lexora">${lxLinks()}<button data-act="c-placement">${tr('pl.start')}</button><button data-act="c-apply">${tr('c.joinBtn')}</button><button data-act="c-signin">${tr('c.signin')}</button></nav></footer>
     <div class="lx lx-copy"><span>© ${new Date().getFullYear()} Lexora · lexoralc.uz</span><span>${tr('lx.made')}</span></div>`;
 }
 const LX_IG = `<a class="lx-ig" href="https://www.instagram.com/lexoralc.uz/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @lexoralc.uz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/></svg><span>@lexoralc.uz</span></a>`;
@@ -6167,9 +6201,10 @@ function trialQuote(lang, tid, fmt){
 }
 function openTrial(tid, fmt0){
   const all=teamList(false), langs=[...new Set([...CLUB_LANGS, ...all.flatMap(t=>t.langs||[])])];
-  const pre = tid && S.team[tid] ? (S.team[tid].langs||[])[0] : '';
+  const placed = S.view.name==='placement' && PL?.step==='result' && PL.result;
+  const pre = placed ? 'English' : tid && S.team[tid] ? (S.team[tid].langs||[])[0] : '';
   showDlg(`<form id="tr-form" novalidate>${dlgHead(tr('c.trialK'), tr('c.trialH'))}
-    <div class="dlg-body"><p class="muted">${tr('c.trialP')}</p>
+    <div class="dlg-body"><p class="muted">${tr('c.trialP')}</p>${placed?`<div class="notice info" id="tr-placement-note">${tr('pl.attached',{level:placed.level})}</div>`:''}
       <label class="field"><span>${tr('c.fName')}</span><input class="inp" id="tr-name" maxlength="80" autocomplete="name" required></label>
       <label class="field"><span>${tr('c.fContact')}</span><input class="inp" id="tr-contact" maxlength="120" placeholder="+998 90 123 45 67 / @telegram" required></label>
       <div class="grid2" style="gap:12px"><label class="field"><span>${tr('c.fLang')}</span><select class="inp" id="tr-lang">${langOpts(langs, pre)}</select></label>
@@ -6182,11 +6217,17 @@ function openTrial(tid, fmt0){
     <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button type="button" class="btn" data-act="c-gchat" data-tid="${esc(tid||'')}">${tr('dm.guestBtn')}</button><button class="btn pen" id="tr-go">${tr('c.send')}</button></div></form>`, {type:'trial'});
   const fmtNow = () => document.querySelector('[name=tr-fmt]:checked')?.value||'group';
   const drawQ = () => { const q=trialQuote($('#tr-lang').value, $('#tr-tid').value, fmtNow()); $('#tr-quote').innerHTML=q.html; return q; };
+  if(placed && $('#tr-level')) $('#tr-level').value=placed.level==='Pre-A1'?'0':placed.level;
+  if(placed) $('#tr-lang').addEventListener('change',()=>{
+    const english=$('#tr-lang').value==='English'; $('#tr-placement-note').hidden=!english;
+    $('#tr-level').value=english?(placed.level==='Pre-A1'?'0':placed.level):'';
+  });
   ['#tr-lang','#tr-tid'].forEach(x=>$(x).addEventListener('change', drawQ)); document.querySelectorAll('[name=tr-fmt]').forEach(x=>x.addEventListener('change', drawQ)); drawQ();
   $('#tr-form').addEventListener('submit', async e=>{
     e.preventDefault(); const name=$('#tr-name').value.trim(), contact=$('#tr-contact').value.trim();
     if(!name){ $('#tr-err').textContent=tr('c.needName'); return; } if(contact.length<3){ $('#tr-err').textContent=tr('c.needContact'); return; }
     const lv=$('#tr-level').value, d={name, contact, lang:$('#tr-lang').value, level: lv==='0'?'beginner':lv, tid:$('#tr-tid').value, msg:$('#tr-msg').value.trim(), at:Date.now(), fmt:fmtNow(), quote:drawQ().plain.slice(0,80)};
+    if(placed && d.lang==='English') d.placement={level:placed.level, scores:PLACEMENT_LEVELS.map(k=>placed.scores[k].correct), writing:PL.writing.slice(0,400), version:1};
     const btn=$('#tr-go'); btn.disabled=true;
     if(d.tid) LS.set('want-teacher', d.tid);
     try{ const ref=S.db.collection('leads').doc(); await ref.set(d);
@@ -6369,6 +6410,10 @@ function centreActivity(limit){
   return ev.sort((a,b)=>b.at-a.at).slice(0,limit);
 }
 const newLeads = () => S.role==='staff' ? 0 : Object.values(S.leads||{}).filter(l=>!l.st).length;
+function placementLeadHtml(l){
+  const p=l.placement; if(!p) return '';
+  return `<div class="small req-note"><b>${tr('pl.teacherResult',{level:esc(p.level)})}</b> · ${PLACEMENT_LEVELS.map((k,i)=>`${k}: ${Number(p.scores?.[i])||0}/5`).join(' · ')}<br>${tr('pl.speakingPending')}${p.writing?`<blockquote class="pl-teacher-writing">${esc(p.writing)}</blockquote>`:''}</div>`;
+}
 const pendingStaffReq = () => Object.values(S.sreq||{}).reduce((a,r)=>a+(r.items||[]).filter(i=>!(r.st||{})[i.id]).length,0);
 function lastActive(tid){
   const acts=centreActivity(400).filter(e=>e.tid===tid && e.kind!=='entry');
@@ -6394,7 +6439,7 @@ function vTeam(){
     ${list.length?`<div class="tlist">${list.map(row).join('')}</div>`:`<div class="empty"><h3>${tr('c.teamEmptyH')}</h3><p>${tr('c.teamEmptyP')}</p></div>`}
     ${appsSection()}${enrollSection()}${pricingSection()}${tordersSection(false)}
     <div class="section"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">${tr('c.leadsH')}</h2>${asgBar()}</div><p class="small muted" style="margin:6px 0 12px">${tr('c.asgP')} ${tr('c.joinP')}</p>${leads.length?`<div class="list">${leads.map(l=>`<div class="req ${l.st?'ok':'wait'}">${avatar(l.name,l.id)}<div style="min-width:0"><b>${esc(l.name)}</b> <span class="faint">·</span> <span class="num">${leadContact(l)?contactHtml(leadContact(l)):lockedContact()}</span>${l.tgChat?` <span class="pill bk-ok">✈ ${tr('tg.on')}</span>`:''}
-        <div class="small muted">${[l.lang, l.level==='beginner'?tr('c.beginner'):l.level, l.fmt?tr('pc.'+l.fmt):'', l.quote||'', l.tid?tr('c.forT',{name:esc(tName(l.tid))}):tr('c.anyTeacher')].filter(Boolean).map(x=>x).join(' · ')} · ${ago(l.at)}</div>${l.msg?`<div class="small req-note">“${esc(l.msg)}”</div>`:''}<div style="margin-top:8px">${asgPicker('lead', l.id, l)}</div></div>
+        <div class="small muted">${[l.lang, l.level==='beginner'?tr('c.beginner'):l.level, l.fmt?tr('pc.'+l.fmt):'', l.quote||'', l.tid?tr('c.forT',{name:esc(tName(l.tid))}):tr('c.anyTeacher')].filter(Boolean).map(x=>x).join(' · ')} · ${ago(l.at)}</div>${placementLeadHtml(l)}${l.msg?`<div class="small req-note">“${esc(l.msg)}”</div>`:''}<div style="margin-top:8px">${asgPicker('lead', l.id, l)}</div></div>
         <div class="req-act">${leadSendBtns(l)}${l.st==='joined'?`<span class="pill bk-ok">${tr('c.joined')}</span>`:l.tid?`<button class="btn sm" data-act="c-join-copy" data-tid="${esc(l.tid)}" data-id="${esc(l.id)}">${I.copy} ${tr('c.joinLink')}</button>`:''}${l.st?`${l.st==='joined'?'':`<span class="pill bk-ok">${tr('c.contacted')}</span>`}<button class="btn ghost sm" data-act="c-lead-del" data-id="${esc(l.id)}" style="color:var(--pen)">${tr('delete')}</button>`:`<button class="btn sm primary" data-act="c-lead-done" data-id="${esc(l.id)}">${tr('c.markContacted')}</button>`}</div></div>`).join('')}</div>`:`<p class="faint">${tr('c.noLeads')}</p>`}</div>
     <div class="section"><h2>${tr('c.actH')}</h2>${act.length?`<div class="tact">${act.map(e=>`<div class="tact-row"><span class="tact-dot ${e.kind==='entry'?'in':''}"></span><span>${e.kind==='entry'
         ? tr('c.actEntry',{s:esc(e.name||''), t:esc(e.title), teacher:esc(tName(e.tid))})
@@ -6445,7 +6490,7 @@ function vCentre(){
       return `<div class="req ${s}"><div style="min-width:0"><b>${esc(o?.title||r.title||'–')}</b><div class="small muted">${ago(r.at)}</div>${r.note?`<div class="small req-note">“${esc(r.note)}”</div>`:''}</div><div class="req-act"><span class="pill bk-${s}">${tr('bk.st.'+s)}</span></div></div>`; }).join('')}</div></div>`:''}
     ${tordersSection(true)}
     ${Object.keys(S.myRoster?.students||{}).length?`<div class="section"><h2>${tr('c.myExtra')}</h2><div class="tchips">${Object.entries(S.myRoster.students).map(([uid,x])=>`<span class="lchip ghost">${esc(x.name||'')}${x.lang?' · '+esc(x.lang):''}</span>`).join('')}</div></div>`:''}
-    <div class="section"><h2>${tr('c.myLeads')}</h2><p class="small muted" style="margin:-6px 0 12px">${tr('c.joinP')}</p>${leads.length?`<div class="list">${leads.map(l=>`<div class="req ${l.st?'ok':'wait'}">${avatar(l.name,l.id)}<div style="min-width:0"><b>${esc(l.name)}</b> · <span class="num">${leadContact(l)?contactHtml(leadContact(l)):lockedContact()}</span><div class="small muted">${[l.lang, l.level==='beginner'?tr('c.beginner'):l.level, l.fmt?tr('pc.'+l.fmt):'', l.quote||''].filter(Boolean).join(' · ')} · ${ago(l.at)}</div>${l.msg?`<div class="small req-note">“${esc(l.msg)}”</div>`:''}</div><div class="req-act">${leadSendBtns(l)}${l.st==='joined'?`<span class="pill bk-ok">${tr('c.joined')}</span>`:`<button class="btn sm" data-act="c-join-copy" data-tid="${esc(l.tid)}" data-id="${esc(l.id)}">${I.copy} ${tr('c.joinLink')}</button>`}</div></div>`).join('')}</div>`:`<p class="faint">${tr('c.noLeads')}</p>`}</div>`;
+    <div class="section"><h2>${tr('c.myLeads')}</h2><p class="small muted" style="margin:-6px 0 12px">${tr('c.joinP')}</p>${leads.length?`<div class="list">${leads.map(l=>`<div class="req ${l.st?'ok':'wait'}">${avatar(l.name,l.id)}<div style="min-width:0"><b>${esc(l.name)}</b> · <span class="num">${leadContact(l)?contactHtml(leadContact(l)):lockedContact()}</span><div class="small muted">${[l.lang, l.level==='beginner'?tr('c.beginner'):l.level, l.fmt?tr('pc.'+l.fmt):'', l.quote||''].filter(Boolean).join(' · ')} · ${ago(l.at)}</div>${placementLeadHtml(l)}${l.msg?`<div class="small req-note">“${esc(l.msg)}”</div>`:''}</div><div class="req-act">${leadSendBtns(l)}${l.st==='joined'?`<span class="pill bk-ok">${tr('c.joined')}</span>`:`<button class="btn sm" data-act="c-join-copy" data-tid="${esc(l.tid)}" data-id="${esc(l.id)}">${I.copy} ${tr('c.joinLink')}</button>`}</div></div>`).join('')}</div>`:`<p class="faint">${tr('c.noLeads')}</p>`}</div>`;
 }
 function openOfferAsk(offerId){
   const o=(S.offers?.items||[]).find(x=>x.id===offerId); if(!o) return;
@@ -8839,7 +8884,7 @@ document.addEventListener('click', async ev => {
   const act=b.dataset.act;
   switch(act){
     case 'c-signin': S.view={name:'login', step:'signin', email:LS.get('last-email','')||''}; closeDlg(); renderTop(); renderNav(); renderMain(); window.scrollTo({top:0}); break;
-    case 'c-landing': S.view={name:'landing'}; renderTop(); renderNav(); renderMain(); break;
+    case 'c-landing': PL=null; S.view={name:'landing'}; renderTop(); renderNav(); renderMain(); break;
     case 'c-lang': S.view.lang=b.dataset.l; renderMain(); break;
     case 'c-tprof': openTeacherProfile(b.dataset.tid); break;
     case 'c-zoom': { const src=b.querySelector('img')?.src; if(!src) break;
@@ -8847,6 +8892,16 @@ document.addEventListener('click', async ev => {
       const z=document.createElement('dialog'); z.className='ph-zoom'; z.innerHTML=`<img src="${esc(src)}" alt="">`;
       z.addEventListener('click', ()=>z.close()); z.addEventListener('close', ()=>z.remove()); document.body.appendChild(z); z.showModal(); break; }
     case 'c-trial': openTrial(b.dataset.tid||'', b.dataset.fmt||''); break;
+    case 'c-placement': startPlacement(); break;
+    case 'c-pl-begin': PL.step='quiz'; renderMain(); break;
+    case 'c-pl-back': if(PL.step==='writing'){ PL.writing=$('#pl-writing').value; PL.step='quiz'; PL.index=PLACEMENT_ITEMS.length-1; } else if(PL.step==='quiz' && PL.index){ PL.index--; } renderMain(); break;
+    case 'c-pl-next': { const choice=document.querySelector('input[name="pl-choice"]:checked');
+      if(!choice){ $('#pl-error').textContent=tr('pl.required'); break; }
+      PL.answers[PL.index]=Number(choice.value);
+      if(++PL.index===PLACEMENT_ITEMS.length) PL.step='writing';
+      renderMain(); break; }
+    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step='result'; renderMain(); break;
+    case 'c-pl-trial': openTrial('', 'group'); break;
     case 'c-gchat': openGuestChat(b.dataset.tid||''); break;
     case 'c-dm-new': { const uid=b.dataset.uid, p=S.profiles?.[uid]; if(!p) break;
       const tid = S.role==='staff' ? S.staffTid : tidOf(p);   // the owner writes in the chat of the student's own teacher

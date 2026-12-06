@@ -514,7 +514,7 @@ service cloud.firestore {
     }
     // Trial-lesson requests from visitors. Anyone may send one; only the owner and the chosen teacher read it.
     match /leads/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['name', 'contact', 'lang', 'level', 'tid', 'msg', 'at', 'fmt', 'quote'])
+      allow create: if request.resource.data.keys().hasOnly(['name', 'contact', 'lang', 'level', 'tid', 'msg', 'at', 'fmt', 'quote', 'placement'])
         && request.resource.data.get('fmt', '') in ['', 'group', 'ind']
         && request.resource.data.get('quote', '') is string && request.resource.data.get('quote', '').size() <= 80
         && request.resource.data.keys().hasAll(['name', 'contact', 'at'])
@@ -524,7 +524,23 @@ service cloud.firestore {
         && request.resource.data.get('level', '') is string && request.resource.data.get('level', '').size() <= 20
         && request.resource.data.get('tid', '') is string && request.resource.data.get('tid', '').size() <= 40
         && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 500
-        && request.resource.data.at is int;
+        && request.resource.data.at is int
+        && (!('placement' in request.resource.data) || (
+          request.resource.data.lang == 'English'
+          && request.resource.data.placement is map
+          && request.resource.data.placement.keys().hasAll(['level', 'scores', 'writing', 'version'])
+          && request.resource.data.placement.keys().hasOnly(['level', 'scores', 'writing', 'version'])
+          && request.resource.data.placement.level in ['Pre-A1', 'A1', 'A2', 'B1', 'B2']
+          && request.resource.data.placement.version == 1
+          && request.resource.data.placement.writing is string
+          && request.resource.data.placement.writing.size() <= 400
+          && request.resource.data.placement.scores is list
+          && request.resource.data.placement.scores.size() == 4
+          && request.resource.data.placement.scores[0] is int && request.resource.data.placement.scores[0] >= 0 && request.resource.data.placement.scores[0] <= 5
+          && request.resource.data.placement.scores[1] is int && request.resource.data.placement.scores[1] >= 0 && request.resource.data.placement.scores[1] <= 5
+          && request.resource.data.placement.scores[2] is int && request.resource.data.placement.scores[2] >= 0 && request.resource.data.placement.scores[2] <= 5
+          && request.resource.data.placement.scores[3] is int && request.resource.data.placement.scores[3] >= 0 && request.resource.data.placement.scores[3] <= 5
+        ));
       allow read: if isTeacher() || (isStaff() && resource.data.tid == staffTid());
       allow update, delete: if isTeacher();
     }
