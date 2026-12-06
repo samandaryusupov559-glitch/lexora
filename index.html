@@ -6011,7 +6011,7 @@ const placementLinkRequested = () => new URLSearchParams(location.search).get('p
 const placementComplete = () => localStorage.getItem('lexora-placement-complete') === '2';
 function startPlacement(preview=false){
   if(preview ? S.role!=='owner' : S.mode!=='guest' || placementComplete()) return;
-  PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null, preview, returnView:preview?S.view:null};
+  PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null, preview, returnView:preview?(placementLinkRequested()?{name:'exams'}:S.view):null};
   S.view={name:'placement'}; renderTop(); renderNav(); renderMain(); window.scrollTo({top:0});
 }
 function vPlacement(){
