@@ -31,6 +31,8 @@ global.fetch = async (url, o) => { const method = url.split('/').pop(), body = J
 
 process.env.TELEGRAM_TOKEN = '123:abc'; process.env.OWNER_EMAIL = 'samandaryusupov559@gmail.com'; process.env.SITE_URL = 'https://example.github.io/lexora';
 const bot = require('./index.js');
+const placementNotice=bot._t.leadText('en','lead',{name:'New learner',contact:'@learner',lang:'English',level:'A2',placement:{version:2,level:'A2',skills:[6,3,5,4],weak:['vocabulary','listening'],writing:'I want to improve.'}});
+if(!/Vocabulary: 3\/8/.test(placementNotice) || !/Weak areas: Vocabulary, Listening/.test(placementNotice)) throw new Error('placement notice omitted weakness details');
 let pass = 0, fail = 0;
 const ok = (name, cond) => { if (cond) { pass++; console.log('  ok  ', name); } else { fail++; console.log('  FAIL', name); } };
 const last = () => sent[sent.length - 1] || {};

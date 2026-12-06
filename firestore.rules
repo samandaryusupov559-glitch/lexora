@@ -529,17 +529,28 @@ service cloud.firestore {
           request.resource.data.lang == 'English'
           && request.resource.data.placement is map
           && request.resource.data.placement.keys().hasAll(['level', 'scores', 'writing', 'version'])
-          && request.resource.data.placement.keys().hasOnly(['level', 'scores', 'writing', 'version'])
+          && request.resource.data.placement.keys().hasOnly(['level', 'scores', 'writing', 'version', 'skills', 'weak'])
           && request.resource.data.placement.level in ['Pre-A1', 'A1', 'A2', 'B1', 'B2']
-          && request.resource.data.placement.version == 1
+          && request.resource.data.placement.version in [1, 2]
+          && (request.resource.data.placement.version == 2 || !request.resource.data.placement.keys().hasAny(['skills', 'weak']))
           && request.resource.data.placement.writing is string
           && request.resource.data.placement.writing.size() <= 400
           && request.resource.data.placement.scores is list
           && request.resource.data.placement.scores.size() == 4
-          && request.resource.data.placement.scores[0] is int && request.resource.data.placement.scores[0] >= 0 && request.resource.data.placement.scores[0] <= 5
-          && request.resource.data.placement.scores[1] is int && request.resource.data.placement.scores[1] >= 0 && request.resource.data.placement.scores[1] <= 5
-          && request.resource.data.placement.scores[2] is int && request.resource.data.placement.scores[2] >= 0 && request.resource.data.placement.scores[2] <= 5
-          && request.resource.data.placement.scores[3] is int && request.resource.data.placement.scores[3] >= 0 && request.resource.data.placement.scores[3] <= 5
+          && request.resource.data.placement.scores[0] is int && request.resource.data.placement.scores[0] >= 0 && request.resource.data.placement.scores[0] <= (request.resource.data.placement.version == 2 ? 8 : 5)
+          && request.resource.data.placement.scores[1] is int && request.resource.data.placement.scores[1] >= 0 && request.resource.data.placement.scores[1] <= (request.resource.data.placement.version == 2 ? 8 : 5)
+          && request.resource.data.placement.scores[2] is int && request.resource.data.placement.scores[2] >= 0 && request.resource.data.placement.scores[2] <= (request.resource.data.placement.version == 2 ? 8 : 5)
+          && request.resource.data.placement.scores[3] is int && request.resource.data.placement.scores[3] >= 0 && request.resource.data.placement.scores[3] <= (request.resource.data.placement.version == 2 ? 8 : 5)
+          && (request.resource.data.placement.version == 1 || (
+            request.resource.data.placement.keys().hasAll(['skills', 'weak'])
+            && request.resource.data.placement.skills is list && request.resource.data.placement.skills.size() == 4
+            && request.resource.data.placement.skills[0] is int && request.resource.data.placement.skills[0] >= 0 && request.resource.data.placement.skills[0] <= 8
+            && request.resource.data.placement.skills[1] is int && request.resource.data.placement.skills[1] >= 0 && request.resource.data.placement.skills[1] <= 8
+            && request.resource.data.placement.skills[2] is int && request.resource.data.placement.skills[2] >= 0 && request.resource.data.placement.skills[2] <= 8
+            && request.resource.data.placement.skills[3] is int && request.resource.data.placement.skills[3] >= 0 && request.resource.data.placement.skills[3] <= 8
+            && request.resource.data.placement.weak is list && request.resource.data.placement.weak.size() <= 4
+            && request.resource.data.placement.weak.hasOnly(['grammar', 'vocabulary', 'reading', 'listening'])
+          ))
         ));
       allow read: if isTeacher() || (isStaff() && resource.data.tid == staffTid());
       allow update, delete: if isTeacher();

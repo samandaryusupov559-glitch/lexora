@@ -364,8 +364,18 @@ exports.onGuestMessage = onDocumentCreated('gchat/{id}/msgs/{m}', async ev => {
   else await sendOwner(build(true), { kind: 'g', id: ev.params.id });
 });
 
-const leadText = (lang, key, l) => t(lang, key, { name: l.name || '', contact: l.contact || '', lang: [l.lang, l.level].filter(Boolean).join(' · '),
-  fmt: l.fmt ? ' · ' + (FMT[L(lang)][l.fmt] || l.fmt) + (l.quote ? ' · ' + l.quote : '') : '', msg: l.msg ? '\n“' + clip(l.msg, 500) + '”' : '' });
+const leadText = (lang, key, l) => {
+  const base=t(lang, key, { name: l.name || '', contact: l.contact || '', lang: [l.lang, l.level].filter(Boolean).join(' · '),
+    fmt: l.fmt ? ' · ' + (FMT[L(lang)][l.fmt] || l.fmt) + (l.quote ? ' · ' + l.quote : '') : '', msg: l.msg ? '\n“' + clip(l.msg, 500) + '”' : '' });
+  const p=l.placement;
+  if(!p || p.version!==2) return base;
+  const names={uz:['Grammatika','Lug‘at','O‘qish','Tinglash'],ru:['Грамматика','Словарь','Чтение','Аудирование'],en:['Grammar','Vocabulary','Reading','Listening']};
+  const keys=['grammar','vocabulary','reading','listening'], labels=names[L(lang)]||names.en;
+  const weak=(Array.isArray(p.weak)?p.weak:[]).filter(k=>keys.includes(k)).map(k=>labels[keys.indexOf(k)]).join(', ');
+  return base+'\nLexora placement: '+clip(p.level,10)+' (provisional)\n'+labels.map((s,i)=>s+': '+(Number(p.skills?.[i])||0)+'/8').join(' · ')
+    +'\n'+(L(lang)==='uz'?'Qiyin yo‘nalishlar':L(lang)==='ru'?'Слабые стороны':'Weak areas')+': '+(weak||'—')
+    +(p.writing?'\nWriting: “'+clip(p.writing,400)+'”':'');
+};
 
 exports.onLeadCreated = onDocumentCreated('leads/{id}', async ev => {
   const l = ev.data && ev.data.data(); if (!l) return;

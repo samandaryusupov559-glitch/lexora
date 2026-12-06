@@ -1855,9 +1855,9 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.06-placement';
+import { LANGS, DICT } from './i18n.js?v=2026.12.06-placement-2';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
-import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, scorePlacement } from './placement.js';
+import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -2517,7 +2517,7 @@ function renderMain0(){
   if(v==='speak' && $('#sb-box elevenlabs-convai') && $('#sb-box').dataset.l===sbCur()) return;   // a running Speaking Buddy chat is never redrawn
   if(v==='login'){ m.innerHTML=vLogin(); setTimeout(()=>$('#login-email')?.focus(),50); return; }
   if(v==='landing'){ m.innerHTML=vLanding(); return; }
-  if(v==='placement'){ m.innerHTML=vPlacement(); return; }
+  if(v==='placement'){ m.innerHTML=vPlacement(); $('#pl-contact-form')?.addEventListener('submit', submitPlacement); return; }
   if(v==='verify'){ m.innerHTML=vVerify(); return; }
   if(S.mode==='teacher' && !(S.loaded.p && S.loaded.f)){ m.innerHTML=`<div class="loading">${tr('load.teacher')}</div>`; return; }
   if(S.mode==='student' && S.myProfile===undefined){ m.innerHTML=`<div class="loading">${tr('load.student')}</div>`; return; }
@@ -6005,7 +6005,9 @@ function vVerify(){
 
 /* ---------- guest landing page ---------- */
 let PL = null;
+const placementComplete = () => localStorage.getItem('lexora-placement-complete') === '2';
 function startPlacement(){
+  if(S.mode!=='guest' || placementComplete()) return;
   PL={step:'intro', index:0, answers:Array(PLACEMENT_ITEMS.length).fill(null), writing:'', result:null};
   S.view={name:'placement'}; renderTop(); renderNav(); renderMain(); window.scrollTo({top:0});
 }
@@ -6020,20 +6022,38 @@ function vPlacement(){
     const q=PLACEMENT_ITEMS[p.index], n=p.index+1;
     body=`<div class="pl-card"><div class="pl-progress"><span>${tr('pl.question',{n, total:PLACEMENT_ITEMS.length})}</span><span>${tr('pl.'+q.type)} · ${q.level}</span></div>
       <progress max="${PLACEMENT_ITEMS.length}" value="${n}"></progress>
-      ${q.text?`<blockquote class="pl-passage">${esc(q.text)}</blockquote>`:''}<h1 class="pl-question">${esc(q.q)}</h1>
+      ${q.text?`<blockquote class="pl-passage">${esc(q.text)}</blockquote>`:''}${q.audio?`<button class="btn ghost" data-act="c-pl-listen" type="button">🔊 ${tr('pl.playAudio')}</button><p class="small muted">${tr('pl.audioHint')}</p>`:''}<h1 class="pl-question">${esc(q.q)}</h1>
       <fieldset class="pl-options"><legend class="sr-only">${tr('pl.choose')}</legend>${q.options.map((option,i)=>`<label class="pl-option"><input type="radio" name="pl-choice" value="${i}" ${p.answers[p.index]===i?'checked':''}><span>${esc(option)}</span></label>`).join('')}</fieldset>
       <p id="pl-error" class="lg-err" role="alert"></p><div class="pl-actions">${p.index?`<button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button>`:''}<button class="btn primary" data-act="c-pl-next">${n===PLACEMENT_ITEMS.length?tr('pl.continue'):tr('pl.next')} →</button></div></div>`;
   }
   if(p.step==='writing') body=`<div class="pl-card"><span class="label">${tr('pl.lastStep')}</span><h1>${tr('pl.writeTitle')}</h1><p class="muted">${tr('pl.writePrompt')}</p>
       <label class="field"><span>${tr('pl.writeLabel')}</span><textarea class="inp" id="pl-writing" rows="5" maxlength="400" placeholder="${tr('pl.writePlaceholder')}">${esc(p.writing)}</textarea></label>
-      <p class="small muted">${tr('pl.writeNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button><button class="btn primary" data-act="c-pl-finish">${tr('pl.resultBtn')} →</button></div></div>`;
+      <p class="small muted">${tr('pl.writeNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-pl-back">← ${tr('back')}</button><button class="btn primary" data-act="c-pl-finish">${tr('pl.continue')} →</button></div></div>`;
+  if(p.step==='contact') body=`<form class="pl-card" id="pl-contact-form"><span class="label">LEXORA · ENGLISH</span><h1>${tr('pl.contactTitle')}</h1><p class="muted">${tr('pl.contactIntro')}</p>
+      <label class="field"><span>${tr('c.fName')}</span><input class="inp" id="pl-name" maxlength="80" autocomplete="name" required></label>
+      <label class="field"><span>${tr('c.fContact')}</span><input class="inp" id="pl-contact" maxlength="120" placeholder="+998 90 123 45 67 / @telegram" required></label>
+      <p class="lg-err" id="pl-submit-error" role="alert"></p><div class="pl-actions"><button class="btn primary" id="pl-submit">${tr('pl.resultBtn')} →</button></div></form>`;
   if(p.step==='result'){
     const r=p.result;
     body=`<div class="pl-card"><span class="label">${tr('pl.resultK')}</span><h1>${tr('pl.estimated')} <span class="pl-level">${esc(r.level)}</span></h1>
-      <p class="muted">${tr('pl.resultNote')}</p><div class="pl-scores">${PLACEMENT_LEVELS.map(level=>`<div><span>${level}</span><b>${r.scores[level].correct}/${r.scores[level].total}</b></div>`).join('')}</div>
-      <p class="small muted">${tr('pl.speakingNote')}</p><div class="pl-actions"><button class="btn ghost" data-act="c-placement">${tr('pl.again')}</button><button class="btn primary" data-act="c-pl-trial">${tr('pl.sendResult')} →</button></div></div>`;
+      <p class="muted">${tr('pl.resultNote')}</p><div class="pl-scores">${PLACEMENT_SKILLS.map(skill=>`<div><span>${tr('pl.'+skill)}</span><b>${r.skills[skill].correct}/${r.skills[skill].total}</b></div>`).join('')}</div>
+      <p class="small muted">${tr('pl.weaknesses')}: ${r.weak.length?r.weak.map(skill=>tr('pl.'+skill)).join(', '):tr('pl.none')}</p>
+      <p class="small muted">${tr('pl.speakingNote')}</p><div class="pl-actions"><button class="btn primary" data-act="c-landing">${tr('c.toCentre')} →</button></div></div>`;
   }
   return `<section class="pl-page">${back}${body}</section>`;
+}
+async function submitPlacement(ev){
+  ev.preventDefault();
+  if(PL?.step!=='contact' || !PL.result) return;
+  const name=$('#pl-name').value.trim(), contact=$('#pl-contact').value.trim();
+  if(!name || contact.length<3){ $('#pl-submit-error').textContent=tr(!name?'c.needName':'c.needContact'); return; }
+  const r=PL.result, btn=$('#pl-submit'); btn.disabled=true;
+  const placement={level:r.level, scores:PLACEMENT_LEVELS.map(k=>r.scores[k].correct), skills:PLACEMENT_SKILLS.map(k=>r.skills[k].correct), weak:r.weak, writing:PL.writing.slice(0,400), version:2};
+  try{
+    await S.db.collection('leads').add({name,contact,lang:'English',level:r.level,tid:'',msg:'',at:Date.now(),placement});
+    try{ localStorage.setItem('lexora-placement-complete','2'); }catch(e){}
+    PL.step='result'; renderMain();
+  }catch(err){ btn.disabled=false; $('#pl-submit-error').textContent=tr('c.sendFail'); }
 }
 function vLanding(){
   const all=teamList(false), f=S.view.lang||'';
@@ -6065,7 +6085,7 @@ function vLanding(){
         <span class="lx-tag">${tr('lx.tag')}</span>
         <h1>${tr('lx.h')}</h1>
         <p class="lx-desc">${tr('lx.p')}</p>
-        <div class="lx-ctas"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button><button class="btn lx-btn outline" data-act="c-placement">${tr('pl.start')} <span aria-hidden="true">›</span></button></div>
+        <div class="lx-ctas"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button>${placementComplete()?'':`<button class="btn lx-btn outline" data-act="c-placement">${tr('pl.start')} <span aria-hidden="true">›</span></button>`}</div>
         <div class="lx-meta"><div class="lx-stats"><div><b class="num">${all.length||'–'}</b><span>${tr('c.sTeachers')}</span></div><div><b class="num">${names.length}</b><span>${tr('c.sLangs')}</span></div></div>
           <div class="lx-links"><button class="lx-chip" data-act="c-gchat">${I.chat} ${tr('dm.guestBtn')}${guestDot()}</button><button class="lx-chip" data-act="c-apply">${I.team} ${tr('c.joinBtn')}</button></div></div>
       </div>
@@ -6132,7 +6152,7 @@ function vLanding(){
     <section class="lx lx-sec section lx-end"><div><span class="lx-k">${tr('lx.endK')}</span><h2>${tr('lx.endH')}</h2></div>
       <div class="lx-end-btns"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button><button class="btn lx-btn" data-act="c-gchat">${tr('dm.guestBtn')}${guestDot()}</button></div></section>
     <footer class="lx lx-foot"><div><div class="brand">${brandMark()}</div><p>${tr('lx.footP')}</p>${LX_IG}</div>
-      <nav class="lx-flinks" aria-label="Lexora">${lxLinks()}<button data-act="c-placement">${tr('pl.start')}</button><button data-act="c-apply">${tr('c.joinBtn')}</button><button data-act="c-signin">${tr('c.signin')}</button></nav></footer>
+      <nav class="lx-flinks" aria-label="Lexora">${lxLinks()}${placementComplete()?'':`<button data-act="c-placement">${tr('pl.start')}</button>`}<button data-act="c-apply">${tr('c.joinBtn')}</button><button data-act="c-signin">${tr('c.signin')}</button></nav></footer>
     <div class="lx lx-copy"><span>© ${new Date().getFullYear()} Lexora · lexoralc.uz</span><span>${tr('lx.made')}</span></div>`;
 }
 const LX_IG = `<a class="lx-ig" href="https://www.instagram.com/lexoralc.uz/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @lexoralc.uz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/></svg><span>@lexoralc.uz</span></a>`;
@@ -6412,7 +6432,9 @@ function centreActivity(limit){
 const newLeads = () => S.role==='staff' ? 0 : Object.values(S.leads||{}).filter(l=>!l.st).length;
 function placementLeadHtml(l){
   const p=l.placement; if(!p) return '';
-  return `<div class="small req-note"><b>${tr('pl.teacherResult',{level:esc(p.level)})}</b> · ${PLACEMENT_LEVELS.map((k,i)=>`${k}: ${Number(p.scores?.[i])||0}/5`).join(' · ')}<br>${tr('pl.speakingPending')}${p.writing?`<blockquote class="pl-teacher-writing">${esc(p.writing)}</blockquote>`:''}</div>`;
+  return `<div class="small req-note"><b>${tr('pl.teacherResult',{level:esc(p.level)})}</b> · ${PLACEMENT_LEVELS.map((k,i)=>`${k}: ${Number(p.scores?.[i])||0}/${p.version===2?8:5}`).join(' · ')}
+    ${p.version===2?`<br>${PLACEMENT_SKILLS.map((k,i)=>`${tr('pl.'+k)}: ${Number(p.skills?.[i])||0}/8`).join(' · ')}<br>${tr('pl.weaknesses')}: ${(p.weak||[]).map(k=>tr('pl.'+k)).join(', ')||tr('pl.none')}`:''}
+    <br>${tr('pl.speakingPending')}${p.writing?`<blockquote class="pl-teacher-writing">${esc(p.writing)}</blockquote>`:''}</div>`;
 }
 const pendingStaffReq = () => Object.values(S.sreq||{}).reduce((a,r)=>a+(r.items||[]).filter(i=>!(r.st||{})[i.id]).length,0);
 function lastActive(tid){
@@ -8900,7 +8922,10 @@ document.addEventListener('click', async ev => {
       PL.answers[PL.index]=Number(choice.value);
       if(++PL.index===PLACEMENT_ITEMS.length) PL.step='writing';
       renderMain(); break; }
-    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step='result'; renderMain(); break;
+    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step='contact'; renderMain(); break;
+    case 'c-pl-listen': { const q=PLACEMENT_ITEMS[PL.index]; if(!q?.audio) break;
+      if(!('speechSynthesis' in window)){ toast(tr('pl.audioUnavailable')); break; }
+      speechSynthesis.cancel(); const utterance=new SpeechSynthesisUtterance(q.audio); utterance.lang='en-US'; utterance.rate=q.level==='A1'?.85:q.level==='A2'?.9:1; speechSynthesis.speak(utterance); break; }
     case 'c-pl-trial': openTrial('', 'group'); break;
     case 'c-gchat': openGuestChat(b.dataset.tid||''); break;
     case 'c-dm-new': { const uid=b.dataset.uid, p=S.profiles?.[uid]; if(!p) break;
