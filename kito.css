@@ -1,5 +1,6 @@
 .kito-home{display:flex;align-items:center;gap:18px;padding:14px 20px;margin:16px 0 20px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);box-shadow:0 12px 30px -24px var(--shadow)}
 .kito-home img{width:88px;height:94px;object-fit:contain;flex:none;animation:kito-bob 4s ease-in-out infinite}
+.kito-home.teacher img{width:72px;height:78px}
 .kito-home h2{font:750 19px/1.25 var(--f-ui);margin:0 0 3px}
 .kito-home p{font-size:14px;color:var(--ink-2);margin:0}
 .kito-home button{margin-left:auto;flex:none}

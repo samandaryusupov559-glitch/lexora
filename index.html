@@ -1839,7 +1839,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
 <link rel="stylesheet" href="placement.css?v=1">
-<link rel="stylesheet" href="kito.css?v=1">
+<link rel="stylesheet" href="kito.css?v=2">
 </head>
 <body>
 
@@ -1857,7 +1857,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.07-kito-1';
+import { LANGS, DICT } from './i18n.js?v=2026.12.07-kito-2';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
@@ -1940,14 +1940,14 @@ const LS = {
   del(k){ try{ localStorage.removeItem('daybook:'+k);}catch(e){} }
 };
 const kitoKey=()=> 'kito:hidden:'+(S.uid||'demo');
-const kitoOn=()=> S.mode==='student' && !LS.get(kitoKey(),false);
+const kitoOn=()=> ['student','teacher'].includes(S.mode) && !LS.get(kitoKey(),false);
 function kitoHome(mood){
   if(!kitoOn()) return `<button class="btn ghost sm kito-restore" data-act="kito-toggle">${tr('kito.show')}</button>`;
-  const care=['rainy','stormy'].includes(mood);
-  return `<section class="kito-home section"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="lazy"><div><h2>${tr('kito.h')}</h2><p>${tr(care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
+  const teacher=S.mode==='teacher', care=!teacher && ['rainy','stormy'].includes(mood);
+  return `<section class="kito-home section${teacher?' teacher':''}"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="lazy"><div><h2>${tr(teacher?'kito.teacherH':'kito.h')}</h2><p>${tr(teacher?'kito.teacherGreet':care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
 }
 function kitoReact(kind,key){
-  if(!kitoOn()) return;
+  if(!kitoOn() || ['review','call'].includes(S.view.name)) return;
   const el=$('#kito-reaction'); if(!el) return;
   clearTimeout(kitoReact._t); el.className='kito-reaction'+(kind==='care'?' care':'');
   el.innerHTML=`<img src="assets/kito/${kind==='care'?'care':'happy'}.png" alt=""><p>${tr(key)}</p><button class="kito-close" data-act="kito-close" aria-label="${tr('kito.close')}">×</button>`;
@@ -2489,7 +2489,7 @@ const pill = (st, map) => `<span class="pill st-${st}">${map[st]}</span>`;
 
 /* ---------------- main router ---------------- */
 function renderMain(){
-  if(S.mode!=='student') $('#kito-reaction').hidden=true;
+  if(!['student','teacher'].includes(S.mode)) $('#kito-reaction').hidden=true;
   const key=S.view.name+'|'+(S.view.sid||'')+'|'+(S.view.eid||''), fresh = key!==S._shown; S._shown=key;
   renderMain0();
   const m=$('#main'); if(!m) return;
@@ -2582,6 +2582,7 @@ function vTeacherHome(){
   const trials = myTrialIds().length;
   return `<div class="page-head"><div><h1>${first?tr('th.hi',{name:esc(first)}):tr('nav.home')}</h1></div>
       <span class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="go" data-v="students">${tr('nav.students')}</button><button class="btn pen" data-act="hw-edit">+ ${tr('hw.add')}</button></span></div>
+    ${kitoHome()}
     ${typeof teacherDash==='function'?teacherDash():''}
     ${trials?`<div class="notice info sx-note row" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><span>${tr('th.trialN',{n:trials})}</span><button class="btn sm pen" data-act="go" data-v="students">${tr('sx.open')}</button></div>`:''}
     ${waiting.length?`<div class="section"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">${tr('th.waitH')}</h2><button class="btn ghost sm" data-act="go" data-v="inbox">${tr('th.all')}</button></div><div class="list" style="margin-top:12px">${waiting.slice(0,4).map(e=>entryCard(e)).join('')}</div></div>`:''}
@@ -4912,7 +4913,7 @@ async function steSave(){
   }catch(e){ dbErr(e,'premium'); return; }
   const isNew=E.isNew, uid=E.uid; toast(grammar.length?tr('st.e.savedG',{n:words.length,g:grammar.length}):tr('st.e.saved',{n:words.length}));
   if(isNew && hasPassNow(uid,'study')) notify('order',[uid,...E.copies],()=>({subject:tr('st.emNew',{t:m.title}), kicker:tr('st.name'), lines:[tr('st.emNewL')]}));
-  S.ste=null; go('study');
+  S.ste=null; go('study'); kitoReact('happy','kito.teacherPack');
 }
 function openPmRemove(uid, k){
   const nm=S.profiles[uid]?.name||S.passes[uid]?.name||'?', what=pmName(k);
@@ -7612,7 +7613,7 @@ function openHw(hid){
     if(!to.uids.length && !to.gids.length){ err.textContent=tr('hw.needTo'); return; }
     const x={id:hid||newId(), tid:h0?.tid||myTid(), title, note:$('#hw-note').value.trim(), due:$('#hw-due').value||'', fmt, to, files:S.hwDraft, at:h0?.at||Date.now()};
     const go=$('#hw-go'); go.disabled=true;
-    try{ await S.db.doc('homework/'+x.id).set(x); await hwFanOut(x, h0); S.hw={...(S.hw||{}), [x.id]:x}; closeDlg(); renderMain(); toast(tr('hw.saved')); }
+    try{ await S.db.doc('homework/'+x.id).set(x); await hwFanOut(x, h0); S.hw={...(S.hw||{}), [x.id]:x}; closeDlg(); renderMain(); toast(tr('hw.saved')); kitoReact('happy','kito.teacherHomework'); }
     catch(er){ go.disabled=false; err.textContent=lgErrText(er); } });
 }
 // share an existing homework with more students or groups (nobody is removed here)
@@ -8724,7 +8725,7 @@ document.addEventListener('click', async ev => {
       toast(st==='reviewed'?tr('t.returned'):tr('t.revReq'));
       { const sid=R.sid, title=R.entry.title||''; notify('review',[sid],()=>({subject:tr(st==='reviewed'?'em.reviewT':'em.reviseT',{title}), kicker:tr('em.reviewK'), lines:[tr('em.reviewL')]})); }
       const next=allEntries().filter(x=>x.status==='submitted'&&!(x.sid===R.sid&&x.eid===R.eid)).sort((a,b)=>(a.submittedAt||0)-(b.submittedAt||0))[0];
-      if(next) openReview(next.sid,next.eid); else go('inbox'); break; }
+      if(next) openReview(next.sid,next.eid); else { go('inbox'); kitoReact('happy','kito.teacherReview'); } break; }
     case 'save-prompt': { const t=$('#prompt-txt').value.trim(); if(!t){ toast(tr('t.promptFirst')); break; } try{ await S.db.doc('settings/prompt').set({text:t,setAt:Date.now()}); toast(tr('t.promptPub')); notify('prompt','all',()=>({subject:tr('em.promptT'), kicker:tr('em.promptK'), lines:[t]})); }catch(e){ dbErr(e,'prompt'); } break; }
     case 'clear-prompt': try{ await S.db.doc('settings/prompt').delete(); $('#prompt-txt').value=''; toast(tr('t.promptDel')); }catch(e){ dbErr(e,'unprompt'); } break;
     case 'use-idea': $('#prompt-txt').value=b.dataset.t; $('#prompt-txt').focus(); break;
@@ -9011,7 +9012,7 @@ document.addEventListener('click', async ev => {
     case 'c-agr-ok': { if(!$('#agr-c')?.checked){ $('#agr-err').textContent=tr('agr.need'); break; } b.disabled=true;
       try{ const at=Date.now(); await S.db.doc('teachers/'+S.staffTid).update({agreedAt:at}); S.team[S.staffTid]={...S.team[S.staffTid], agreedAt:at}; renderMain(); }catch(e){ b.disabled=false; $('#agr-err').textContent=lgErrText(e); } break; }
     case 'c-call-leave': callStop(); go('home'); break;
-    case 'c-live-end': b.disabled=true; try{ await endLive(); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break;
+    case 'c-live-end': b.disabled=true; try{ await endLive(); kitoReact('happy','kito.teacherLesson'); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break;
     case 'c-grp': openGroup(b.dataset.id||null); break;
     case 'c-grp-del': { if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent=tr('del.sure'); break; } const list=myGroups().filter(g=>g.id!==b.dataset.id);
       try{ await S.db.doc('groups/'+myTid()).set({list}); S.myGroups={list}; renderMain(); }catch(e){ dbErr(e,'svc'); } break; }
