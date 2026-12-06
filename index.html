@@ -1839,6 +1839,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
 <link rel="stylesheet" href="placement.css?v=1">
+<link rel="stylesheet" href="kito.css?v=1">
 </head>
 <body>
 
@@ -1852,10 +1853,11 @@ h3{font-weight:700;letter-spacing:-.02em}
 <div id="pop"></div>
 <div id="dlg"></div>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+<div id="kito-reaction" class="kito-reaction" hidden role="status" aria-live="polite"></div>
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.06-oxford-1';
+import { LANGS, DICT } from './i18n.js?v=2026.12.07-kito-1';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
@@ -1937,6 +1939,20 @@ const LS = {
   set(k,v){ try{ localStorage.setItem('daybook:'+k,JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem('daybook:'+k);}catch(e){} }
 };
+const kitoKey=()=> 'kito:hidden:'+(S.uid||'demo');
+const kitoOn=()=> S.mode==='student' && !LS.get(kitoKey(),false);
+function kitoHome(mood){
+  if(!kitoOn()) return `<button class="btn ghost sm kito-restore" data-act="kito-toggle">${tr('kito.show')}</button>`;
+  const care=['rainy','stormy'].includes(mood);
+  return `<section class="kito-home section"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="lazy"><div><h2>${tr('kito.h')}</h2><p>${tr(care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
+}
+function kitoReact(kind,key){
+  if(!kitoOn()) return;
+  const el=$('#kito-reaction'); if(!el) return;
+  clearTimeout(kitoReact._t); el.className='kito-reaction'+(kind==='care'?' care':'');
+  el.innerHTML=`<img src="assets/kito/${kind==='care'?'care':'happy'}.png" alt=""><p>${tr(key)}</p><button class="kito-close" data-act="kito-close" aria-label="${tr('kito.close')}">×</button>`;
+  el.hidden=false; kitoReact._t=setTimeout(()=>{el.hidden=true;},4800);
+}
 /* ---------------- language ---------------- */
 let LANG = (()=>{ const saved=LS.get('lang',null); if(saved && DICT[saved]) return saved;
   for(const x of (navigator.languages||[navigator.language||''])){ const c=String(x).slice(0,2).toLowerCase(); if(DICT[c]) return c; } return 'en'; })();
@@ -2473,6 +2489,7 @@ const pill = (st, map) => `<span class="pill st-${st}">${map[st]}</span>`;
 
 /* ---------------- main router ---------------- */
 function renderMain(){
+  if(S.mode!=='student') $('#kito-reaction').hidden=true;
   const key=S.view.name+'|'+(S.view.sid||'')+'|'+(S.view.eid||''), fresh = key!==S._shown; S._shown=key;
   renderMain0();
   const m=$('#main'); if(!m) return;
@@ -3572,7 +3589,7 @@ async function pmSaveScores(mut){
   mut(next);
   const keep=Object.keys(next.news).sort().slice(-60); next.news=Object.fromEntries(keep.map(k=>[k,next.news[k]]));
   S.myScores=next;
-  try{ await S.db.doc('passScores/'+S.uid).set(next); }catch(e){ dbErr(e,'score'); }
+  try{ await S.db.doc('passScores/'+S.uid).set(next); return true; }catch(e){ dbErr(e,'score'); return false; }
 }
 
 /* ---------- requests and access ---------- */
@@ -4749,7 +4766,7 @@ function vQuiz(s){
   const head=`<div class="page-head"><div><span class="label">${practiceTr('st.k.quiz')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
     <div class="st-prog wide"><span class="small muted num">${Math.min(Q.i+1,n)} / ${n}</span><div class="goal"><i style="width:${n?Math.min(Q.i,n)/n*100:0}%"></i></div></div></div>`;
   if(!n) return head+`<div class="empty"><h3>${practiceTr('st.noQs')}</h3></div>`;
-  if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n); }
+  if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n).then(ok=>{ if(ok && S.view.name==='set') kitoReact('happy',sc*2<n?'kito.test':'kito.practice'); }); }
     return head+stResult(sc, n, qs, Q.ans.map(a=>a?.v), 'qz-restart'); }
   const q=qs[Q.i], a=Q.ans[Q.i];
   return head+`<div class="card qz"><p class="qz-q">${qHTML(q.q)}</p>
@@ -4791,7 +4808,8 @@ function tsSubmit(auto, b){
   if(!auto && empty && b && !b.dataset.armed){ b.dataset.armed='1'; b.textContent=practiceTr('st.submitSure',{n:empty}); return; }
   T.res=qs.filter((q,i)=>qRight(q,T.ans[i])).length; T.done=true; clearInterval(S.tsInt);
   if(auto) toast(practiceTr('st.timeUp'));
-  stSaveResult(s, T.res, qs.length); renderMain(); window.scrollTo({top:0});
+  const saved=stSaveResult(s, T.res, qs.length); renderMain(); window.scrollTo({top:0});
+  saved.then(ok=>{ if(ok && S.view.name==='set') kitoReact('happy','kito.test'); });
 }
 function tsCount(){ const T=S.test, s=S.stSets[T?.id]?.d, el=$('#ts-count'); if(!T||!s||!el) return; el.textContent=practiceTr('st.answered',{a:Object.values(T.ans).filter(v=>v!==''&&v!=null).length, n:(s.qs||[]).length}); const b=$('#ts-submit'); if(b && b.dataset.armed){ delete b.dataset.armed; b.textContent=practiceTr('st.submit'); } }
 // a student in the middle of a test or typing an answer: don't redraw the page under them
@@ -7390,7 +7408,7 @@ async function exSubmit(auto){
   if(!auto && R.answers.filter(x=>x!=null).length<R.e.qs.length && !confirm(tr('ex.submitAsk'))) return;
   R.busy=true; const answers=R.e.qs.map((q,i)=>R.answers[i]??-1), score=R.e.qs.filter((q,i)=>answers[i]===q.a).length;
   const upd={answers, score, n:R.e.qs.length, submittedAt:Date.now()};
-  try{ await S.db.doc('examRuns/'+S.uid+'_'+R.id).update(upd); Object.assign(R.r, upd); S.myRuns={...(S.myRuns||{}), [S.uid+'_'+R.id]:R.r}; LS.set('exa:'+S.uid+'_'+R.id, null); renderMain(); window.scrollTo({top:0}); }
+  try{ await S.db.doc('examRuns/'+S.uid+'_'+R.id).update(upd); Object.assign(R.r, upd); S.myRuns={...(S.myRuns||{}), [S.uid+'_'+R.id]:R.r}; LS.set('exa:'+S.uid+'_'+R.id, null); renderMain(); window.scrollTo({top:0}); kitoReact('happy','kito.test'); }
   catch(er){ R.busy=false; toast(auto?tr('ex.lateFail'):tr('c.sendFail')); }
 }
 function vExamResult(){
@@ -7616,7 +7634,7 @@ async function hwDelete(hid){
 async function hwTick(hid, on){
   const done={...(S.myHw?.done||{})}; if(on) done[hid]={at:Date.now()}; else delete done[hid];
   // the whole done map is written so an untick really removes the key; only "done" changes, as the rules require
-  try{ const ref=S.db.doc('hwFor/'+S.uid), s=await ref.get(); await ref.set({...(s.exists?s.data():{}), done}); S.myHw={...(S.myHw||{}), done}; renderMain(); renderNav(); }catch(er){ dbErr(er,'hw'); }
+  try{ const ref=S.db.doc('hwFor/'+S.uid), s=await ref.get(); await ref.set({...(s.exists?s.data():{}), done}); S.myHw={...(S.myHw||{}), done}; renderMain(); renderNav(); if(on) kitoReact('happy','kito.homework'); }catch(er){ dbErr(er,'hw'); }
 }
 
 /* ---------- groups: who sees a lesson when the teacher starts it ---------- */
@@ -8484,7 +8502,7 @@ function vHome(){
   const fresh = ents.filter(e=>e.isNew);
   const months={}; ents.forEach(e=>{ const k=cap(dloc(parseDate(e.date),{month:'long',year:'numeric'})); (months[k]=months[k]||[]).push(e); });
   return (S.myProfile?.trial?`<div class="notice info sx-note">${tr('sx.note')}</div>`:'')+`${S.canWrite===false?`<div class="notice">${tr('home.viewOnly')}</div>`:''}
-  ${liveBanner()}${homeDash()}
+  ${liveBanner()}${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}${homeDash()}
   <div class="hero section">
     <div class="today">${I.nib}<div class="label" style="color:inherit;opacity:.7">${dloc(new Date(),{weekday:'long'})}</div>
       <div class="d">${dloc(new Date(),{day:'numeric',month:'long'})}</div>
@@ -8541,7 +8559,7 @@ async function submitEntry(){
   const prof=clone(S.myProfile)||{}; prof.index=prof.index||{}; prof.index[eid]={title:data.title,date:data.date,words:n,mood:data.mood,preview:E.body.slice(0,150),submittedAt:prev?(prof.index[eid]?.submittedAt||now):now}; if(E.revisionOf) prof.index[eid].revisionOf=E.revisionOf; prof.updatedAt=now;
   const btn=$('[data-act="submit-entry"]'); if(btn){ btn.disabled=true; btn.textContent=tr('lo.sending'); }
   try{ await S.db.doc(`journals/${S.uid}/entries/${eid}`).set(data); await S.db.doc(`journals/${S.uid}`).set(prof);
-    if(!E.eid && !E.revisionOf) LS.del(draftKey()); S.edit=null; toast(E.eid?tr('w.changed'):tr('w.sentOk')); go('home');
+    if(!E.eid && !E.revisionOf) LS.del(draftKey()); S.edit=null; toast(E.eid?tr('w.changed'):tr('w.sentOk')); go('home'); kitoReact(['rainy','stormy'].includes(data.mood)?'care':'happy', ['rainy','stormy'].includes(data.mood)?'kito.entryCare':'kito.entry');
   }catch(e){ dbErr(e,'send'); if(btn){ btn.disabled=false; btn.textContent=tr('w.retry'); } }
 }
 async function deleteEntry(eid){
@@ -8622,6 +8640,8 @@ document.addEventListener('click', async ev => {
   if(!b) return;
   const act=b.dataset.act, R=S.review;
   switch(act){
+    case 'kito-toggle': LS.set(kitoKey(),kitoOn()); $('#kito-reaction').hidden=true; renderMain(); break;
+    case 'kito-close': $('#kito-reaction').hidden=true; clearTimeout(kitoReact._t); break;
     case 'go': if(b.dataset.v==='write'){ startEdit(); } else go(b.dataset.v); break;
     case 'lang': setLang(b.dataset.l); break;
     case 'sb-lang': if(S.view.sbMode==='tutor') sbReadStudy(); S.view.lang=b.dataset.v; sbSt().info=null; renderMain(); break;
@@ -8864,8 +8884,8 @@ document.addEventListener('click', async ev => {
     case 'fc-flip': { const F=S.fc; if(!F) break; F.flip=!F.flip; const el=$('.fc'); if(el){ el.classList.toggle('flip',F.flip); $('.fc-acts').innerHTML=fcActs(); } else renderMain(); break; }
     case 'fc-ans': fcAnswer(b.dataset.v); break;
     case 'fc-restart': { const s2=S.stSets[S.fc?.id]?.d, keep=S.fc?.cards; S.fc=null; if(s2) fcStart(s2, keep); renderMain(); break; }
-    case 'qz-pick': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d; if(!s2 || Q.ans[Q.i]) break; const v=+b.dataset.j; Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; renderMain(); break; }
-    case 'qz-type': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d, inp=$('#qz-in'); if(!s2 || !inp) break; const v=inp.value.trim(); if(!v){ inp.focus(); break; } inp.blur(); Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; renderMain(); break; }
+    case 'qz-pick': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d; if(!s2 || Q.ans[Q.i]) break; const v=+b.dataset.j; Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; renderMain(); if(!Q.ans[Q.i].ok && !Q.consoled){ Q.consoled=true; kitoReact('care','kito.tryAgain'); } break; }
+    case 'qz-type': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d, inp=$('#qz-in'); if(!s2 || !inp) break; const v=inp.value.trim(); if(!v){ inp.focus(); break; } inp.blur(); Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; renderMain(); if(!Q.ans[Q.i].ok && !Q.consoled){ Q.consoled=true; kitoReact('care','kito.tryAgain'); } break; }
     case 'qz-next': if(S.quiz){ S.quiz.i++; renderMain(); after.set(); } break;
     case 'qz-restart': S.quiz=null; renderMain(); break;
     case 'ts-start': { const T=S.test, s2=S.stSets[T?.id]?.d; if(!s2) break; T.start=Date.now(); T.end=(+s2.mins||0)>0?T.start+s2.mins*60000:0; renderMain(); tsTick(); break; }

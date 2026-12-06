@@ -1,0 +1,18 @@
+.kito-home{display:flex;align-items:center;gap:18px;padding:14px 20px;margin:16px 0 20px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);box-shadow:0 12px 30px -24px var(--shadow)}
+.kito-home img{width:88px;height:94px;object-fit:contain;flex:none;animation:kito-bob 4s ease-in-out infinite}
+.kito-home h2{font:750 19px/1.25 var(--f-ui);margin:0 0 3px}
+.kito-home p{font-size:14px;color:var(--ink-2);margin:0}
+.kito-home button{margin-left:auto;flex:none}
+.kito-restore{margin:8px 0 16px}
+.kito-reaction{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:55;display:flex;align-items:center;gap:10px;width:min(315px,calc(100vw - 32px));padding:11px 30px 11px 12px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);box-shadow:0 18px 42px -18px var(--shadow);color:var(--ink);animation:kito-in .35s ease-out both}
+.kito-reaction[hidden]{display:none}
+.kito-reaction img{width:72px;height:76px;object-fit:contain;flex:none;animation:kito-cheer .65s ease-out both}
+.kito-reaction.care img{animation:kito-care .5s ease-out both}
+.kito-reaction p{font:650 14px/1.35 var(--f-ui);margin:0}
+.kito-reaction .kito-close{position:absolute;right:7px;top:6px;border:0;background:none;color:var(--ink-2);font-size:19px;line-height:1;cursor:pointer;padding:3px 6px}
+@keyframes kito-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
+@keyframes kito-cheer{0%{transform:translateY(8px) scale(.8) rotate(-8deg)}55%{transform:translateY(-7px) scale(1.06) rotate(5deg)}100%{transform:none}}
+@keyframes kito-care{0%{transform:translateY(5px) rotate(-5deg);opacity:.4}100%{transform:none;opacity:1}}
+@keyframes kito-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:650px){.kito-home{gap:10px;padding:12px}.kito-home img{width:68px;height:74px}.kito-home h2{font-size:16px}.kito-home p{font-size:12px}.kito-home button{font-size:12px;padding:6px 9px}.kito-reaction{bottom:calc(82px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){.kito-home img,.kito-reaction,.kito-reaction img{animation:none!important}}
