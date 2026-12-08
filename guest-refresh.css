@@ -1,0 +1,90 @@
+/* Lexora guest page: product-led welcome. Scoped so the signed-in app keeps its styling. */
+body:has(.ed-stage){background:#F7F5EF;color:#222944}
+body:has(.ed-stage) .top{background:#F7F5EF;border-bottom:1px solid #E5E2DB}
+body:has(.ed-stage) .lx-nav a{font-weight:700}
+body:has(.ed-stage) .lx-top-start{border-radius:999px;padding-inline:19px}
+
+#main:has(.ed-stage){--lx-gap:94px}
+#main:has(.ed-stage) .lx-ann{border-bottom-color:#E7E3DB}
+#main:has(.ed-stage) .lx-hero{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:clamp(32px,5vw,76px);padding-top:54px;align-items:center}
+#main:has(.ed-stage) .lx-hero > div:first-child{padding-block:28px}
+#main:has(.ed-stage) .lx-tag{margin-bottom:23px}
+#main:has(.ed-stage) .lx-hero h1{font-size:clamp(54px,5.35vw,82px);line-height:1.04;letter-spacing:-.065em;max-width:670px;text-wrap:balance}
+#main:has(.ed-stage) .lx-hero h1 em{display:inline;color:#2850DF}
+#main:has(.ed-stage) .lx-desc{font-size:18px;line-height:1.72;color:#5B6476;max-width:510px;margin:25px 0 30px}
+#main:has(.ed-stage) .lx-ctas .lx-btn{min-height:54px;padding:15px 23px}
+#main:has(.ed-stage) .lx-meta{border-top:1px solid #DEDCD7;padding-top:25px;margin-top:36px;align-items:center}
+#main:has(.ed-stage) .lx-stats b{font:600 32px/1 "Playfair Display",Georgia,serif}
+#main:has(.ed-stage) .lx-chip{padding:8px 12px}
+
+/* A real journal preview makes the teacher feedback tangible on first view. */
+#main:has(.ed-stage) .ed-stage{height:610px;max-width:none;min-width:0;border:0;border-radius:26px;background:radial-gradient(circle at 86% 12%,#5577E6 0,#3255CD 32%,#203B9E 70%,#1C3179 100%);box-shadow:0 30px 64px -35px #172D786B;overflow:hidden;animation:none}
+#main:has(.ed-stage) .ed-stage::before,#main:has(.ed-stage) .ed-stage::after{content:none}
+#main:has(.ed-stage) .lx-stage-head{position:absolute;top:0;left:0;right:0;padding:25px 28px;display:flex;justify-content:space-between;gap:15px;color:#E7EDFF;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+#main:has(.ed-stage) .lx-stage-head span:last-child{opacity:.65}
+#main:has(.ed-stage) .lx-proof{position:absolute;top:81px;left:7%;width:86%;padding:8px 8px 0;background:#FFFDF9;border-radius:15px;box-shadow:0 24px 45px #11256855;transform:rotate(-2deg);overflow:hidden}
+#main:has(.ed-stage) .lx-proof-top{display:flex;align-items:center;gap:7px;padding:5px 9px 11px;color:#394869;font-size:12px;font-weight:750}
+#main:has(.ed-stage) .lx-proof-dot{width:8px;height:8px;border-radius:50%;background:#F28B64}
+#main:has(.ed-stage) .lx-proof-check{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#E0F2E4;color:#2D7654}
+#main:has(.ed-stage) .lx-proof img{display:block;width:100%;height:auto;border:1px solid #ECE9E2;border-radius:7px 7px 0 0}
+#main:has(.ed-stage) .lx-card{top:auto;bottom:23px;left:auto;right:5%;width:min(410px,84%);padding:21px 23px;border:1px solid #E7E5DC;border-radius:17px;box-shadow:0 20px 42px #12256857;transform:rotate(2deg)}
+#main:has(.ed-stage) .lx-card-top{margin-bottom:7px}
+#main:has(.ed-stage) .lx-card-k{margin:8px 0 3px}
+#main:has(.ed-stage) .lx-card h2{margin-bottom:10px}
+#main:has(.ed-stage) .lx-fmt button{min-height:37px}
+#main:has(.ed-stage) .lx-out{margin-top:9px}
+
+/* The first scroll has a clear three-step path. */
+#main:has(.ed-stage) .lx-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:31px}
+#main:has(.ed-stage) .lx-journey > div{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:219px;padding:25px 26px 23px;background:#FFFDF9;border:1px solid #E8E4DA;border-radius:16px;box-shadow:0 12px 30px -28px #253B6D}
+#main:has(.ed-stage) .lx-journey > div:first-child{border-top:3px solid #FF8553}
+#main:has(.ed-stage) .lx-journey > div:nth-child(2){border-top:3px solid #2850DF}
+#main:has(.ed-stage) .lx-journey > div:last-child{border-top:3px solid #9BA9D9}
+#main:has(.ed-stage) .lx-journey span{color:#2850DF;font-size:11px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+#main:has(.ed-stage) .lx-journey h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(24px,2.25vw,31px);font-weight:600;line-height:1.17;letter-spacing:-.04em;margin:14px 0 9px}
+#main:has(.ed-stage) .lx-journey p{font-size:14px;line-height:1.55;color:#667084;max-width:32ch}
+#main:has(.ed-stage) .lx-journey :is(a,button){all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin-top:auto;padding-top:19px;color:#2850DF;font-size:13px;font-weight:800;text-decoration:none}
+#main:has(.ed-stage) .lx-journey :is(a,button):hover{text-decoration:underline;text-underline-offset:4px}
+#main:has(.ed-stage) .lx-journey :is(a,button):focus-visible{outline:2px solid #2850DF;outline-offset:4px;border-radius:3px}
+#main:has(.ed-stage) .lx-journey svg{width:15px;height:15px}
+
+#main:has(.ed-stage) .lx-head{margin-bottom:30px}
+#main:has(.ed-stage) .lx-head h2{max-width:750px;text-wrap:balance}
+#main:has(.ed-stage) .lx-feat{gap:14px}
+#main:has(.ed-stage) .lx-f{box-shadow:0 14px 28px -27px #263B6B}
+#main:has(.ed-stage) .lx-f.main{background:#2347C2}
+#main:has(.ed-stage) .lx-previews{gap:14px;margin-top:14px}
+#main:has(.ed-stage) .lx-preview{border-radius:17px;box-shadow:0 16px 30px -29px #203973}
+#main:has(.ed-stage) .lx-preview img{aspect-ratio:1.76;object-fit:cover;object-position:top}
+#main:has(.ed-stage) .lx-preview figcaption{padding:22px 23px 25px}
+#main:has(.ed-stage) .lx-preview h3{font-size:26px}
+#main:has(.ed-stage) .lx-preview p{font-size:14.5px;line-height:1.65;color:#626C7E}
+#main:has(.ed-stage) .lx-refund{background:#F5E7D9}
+
+@media(max-width:1120px){
+  #main:has(.ed-stage) .lx-hero{grid-template-columns:1fr;gap:18px;padding-top:30px}
+  #main:has(.ed-stage) .lx-hero > div:first-child{padding-block:5px}
+  #main:has(.ed-stage) .ed-stage{width:min(680px,100%);margin-inline:auto}
+}
+@media(max-width:740px){
+  #main:has(.ed-stage){--lx-gap:68px}
+  #main:has(.ed-stage) .lx-journey{grid-template-columns:1fr;gap:10px;margin-top:18px}
+  #main:has(.ed-stage) .lx-journey > div{min-height:0;padding:21px 23px}
+  #main:has(.ed-stage) .lx-journey h2{margin-top:9px}
+  #main:has(.ed-stage) .lx-journey :is(a,button){padding-top:12px}
+}
+@media(max-width:620px){
+  #main:has(.ed-stage) .lx-hero{padding-top:23px;gap:24px}
+  #main:has(.ed-stage) .lx-hero h1{font-size:clamp(45px,10.8vw,66px);letter-spacing:-.06em}
+  #main:has(.ed-stage) .lx-desc{font-size:16px;line-height:1.65;margin:18px 0 23px}
+  #main:has(.ed-stage) .lx-meta{padding-top:20px;margin-top:25px}
+  #main:has(.ed-stage) .ed-stage{height:auto;padding:58px 15px 17px;border-radius:18px}
+  #main:has(.ed-stage) .lx-stage-head{padding:20px 18px;font-size:10px}
+  #main:has(.ed-stage) .lx-proof{position:relative;top:auto;left:auto;width:100%;transform:rotate(-1deg)}
+  #main:has(.ed-stage) .lx-card{position:relative;right:auto;bottom:auto;left:auto;top:auto;width:calc(100% - 16px);margin:-14px auto 0;padding:17px 16px;transform:rotate(1deg)}
+  #main:has(.ed-stage) .lx-card h2{font-size:20px}
+  #main:has(.ed-stage) .lx-preview img{aspect-ratio:1.76}
+}
+@media(prefers-reduced-motion:reduce){
+  #main:has(.ed-stage) .lx-hero > div:first-child > *{animation:none}
+}
