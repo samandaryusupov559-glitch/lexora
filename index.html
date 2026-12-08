@@ -1838,6 +1838,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
+<link rel="stylesheet" href="guest-refresh.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=2">
 </head>
@@ -1857,7 +1858,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.07-kito-2';
+import { LANGS, DICT } from './i18n.js?v=2026.12.08-guest-refresh';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
@@ -6112,7 +6113,6 @@ function vLanding(){
       <span class="tcard-go">${tr('c.viewProfile')} →</span></button>`; };
   const loading = !S.teamLoaded, fmt = S.lxFmt==='group' ? 'group' : 'ind', aud = S.lxAud==='t' ? 't' : 's';
   const names = [...new Set([...CLUB_LANGS, ...langs])].map(langName);
-  const tick = names.map(n=>`<span>${esc(n)}</span><i>✦</i>`).join('');
   const panel = (k, on) => { const p = k==='s' ? 's' : 't';
     return `<div class="lx-aud-p" id="lx-aud-${k}" role="tabpanel" aria-labelledby="lx-tab-${k}" ${on?'':'hidden'}>
       <h3>${tr('lx.aud'+p.toUpperCase()+'H')}</h3><p>${tr('lx.aud'+p.toUpperCase()+'P')}</p>
@@ -6131,20 +6131,20 @@ function vLanding(){
         <div class="lx-meta"><div class="lx-stats"><div><b class="num">${all.length||'–'}</b><span>${tr('c.sTeachers')}</span></div><div><b class="num">${names.length}</b><span>${tr('c.sLangs')}</span></div></div>
           <div class="lx-links"><button class="lx-chip" data-act="c-gchat">${I.chat} ${tr('dm.guestBtn')}${guestDot()}</button><button class="lx-chip" data-act="c-apply">${I.team} ${tr('c.joinBtn')}</button></div></div>
       </div>
-      <div class="lx-stage ed-stage" role="group" aria-label="${tr('lx.space')}"><span class="lx-orbit"></span><span class="lx-star a" aria-hidden="true">✳</span><span class="lx-star b" aria-hidden="true">✦</span>
-        <span class="lx-cap">${tr('lx.space')} / 001</span>
-        <span class="ed-arch" aria-hidden="true"></span>
-        <span class="ed-hello" aria-hidden="true">Hello!<br>Salom.</span>
-        <span class="ed-stamp" aria-hidden="true">EVERY<br>WORD IS<br>A START ✷</span>
+      <div class="lx-stage ed-stage" role="group" aria-label="${tr('lx.space')}">
+        <div class="lx-stage-head"><span>✳ &nbsp;${tr('lx.space')}</span><span>LEXORA / 01</span></div>
+        <div class="lx-proof"><div class="lx-proof-top"><span class="lx-proof-dot" aria-hidden="true"></span><span>${tr('lx.preview.journal.title')}</span><span class="lx-proof-check" aria-hidden="true">✓</span></div>
+          <img src="guest-previews/journal.webp" width="880" height="500" decoding="async" alt="${esc(tr('lx.preview.journal.alt'))}"></div>
         <div class="lx-card"><div class="lx-card-top"><span>✳ lexora.</span><span class="lx-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
           <p class="lx-card-k">${tr('lx.forYou')}</p><h2>${tr('lx.which')}</h2>
           <div class="lx-fmt" role="group" aria-label="${tr('c.fFormat')}"><button data-act="lx-fmt" data-f="ind" aria-pressed="${fmt==='ind'}"><i aria-hidden="true">◉</i>${tr('pc.ind')}</button><button data-act="lx-fmt" data-f="group" aria-pressed="${fmt==='group'}"><i aria-hidden="true">✻</i>${tr('pc.group')}</button></div>
           <button class="lx-out" id="lx-out" data-act="c-trial" data-fmt="${fmt}" aria-live="polite">${lxOut(fmt)}</button></div>
-        <div class="lx-float a" aria-hidden="true"><span class="lx-float-ic">✺</span><small>${tr('lx.club')}</small><b>${tr('lx.clubT')}</b><span class="lx-bar" style="display:block"></span></div>
-        <div class="lx-float b" aria-hidden="true"><div class="row"><span class="lx-float-ic">▤</span><b>${tr('lx.libH')}</b></div><p>${tr('lx.libP')}</p></div>
       </div></section>
-    <p class="lx lx-motto">${tr('lx.motto')}</p>
-    <div class="lx lx-marq" aria-hidden="true"><div class="lx-marq-track">${tick}${tick}</div></div>
+    <section class="lx lx-journey" aria-label="${tr('lx.journeyLabel')}">
+      <div><span>01 / ${tr('lx.journey1K')}</span><h2>${tr('lx.journey1H')}</h2><p>${tr('lx.journey1P')}</p>${placementComplete()?'':`<button data-act="c-placement">${tr('pl.start')} ${LX_ARROW}</button>`}</div>
+      <div><span>02 / ${tr('lx.journey2K')}</span><h2>${tr('lx.journey2H')}</h2><p>${tr('lx.journey2P')}</p><a href="#teachers">${tr('c.meet')} ${LX_ARROW}</a></div>
+      <div><span>03 / ${tr('lx.journey3K')}</span><h2>${tr('lx.journey3H')}</h2><p>${tr('lx.journey3P')}</p><a href="#lx-feat">${tr('lx.navFeat')} ${LX_ARROW}</a></div>
+    </section>
 
     <section class="lx lx-sec section" id="lx-who"><div class="lx-head"><div><span class="lx-k">${tr('lx.audK')}</span><h2>${tr('lx.audH')}</h2></div><p>${tr('lx.audP')}</p></div>
       <div class="lx-aud"><div class="lx-aud-c"><div class="lx-seg" role="tablist" aria-label="${tr('lx.audK')}">
