@@ -1841,6 +1841,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="guest-refresh.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=2">
+<link rel="stylesheet" href="mobile-app.css?v=1">
 </head>
 <body>
 
@@ -1851,6 +1852,8 @@ h3{font-weight:700;letter-spacing:-.02em}
     <main id="main"><div class="loading" role="status">Loading…</div></main>
   </div>
 </div>
+<div class="mobile-shade" id="mobile-shade" hidden></div>
+<nav class="mobile-bar" id="mobile-bar" aria-label="Mobile navigation" hidden></nav>
 <div id="pop"></div>
 <div id="dlg"></div>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
@@ -2433,6 +2436,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ const m=document.querySelector('.who-menu'); if(m && !m.hidden){ m.hidden=true; const w=document.querySelector('[data-who]'); w?.setAttribute('aria-expanded','false'); w?.focus(); } } });
 function renderNav(){
   const n=$('#nav');
+  queueMicrotask(renderMobileNav);
   const solo = S.view.name==='login' || S.view.name==='verify' || S.mode==='guest'; n.hidden=solo; $('.layout').classList.toggle('solo',solo); $('.layout').classList.toggle('wide', S.mode==='guest');
   if(solo){ n.innerHTML=''; document.title= S.mode==='guest' ? 'Lexora · '+tr('c.title') : 'Lexora'; return; }
   if(S.role==='staff'){
@@ -2459,6 +2463,50 @@ function renderNav(){
        ['services',tr('nav.gServices'),[NI('teachers',tr('c.navTeachers'),'team',Object.values(S.myLiveFor||{}).some(isLive)?'●':(promoOn(S.promo)?'%':0)), NI('book',tr('nav.book'),'spark'), (S.rating?.on!==false && (S.rating?.list||[]).length ? NI('rating',tr('rt.h'),'trophy') : null), NI('services',tr('nav.services'),'cards',myServiceCount(),true), NI('market',tr('nav.shop'),'bag'), (S.myBalance? NI('pay',tr('nav.pay'),'coin',owe?'!':0,false) : null)]]]);
   }
 }
+
+/* The phone bar exposes the most frequent actions; the original, complete nav becomes a drawer. */
+let mobileMenuOpen=false;
+function setMobileMenu(open){
+  mobileMenuOpen=!!open && !$('#nav')?.hidden;
+  document.body.classList.toggle('mobile-menu-open',mobileMenuOpen);
+  $('#mobile-shade').hidden=!mobileMenuOpen;
+  $('#main').inert=mobileMenuOpen;
+  $('.top').inert=mobileMenuOpen;
+  $('#mobile-more')?.setAttribute('aria-expanded',String(mobileMenuOpen));
+  if(mobileMenuOpen) $('#nav button[data-act="go"]')?.focus();
+  else if(open===false) $('#mobile-more')?.focus();
+}
+function renderMobileNav(){
+  const bar=$('#mobile-bar'), n=$('#nav');
+  n.querySelector('.mobile-drawer-head')?.remove();
+  n.querySelector('.mobile-drawer-settings')?.remove();
+  const active=!n.hidden && (S.mode==='student'||S.mode==='teacher');
+  document.body.classList.toggle('app-mobile',active);
+  bar.hidden=!active;
+  if(!active){setMobileMenu(false);return;}
+  bar.setAttribute('aria-label',tr('mobile.all'));
+  const teacher=S.mode==='teacher';
+  const items=teacher
+    ? [['home','home',tr('mobile.home')],['homework','hw',tr('hw.nav')],['students','people',tr('nav.students')],['chat','chat',tr('dm.nav')]]
+    : [['home','home',tr('mobile.home')],['homework','hw',tr('hw.nav')],['write','pen',tr('nav.write')],['study','cards',tr('mobile.practice')]];
+  const current = v => v==='write'?S.view.name==='write':navCur(v);
+  bar.innerHTML=items.map(([v,ic,label])=>`<button type="button" data-act="${v==='write'?'new-entry':'go'}" ${v==='write'?'':`data-v="${v}"`} ${current(v)?'aria-current="page"':''} aria-label="${esc(label)}">${I[ic]}<span>${esc(label)}</span></button>`).join('')+
+    `<button type="button" id="mobile-more" data-mobile-more aria-controls="nav" aria-expanded="${mobileMenuOpen}" ${mobileMenuOpen?'aria-current="page"':''} aria-label="${esc(tr('mobile.more'))}">${NAV_ICO('M4 6h16M4 12h16M4 18h16')}<span>${tr('mobile.more')}</span></button>`;
+  n.setAttribute('aria-label',tr('mobile.all'));
+  n.insertAdjacentHTML('afterbegin',`<div class="mobile-drawer-head"><strong>${esc(tr('mobile.all'))}</strong><button type="button" data-mobile-close aria-label="${esc(tr('close'))}">×</button></div>`);
+  n.insertAdjacentHTML('beforeend',`<div class="mobile-drawer-settings"><span>${esc(tr('lang.label'))}</span><div class="seg lang" role="group" aria-label="${esc(tr('lang.label'))}">${LANGS.map(l=>`<button data-act="lang" data-l="${l.k}" aria-pressed="${l.k===LANG}" lang="${l.k}">${l.n}</button>`).join('')}</div><span>${esc(tr('theme.label'))}</span>${themeSeg()}</div>`);
+  if(mobileMenuOpen) setMobileMenu(true);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-mobile-more]')){setMobileMenu(!mobileMenuOpen);return;}
+  if(e.target.closest('[data-mobile-close]')){setMobileMenu(false);return;}
+  if(e.target.closest('#mobile-shade')){setMobileMenu(false);return;}
+  if(e.target.closest('#nav [data-act="go"], #mobile-bar [data-act]')){
+    if(mobileMenuOpen)setMobileMenu(false);
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileMenuOpen)setMobileMenu(false);});
+matchMedia('(min-width: 861px)').addEventListener?.('change',e=>{if(e.matches && mobileMenuOpen)setMobileMenu(false);});
 
 /* ---------------- teacher data ---------------- */
 // the owner's inbox and students list show their own students unless "All teachers" is on
@@ -8496,6 +8544,7 @@ async function saveProfile(){
 }
 function vHome(){
   const ents=studentEntries(); const p=S.myProfile||{};
+  const mobileHome=matchMedia('(max-width: 860px)').matches;
   const words=ents.reduce((a,e)=>a+(e.words||0),0);
   const pts=ents.filter(e=>e.overall!=null&&(e.status==='reviewed'||e.status==='revise')).map(e=>({v:e.overall,date:e.date})).reverse();
   const first=(p.name||'').split(' ')[0];
@@ -8503,7 +8552,7 @@ function vHome(){
   const fresh = ents.filter(e=>e.isNew);
   const months={}; ents.forEach(e=>{ const k=cap(dloc(parseDate(e.date),{month:'long',year:'numeric'})); (months[k]=months[k]||[]).push(e); });
   return (S.myProfile?.trial?`<div class="notice info sx-note">${tr('sx.note')}</div>`:'')+`${S.canWrite===false?`<div class="notice">${tr('home.viewOnly')}</div>`:''}
-  ${liveBanner()}${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}${homeDash()}
+  ${liveBanner()}${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}${mobileHome?'':homeDash()}
   <div class="hero section">
     <div class="today">${I.nib}<div class="label" style="color:inherit;opacity:.7">${dloc(new Date(),{weekday:'long'})}</div>
       <div class="d">${dloc(new Date(),{day:'numeric',month:'long'})}</div>
@@ -8511,6 +8560,7 @@ function vHome(){
       <button class="btn" data-act="new-entry">${I.pen} ${wroteToday?tr('home.another'):tr('home.today')}</button></div>
     <div class="prompt-card"><span class="label">${tr('home.prompt')}</span>${S.prompt?.text?`<q>${esc(S.prompt.text)}</q><button class="btn sm" style="align-self:flex-start;margin-top:auto" data-act="new-entry" data-prompt="1">${tr('home.about')}</button>`:`<p class="muted">${tr('home.noPrompt')}</p>`}</div>
   </div>
+  ${mobileHome?homeDash():''}
   ${pmHome()}
   ${homeBoard()}
   ${fresh.length?`<div class="notice info" style="margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${tr('home.checked',{n:fresh.length})}</span>${fresh.map(e=>`<button class="btn sm" data-act="open-entry" data-eid="${esc(e.eid)}">${esc(e.title||tr('untitled'))}</button>`).join('')}</div>`:''}
