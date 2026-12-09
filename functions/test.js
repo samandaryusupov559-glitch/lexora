@@ -1,5 +1,6 @@
 // Offline test of the bot: an in-memory Firestore and a fake Telegram API.  Run:  npm test  (in functions/)
 const Module = require('module');
+const crypto = require('crypto');
 const store = new Map(), sent = [];
 let autoId = 0;
 const snap = (path) => ({ id: path.split('/').pop(), exists: store.has(path), data: () => (store.has(path) ? JSON.parse(JSON.stringify(store.get(path))) : undefined), ref: doc(path) });
@@ -21,7 +22,7 @@ function collection(path) {
 const fakeDb = { doc, collection, runTransaction: async fn => fn({ get: r => r.get(), set: (r, d) => r.set(d), delete: r => r.delete() }) };
 const users = { s1: { email: 'aziza@x.com', emailVerified: false }, own: { email: 'samandaryusupov559@gmail.com', emailVerified: true }, dil: { email: 'dil@x.com', emailVerified: true } };
 const fakeFirestore = () => fakeDb; fakeFirestore.FieldValue = { increment: n => ({ __inc: n }) };
-const fakeAdmin = { initializeApp() {}, firestore: fakeFirestore, auth: () => ({ getUser: async uid => { if (!users[uid]) throw new Error('no user'); return users[uid]; }, generateSignInWithEmailLink: async (e, s) => 'https://daybook.firebaseapp.com/__/auth/action?oobCode=abc&continueUrl=' + encodeURIComponent(s.url) }) };
+const fakeAdmin = { initializeApp() {}, firestore: fakeFirestore, auth: () => ({ getUser: async uid => { if (!users[uid]) throw new Error('no user'); return users[uid]; }, createCustomToken: async uid => 'test-token-for-' + uid, generateSignInWithEmailLink: async (e, s) => 'https://daybook.firebaseapp.com/__/auth/action?oobCode=abc&continueUrl=' + encodeURIComponent(s.url) }) };
 const load = Module._load;
 Module._load = function (req, ...rest) { return req === 'firebase-admin' ? fakeAdmin : load.call(this, req, ...rest); };
 let msgId = 100;
@@ -48,19 +49,36 @@ const tgMsg = (chat, text, extra = {}) => ({ message: { chat: { id: chat, type: 
 const ev = (params, after, before) => ({ params, data: before === undefined ? { data: () => after } : { before: { data: () => before }, after: { data: () => after } } });
 
 (async () => {
+  const signedLaunch=(id,at=Math.floor(Date.now()/1000))=>{
+    const params=new URLSearchParams({auth_date:String(at),query_id:'AAExample',user:JSON.stringify({id,first_name:'Student'})});
+    const check=[...params.keys()].sort().map(k=>`${k}=${params.get(k)}`).join('\n');
+    const secret=crypto.createHmac('sha256','WebAppData').update(process.env.TELEGRAM_TOKEN).digest();
+    params.set('hash',crypto.createHmac('sha256',secret).update(check).digest('hex'));
+    return params.toString();
+  };
   store.set('teachers/main', { name: 'Samandar' }); store.set('teachers/t-dil', { name: 'Dilso‘z' }); store.set('staff/dil@x.com', { tid: 't-dil' });
   store.set('journals/s1', { name: 'Aziza', teacher: 't-dil', index: { e1: { title: 'My weekend' } } }); store.set('contacts/s1', { lang: 'uz' });
 
   console.log('Setup and security');
   let r = await call(null, {}, { setup: 'wrong' }); ok('setup needs the key', r.code === 200 && !store.has('site/bot'));
   r = await call(null, {}, { setup: bot._t.setupKey(), hook: 'https://europe-west1-p.cloudfunctions.net/telegram' });
-  ok('setup sets the webhook and saves the bot name', r.code === 200 && store.get('site/bot').username === 'lexora_test_bot' && sent.some(x => x.method === 'setWebhook' && x.url.endsWith('/telegram')));
+  ok('setup sets the webhook and Mini App menu', r.code === 200 && store.get('site/bot').username === 'lexora_test_bot' && sent.some(x => x.method === 'setWebhook' && x.url.endsWith('/telegram')) && sent.some(x => x.method === 'setChatMenuButton' && x.menu_button.web_app.url.endsWith('?miniapp=1')));
   r = await call(tgMsg(1, '/start'), { 'x-telegram-bot-api-secret-token': 'bad' }); ok('webhook without the secret is refused', r.code === 403);
 
   console.log('Linking');
   await call(tgMsg(1, '/start u_nope_nope_nope_nope')); ok('unknown code says the link expired', /eskirgan/.test(last().text));
   store.set('tglink/codecodecodecode1', { uid: 's1', at: Date.now() }); await call(tgMsg(11, '/start u_codecodecodecode1'));
   ok('student linked', store.get('tg/s1')?.chatId === 11 && store.get('tg/s1').role === 'student' && !store.has('tglink/codecodecodecode1'));
+  const mini=bot._t.miniAppAuthRun;
+  ok('signed Telegram launch opens only its linked account',(await mini(signedLaunch(11))).body.token==='test-token-for-s1');
+  ok('unlinked Telegram launch cannot sign in',(await mini(signedLaunch(99))).code===403);
+  ok('stale Telegram launch cannot sign in',(await mini(signedLaunch(11,Math.floor(Date.now()/1000)-700))).code===401);
+  const tampered=signedLaunch(11).replace('AAExample','AAOther');
+  ok('changed Telegram launch data cannot sign in',(await mini(tampered)).code===401);
+  store.set('tgRevoked/s1',{blocked:true});
+  ok('removed bot user cannot sign in',(await mini(signedLaunch(11))).code===403); store.delete('tgRevoked/s1');
+  users.s1.disabled=true;
+  ok('disabled Lexora user cannot sign in',(await mini(signedLaunch(11))).code===403); delete users.s1.disabled;
   store.set('tglink/codecodecodecode2', { uid: 'dil', at: Date.now() }); await call(tgMsg(22, '/start u_codecodecodecode2'));
   ok('staff teacher linked with their tid', store.get('tg/dil')?.tid === 't-dil' && store.get('tg/dil').role === 'staff');
   store.set('tglink/codecodecodecode3', { uid: 'own', at: Date.now() }); await call(tgMsg(33, '/start u_codecodecodecode3'));
@@ -117,11 +135,11 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   store.set('feedback/s1',{reviews:{e1:{status:'reviewed'},e2:{status:'submitted'}}});
   store.set('hwFor/s1',{items:{h1:{title:'Grammar'},h2:{title:'Reading'}},done:{h1:{at:1}}});
   sent.length=0; await call(tgMsg(11,'📈 Natijalarim'));
-  ok('progress shows only the linked student’s real journal and homework totals',/Yozuvlar: 2/.test(last().text)&&/Tekshirilgan: 1/.test(last().text)&&/Yozilgan so‘zlar: 205/.test(last().text)&&/Bajarilmagan vazifalar: 1/.test(last().text)&&last().reply_markup.inline_keyboard[0][0].url.endsWith('#home'));
+  ok('progress shows only the linked student’s real journal and homework totals',/Yozuvlar: 2/.test(last().text)&&/Tekshirilgan: 1/.test(last().text)&&/Yozilgan so‘zlar: 205/.test(last().text)&&/Bajarilmagan vazifalar: 1/.test(last().text)&&last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#home'));
   sent.length=0; await call(tgMsg(99,'/progress')); ok('unlinked visitor cannot see progress',/Avval Lexorada/.test(last().text)&&!/Yozuvlar:/.test(last().text));
   sent.length=0; await call(tgMsg(11,'⋯ Boshqa')); ok('More shows payments, club, Lexora and status',last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:payments')&&last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:club')&&last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:status'));
   sent.length=0; await call({callback_query:{id:'cb-more',data:'menu:payments',from:{id:11,language_code:'uz'},message:{chat:{id:11,type:'private'},message_id:7}}});
-  ok('More button opens the student payment page',last().reply_markup.inline_keyboard[0][0].url.endsWith('#pay'));
+  ok('More button opens the student payment page',last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#pay'));
   sent.length = 0; await call({ callback_query: { id: 'cb1', data: 'help', from: { id: 11, language_code: 'uz' }, message: { chat: { id: 11, type: 'private' }, message_id: 5 } } });
   ok('a Help button press is answered and sends help', sent.some(x => x.method === 'answerCallbackQuery' && x.callback_query_id === 'cb1') && /Reply/.test(last().text));
   sent.length = 0; await call({ callback_query: { id: 'cb2', data: 'status', from: { id: 22, language_code: 'uz' }, message: { chat: { id: 22, type: 'private' }, message_id: 6 } } });
@@ -449,8 +467,8 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   ok('moving an account removes the old chat mapping',!store.has('tgChats/111') && store.get('tg/s1').chatId===112);
   store.set('tgChats/111',{uid:'s1'}); await call(tgMsg(111,'/status'));
   ok('a stale reverse mapping does not grant account access',/ulanmagan/.test(last().text)); store.delete('tgChats/111');
-  await call(tgMsg(112,'🧠 Practice Packs')); ok('practice button opens supported study route',last().reply_markup.inline_keyboard[0][0].url.endsWith('#study'));
-  await call(tgMsg(112,'📚 Домашнее задание')); ok('old-language buttons still open homework',last().reply_markup.inline_keyboard[0][0].url.endsWith('#homework'));
+  await call(tgMsg(112,'🧠 Practice Packs')); ok('practice button opens supported study route',last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#study'));
+  await call(tgMsg(112,'📚 Домашнее задание')); ok('old-language buttons still open homework',last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#homework'));
   store.set('lessons/s1',{links:{a:{date:'2099-12-01',from:'18:30'},b:{date:'2000-01-01',from:'10:00'}}}); await call(tgMsg(112,'/schedule'));
   ok('schedule shows only the student’s upcoming bookings in Tashkent time',/2099-12-01/.test(last().text)&&/18:30/.test(last().text)&&!/2000-01-01/.test(last().text));
   await callback(77,'remove:99'); await callback(77,confirmAction());
