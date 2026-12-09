@@ -112,7 +112,16 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   sent.length = 0; await call(tgMsg(33, '/help')); ok('/help for the owner mentions all requests', /Barcha yangi/.test(last().text));
   sent.length = 0; await call(tgMsg(11, '/status')); ok('/status shows role and teacher', /talaba/.test(last().text) && /Dilso‘z/.test(last().text));
   sent.length = 0; await call(tgMsg(99, '/status')); ok('/status for someone not linked says so', /ulanmagan/.test(last().text));
-  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu sends the buttons', flat(last()).length === 8 && last().reply_markup.is_persistent);
+  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows six student actions', flat(last()).length === 6 && last().reply_markup.is_persistent && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
+  store.set('journals/s1',{...store.get('journals/s1'),index:{e1:{title:'My weekend',words:120},e2:{title:'Monday',words:85}}});
+  store.set('feedback/s1',{reviews:{e1:{status:'reviewed'},e2:{status:'submitted'}}});
+  store.set('hwFor/s1',{items:{h1:{title:'Grammar'},h2:{title:'Reading'}},done:{h1:{at:1}}});
+  sent.length=0; await call(tgMsg(11,'📈 Natijalarim'));
+  ok('progress shows only the linked student’s real journal and homework totals',/Yozuvlar: 2/.test(last().text)&&/Tekshirilgan: 1/.test(last().text)&&/Yozilgan so‘zlar: 205/.test(last().text)&&/Bajarilmagan vazifalar: 1/.test(last().text)&&last().reply_markup.inline_keyboard[0][0].url.endsWith('#home'));
+  sent.length=0; await call(tgMsg(99,'/progress')); ok('unlinked visitor cannot see progress',/Avval Lexorada/.test(last().text)&&!/Yozuvlar:/.test(last().text));
+  sent.length=0; await call(tgMsg(11,'⋯ Boshqa')); ok('More shows payments, club, Lexora and status',last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:payments')&&last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:club')&&last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:status'));
+  sent.length=0; await call({callback_query:{id:'cb-more',data:'menu:payments',from:{id:11,language_code:'uz'},message:{chat:{id:11,type:'private'},message_id:7}}});
+  ok('More button opens the student payment page',last().reply_markup.inline_keyboard[0][0].url.endsWith('#pay'));
   sent.length = 0; await call({ callback_query: { id: 'cb1', data: 'help', from: { id: 11, language_code: 'uz' }, message: { chat: { id: 11, type: 'private' }, message_id: 5 } } });
   ok('a Help button press is answered and sends help', sent.some(x => x.method === 'answerCallbackQuery' && x.callback_query_id === 'cb1') && /Reply/.test(last().text));
   sent.length = 0; await call({ callback_query: { id: 'cb2', data: 'status', from: { id: 22, language_code: 'uz' }, message: { chat: { id: 22, type: 'private' }, message_id: 6 } } });
