@@ -65,6 +65,19 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+      - uses: google-github-actions/setup-gcloud@v2
+        if: env.HAS_SA == 'true' && env.HAS_BOT == 'true'
+
+      - name: Allow the Mini App function to sign Firebase tokens
+        if: env.HAS_SA == 'true' && env.HAS_BOT == 'true'
+        run: |
+          NUMBER=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+          RUNTIME="$NUMBER-compute@developer.gserviceaccount.com"
+          gcloud iam service-accounts add-iam-policy-binding "$RUNTIME" \
+            --member="serviceAccount:$RUNTIME" \
+            --role='roles/iam.serviceAccountTokenCreator' \
+            --project="$PROJECT" --quiet
+
       - name: Deploy
         if: env.HAS_SA == 'true'
         run: |
