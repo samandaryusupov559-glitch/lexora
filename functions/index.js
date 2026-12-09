@@ -230,6 +230,8 @@ async function onCallback(q) {
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
   if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
+  if (q.data === 'menu:status') return sendStatus(chat.id, lang);
+  if (/^menu:(payments|club)$/.test(q.data || '')) return controls.action(chat.id, lang, q.data.slice(5));
   if (q.data === 'help') return sendHelp(chat.id, lang);
   if (q.data === 'status') return sendStatus(chat.id, lang);
 }
@@ -255,7 +257,7 @@ async function onMessage(msg) {
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
-    if (['users','report','menu','practice','homework','schedule','payments','club','placement'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
+    if (['users','report','menu','practice','homework','schedule','progress','more','payments','club','placement'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {
