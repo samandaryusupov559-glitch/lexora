@@ -63,10 +63,9 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
       if(hidden === (mode==='hide')) return false;
       tx.set(ref,{hidden:mode==='hide',by:i.uid,at:Date.now()}); return true;
     });
-    if(changed){
-      await configureMenu(mode==='hide');
-      await refreshMenu(mode==='hide');
-    }
+    // Reapplying the same choice also repairs a partial Telegram API update.
+    await configureMenu(mode==='hide');
+    if(changed) await refreshMenu(mode==='hide');
     return buttonsPanel(chatId,lang);
   }
   async function refreshMenu(hidden) {
