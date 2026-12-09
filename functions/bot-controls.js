@@ -39,19 +39,20 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(hidden) return {reply_markup:{remove_keyboard:true}};
     const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['help','more']]
       : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
-    if(owner) rows.unshift(['users','report']);
-    return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:true}};
+    if(owner) rows.unshift(['users','report'],['hideButtons']);
+    const v=VIS_TEXT[lang]||VIS_TEXT.uz;
+    return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:k==='hideButtons'?v.hide:x[k]}))),resize_keyboard:true,is_persistent:true}};
   }
   async function menu(chatId, lang, text) {
     const i=await info(chatId,lang), student=i.linked && i.tg.role==='student';
-    const hidden=(await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true;
+    const hidden=(await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? false;
     const owner=await isOwner(i), v=VIS_TEXT[i.lang]||VIS_TEXT.uz;
     return send(chatId,text || (hidden?owner?v.ownerHidden:v.hidden:tr(i.lang).menu),keyboard(i.lang,owner,student,hidden));
   }
   async function buttonsPanel(chatId,lang) {
     const i=await info(chatId,lang), x=tr(i.lang), v=VIS_TEXT[i.lang]||VIS_TEXT.uz;
     if(!await isOwner(i)) return send(chatId,x.denied);
-    const hidden=(await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true;
+    const hidden=(await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? false;
     return send(chatId,`${v.title}\n${hidden?v.hidden:v.visible}`,markup([[cb(hidden?v.show:v.hide,`buttons:${hidden?'show':'hide'}`)]]));
   }
   async function changeButton(chatId,lang,mode) {
@@ -59,7 +60,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(!await isOwner(i)) return send(chatId,x.denied);
     const ref=db.doc('tgSettings/menuVisibility');
     const changed=await db.runTransaction(async tx=>{
-      const hidden=(await tx.get(ref)).data()?.hidden ?? true;
+      const hidden=(await tx.get(ref)).data()?.hidden ?? false;
       if(hidden === (mode==='hide')) return false;
       tx.set(ref,{hidden:mode==='hide',by:i.uid,at:Date.now()}); return true;
     });
@@ -174,6 +175,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(key==='placement') return list(chatId,lang,0,'placement');
     if(key==='report') return await isOwner(i)?report(chatId):send(chatId,x.denied);
     if(key==='buttons') return buttonsPanel(chatId,lang);
+    if(key==='hideButtons') return changeButton(chatId,lang,'hide');
     if(key==='menu') return menu(chatId,lang);
     if(key==='more') return send(chatId,x.moreH,markup([[cb(x.payments,'menu:payments'),cb(x.club,'menu:club')],[mini(x.open),cb(x.status,'menu:status')]]));
     if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,markup([[mini(x.open)]]));
@@ -194,6 +196,6 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const routes={practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
-  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu']) if(x[key]===text) return key; return null; }
+  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu']) if(x[key]===text) return key; return Object.values(VIS_TEXT).some(v=>v.hide===text)?'hideButtons':null; }
   return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,removed:lang=>tr(lang).removed};
 };

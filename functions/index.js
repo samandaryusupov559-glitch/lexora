@@ -119,7 +119,7 @@ const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n
 const btn = (text, url) => ({ reply_markup: { inline_keyboard: [[{ text, url }]] } });
 // the main menu: open the site, help, connection status
 const miniButton = (text, route = '') => ({ text, web_app: { url: SITE() + '?miniapp=1' + (route ? '#' + route : '') } });
-const menuKb = async lang => (await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true ? {} : ({ reply_markup: { inline_keyboard: [[miniButton('🌐 Lexora')], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
+const menuKb = async lang => (await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? false ? {} : ({ reply_markup: { inline_keyboard: [[miniButton('🌐 Lexora')], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
 const okUrl = u => /^https:\/\/[^\s]+$/.test(String(u || ''));
 
 /* ---------------- Telegram API ---------------- */
@@ -224,13 +224,13 @@ async function configureBotMenu(hidden) {
   if (!menu.ok) throw new Error('Could not set Telegram Mini App menu button');
 }
 async function setupMenu() {
-  const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), hidden=state.data()?.hidden ?? true;
-  if(!state.exists) await ref.set({hidden:true,at:Date.now()});
-  await configureBotMenu(hidden);
-  if(!state.data()?.initialized) {
-    await controls.refreshMenu(hidden);
-    await ref.set({initialized:true},{merge:true});
-  }
+  const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get();
+  if(!state.data()?.visibleControlV1){
+    // Restore the menu hidden by the prior release. Complete the Telegram update before marking it done.
+    await configureBotMenu(false);
+    await controls.refreshMenu(false);
+    await ref.set({hidden:false,visibleControlV1:true,at:Date.now()},{merge:true});
+  } else await configureBotMenu(state.data()?.hidden ?? false);
 }
 
 // a pressed menu button
