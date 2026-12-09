@@ -119,7 +119,7 @@ const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n
 const btn = (text, url) => ({ reply_markup: { inline_keyboard: [[{ text, url }]] } });
 // the main menu: open the site, help, connection status
 const miniButton = (text, route = '') => ({ text, web_app: { url: SITE() + '?miniapp=1' + (route ? '#' + route : '') } });
-const menuKb = lang => ({ reply_markup: { inline_keyboard: [[miniButton('🌐 Lexora')], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
+const menuKb = async lang => (await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true ? {} : ({ reply_markup: { inline_keyboard: [[miniButton('🌐 Lexora')], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
 const okUrl = u => /^https:\/\/[^\s]+$/.test(String(u || ''));
 
 /* ---------------- Telegram API ---------------- */
@@ -157,19 +157,19 @@ async function chatInfo(chatId, fallback) {
   if (!g.exists || String(g.data().chatId) !== String(chatId) || await controls.blocked(chatId, uid)) return { linked: false, lang: fallback };
   return { linked: true, uid, lang: await langOf(uid), tg: g.data() };
 }
-const controls = require('./bot-controls')({ db, auth: () => admin.auth(), ownerEmail: OWNER, send: sendChat, info: chatInfo, site: SITE, report: sendReport });
+const controls = require('./bot-controls')({ db, auth: () => admin.auth(), ownerEmail: OWNER, send: sendChat, info: chatInfo, site: SITE, report: sendReport, configureMenu: configureBotMenu });
 async function sendHelp(chatId, fallback) {
   const i = await chatInfo(chatId, fallback), k = !i.linked ? 'helpG' : i.tg.owner ? 'helpO' : i.tg.role === 'staff' ? 'helpT' : 'helpS';
-  return sendChat(chatId, t(i.lang, k), menuKb(i.lang));
+  return sendChat(chatId, t(i.lang, k), await menuKb(i.lang));
 }
 async function sendStatus(chatId, fallback) {
   const i = await chatInfo(chatId, fallback);
-  if (!i.linked) return sendChat(chatId, t(i.lang, 'statusOff'), menuKb(i.lang));
+  if (!i.linked) return sendChat(chatId, t(i.lang, 'statusOff'), await menuKb(i.lang));
   let extra = '';
   if (i.tg.role === 'student') {
     try { const j = await db.doc('journals/' + i.uid).get(); if (j.exists && j.data().teacher) extra = '\n' + t(i.lang, 'yourTeacher') + ': ' + await teacherName(j.data().teacher); } catch (e) { /* no teacher yet */ }
   }
-  return sendChat(chatId, t(i.lang, 'statusOn', { role: t(i.lang, 'r_' + (i.tg.owner ? 'owner' : i.tg.role === 'staff' ? 'staff' : 'student')), extra }), menuKb(i.lang));
+  return sendChat(chatId, t(i.lang, 'statusOn', { role: t(i.lang, 'r_' + (i.tg.owner ? 'owner' : i.tg.role === 'staff' ? 'staff' : 'student')), extra }), await menuKb(i.lang));
 }
 
 async function sendUid(uid, build, ref) {
@@ -210,18 +210,24 @@ exports.telegram = onRequest({ cors: false, invoker: 'public' }, async (req, res
 });
 
 // the “Menu” list next to the message box, and the bot's profile texts (each language, uz by default)
-const COMMANDS = { uz: [['help', 'Yordam: bot nima qiladi'], ['status', 'Ulanish holati'], ['menu', 'Tugmalar']], ru: [['help', 'Помощь: что умеет бот'], ['status', 'Статус подключения'], ['menu', 'Кнопки']], en: [['help', 'Help: what the bot does'], ['status', 'Connection status'], ['menu', 'Buttons']] };
+const COMMANDS = { uz: [['help', 'Yordam: bot nima qiladi'], ['status', 'Ulanish holati'], ['menu', 'Tugmalar'], ['buttons','Tugmalarni yashirish yoki ko‘rsatish']], ru: [['help', 'Помощь: что умеет бот'], ['status', 'Статус подключения'], ['menu', 'Кнопки'], ['buttons','Скрыть или показать кнопки']], en: [['help', 'Help: what the bot does'], ['status', 'Connection status'], ['menu', 'Buttons'], ['buttons','Hide or show buttons']] };
 const ABOUT = { uz: 'Lexora xabarnomalari: ustoz xabarlari, dars havolalari, tekshirilgan yozuvlar.', ru: 'Уведомления Lexora: сообщения преподавателя, ссылки на уроки, проверенные записи.', en: 'Lexora notifications: teacher messages, lesson links, checked entries.' };
-async function setupMenu() {
+async function configureBotMenu(hidden) {
   const list = lang => [...COMMANDS[lang], ['practice', {uz:'Mashqlar',ru:'Практика',en:'Practice packs'}[lang]], ['homework', {uz:'Uyga vazifa',ru:'Домашнее задание',en:'Homework'}[lang]], ['schedule', {uz:'Dars jadvali',ru:'Расписание',en:'Lesson schedule'}[lang]], ['payments', {uz:'To‘lovlar',ru:'Оплата',en:'Payments'}[lang]]].map(([command, description]) => ({ command, description }));
-  await api('setMyCommands', { commands: list('uz') });                 // everyone else sees Uzbek
+  await api(hidden?'deleteMyCommands':'setMyCommands', hidden?{}:{ commands: list('uz') });
   await api('setMyShortDescription', { short_description: ABOUT.uz });
   for (const lang of ['uz', 'ru', 'en']) {
-    await api('setMyCommands', { commands: list(lang), language_code: lang });
+    await api(hidden?'deleteMyCommands':'setMyCommands', hidden?{language_code:lang}:{ commands: list(lang), language_code: lang });
     await api('setMyShortDescription', { short_description: ABOUT[lang], language_code: lang });
   }
-  const menu = await api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Lexora', web_app: { url: SITE() + '?miniapp=1' } } });
+  const menu = await api('setChatMenuButton', { menu_button: hidden?{type:'commands'}:{ type: 'web_app', text: 'Lexora', web_app: { url: SITE() + '?miniapp=1' } } });
   if (!menu.ok) throw new Error('Could not set Telegram Mini App menu button');
+}
+async function setupMenu() {
+  const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), hidden=state.data()?.hidden ?? true;
+  if(!state.exists) await ref.set({hidden:true,at:Date.now()});
+  await configureBotMenu(hidden);
+  if(!state.exists) await controls.refreshMenu(true);
 }
 
 // a pressed menu button
@@ -233,7 +239,7 @@ async function onCallback(q) {
   const lang = L((q.from && q.from.language_code || '').slice(0, 2));
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
-  if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
+  if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend|buttons):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
   if (q.data === 'menu:status') return sendStatus(chat.id, lang);
   if (/^menu:(payments|club)$/.test(q.data || '')) return controls.action(chat.id, lang, q.data.slice(5));
   if (q.data === 'help') return sendHelp(chat.id, lang);
@@ -261,12 +267,12 @@ async function onMessage(msg) {
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
-    if (['users','report','menu','practice','homework','schedule','progress','more','payments','club','placement'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
+    if (['users','report','menu','buttons','practice','homework','schedule','progress','more','payments','club','placement'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {
     const c = await db.doc('tgChats/' + chatId).get();
-    return sendChat(chatId, c.exists ? t(lang, 'noReply') : t(lang, 'notLinked'), menuKb(lang));
+    return sendChat(chatId, c.exists ? t(lang, 'noReply') : t(lang, 'notLinked'), await menuKb(lang));
   }
   return answer(chatId, reply.message_id, text, lang);
 }
