@@ -227,7 +227,10 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), hidden=state.data()?.hidden ?? true;
   if(!state.exists) await ref.set({hidden:true,at:Date.now()});
   await configureBotMenu(hidden);
-  if(!state.exists) await controls.refreshMenu(true);
+  if(!state.data()?.initialized) {
+    await controls.refreshMenu(hidden);
+    await ref.set({initialized:true},{merge:true});
+  }
 }
 
 // a pressed menu button
