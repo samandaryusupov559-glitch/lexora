@@ -23,6 +23,7 @@ const { onDocumentCreated, onDocumentWritten, onDocumentUpdated } = require('fir
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
+const { telegramUser } = require('./mini-app-auth');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -117,7 +118,8 @@ const t = (lang, k, v = {}) => String(T[L(lang)][k] || T.uz[k] || k).replace(/\{
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const btn = (text, url) => ({ reply_markup: { inline_keyboard: [[{ text, url }]] } });
 // the main menu: open the site, help, connection status
-const menuKb = lang => ({ reply_markup: { inline_keyboard: [[{ text: '🌐 Lexora', url: SITE() }], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
+const miniButton = (text, route = '') => ({ text, web_app: { url: SITE() + '?miniapp=1' + (route ? '#' + route : '') } });
+const menuKb = lang => ({ reply_markup: { inline_keyboard: [[miniButton('🌐 Lexora')], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
 const okUrl = u => /^https:\/\/[^\s]+$/.test(String(u || ''));
 
 /* ---------------- Telegram API ---------------- */
@@ -218,6 +220,8 @@ async function setupMenu() {
     await api('setMyCommands', { commands: list(lang), language_code: lang });
     await api('setMyShortDescription', { short_description: ABOUT[lang], language_code: lang });
   }
+  const menu = await api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Lexora', web_app: { url: SITE() + '?miniapp=1' } } });
+  if (!menu.ok) throw new Error('Could not set Telegram Mini App menu button');
 }
 
 // a pressed menu button
@@ -605,6 +609,22 @@ async function callAccess(uid, call) {
   return null;
 }
 const CALL_ORIGINS = [/^https:\/\/samandaryusupov559-glitch\.github\.io$/, /^https:\/\/(www\.)?lexoralc\.uz$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+async function miniAppAuthRun(initData, now = Date.now()) {
+  const chatId = telegramUser(initData, TOKEN(), now);
+  if (!chatId) return { code: 401, body: { ok: false, error: 'invalid-launch' } };
+  const link = await chatInfo(chatId, 'uz');
+  if (!link.linked) return { code: 403, body: { ok: false, error: 'unlinked' } };
+  const user = await admin.auth().getUser(link.uid);
+  if (user.disabled) return { code: 403, body: { ok: false, error: 'unlinked' } };
+  const token = await admin.auth().createCustomToken(link.uid);
+  return { code: 200, body: { ok: true, token } };
+}
+exports.miniAppAuth = onRequest({ cors: CALL_ORIGINS, invoker: 'public' }, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.status(405).json({ ok: false }); return; }
+  try { const result = await miniAppAuthRun(req.body?.initData); res.status(result.code).json(result.body); }
+  catch (e) { logger.error('miniAppAuth failed', e); res.status(500).json({ ok: false, error: 'server' }); }
+});
 async function callRun(uid, room, ping, now = Date.now()) {
   if (!callOn()) return { code: 503, body: { ok: false, error: 'off' } };
   if (!/^[\w-]{3,80}$/.test(room || '')) return { code: 400, body: { ok: false, error: 'room' } };
@@ -1041,4 +1061,4 @@ exports.onPayClaim = onDocumentWritten('payClaims/{uid}', async ev => {
 });
 
 // for tests
-exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail };
+exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail, miniAppAuthRun };
