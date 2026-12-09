@@ -62,8 +62,13 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   console.log('Setup and security');
   let r = await call(null, {}, { setup: 'wrong' }); ok('setup needs the key', r.code === 200 && !store.has('site/bot'));
   r = await call(null, {}, { setup: bot._t.setupKey(), hook: 'https://europe-west1-p.cloudfunctions.net/telegram' });
-  ok('first setup hides the bot menus', r.code === 200 && store.get('site/bot').username === 'lexora_test_bot' && store.get('tgSettings/menuVisibility').hidden === true && sent.some(x => x.method === 'setWebhook' && x.url.endsWith('/telegram')) && sent.some(x => x.method === 'setChatMenuButton' && x.menu_button.type === 'commands') && sent.some(x=>x.method==='deleteMyCommands'));
-  store.set('tgSettings/menuVisibility',{hidden:false}); // exercise the existing visible menu flows below
+  ok('setup sets the webhook and Mini App menu', r.code === 200 && store.get('site/bot').username === 'lexora_test_bot' && sent.some(x => x.method === 'setWebhook' && x.url.endsWith('/telegram')) && sent.some(x => x.method === 'setChatMenuButton' && x.menu_button.web_app.url.endsWith('?miniapp=1')));
+  store.set('tgSettings/menuVisibility',{hidden:true,at:Date.now()});
+  store.set('tgPeople/1',{chatId:1,first:'Visitor'});
+  sent.length=0; await call(null, {}, { setup: bot._t.setupKey(), hook: 'https://europe-west1-p.cloudfunctions.net/telegram' });
+  ok('rollback restores existing chat keyboards and the Mini App menu',store.get('tgSettings/menuVisibility').hidden===false && sent.some(x=>x.chat_id===1&&x.reply_markup?.keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.web_app?.url.endsWith('?miniapp=1')));
+  sent.length=0; await call(null, {}, { setup: bot._t.setupKey(), hook: 'https://europe-west1-p.cloudfunctions.net/telegram' });
+  ok('rollback keyboard announcement is sent only once',!sent.some(x=>x.chat_id===1));
   r = await call(tgMsg(1, '/start'), { 'x-telegram-bot-api-secret-token': 'bad' }); ok('webhook without the secret is refused', r.code === 403);
 
   console.log('Linking');
@@ -423,18 +428,6 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   const confirmAction = () => controlButtons().find(b=>b.callback_data?.startsWith('confirm:')).callback_data;
   sent.length=0; await call(tgMsg(77,'/menu'));
   ok('owner gets Users and Report in persistent bottom keyboard',last().reply_markup.is_persistent && flat(last()).some(b=>/Foydalanuvchilar/.test(b.text)) && flat(last()).some(b=>/hisobot/.test(b.text)));
-  sent.length=0; await call(tgMsg(11,'/buttons'));
-  ok('student cannot change button visibility',/faqat/.test(last().text) && !store.get('tgSettings/menuVisibility').hidden);
-  sent.length=0; await call(tgMsg(77,'/buttons'));
-  ok('owner gets a single hide-all control',last().reply_markup.inline_keyboard[0][0].callback_data==='buttons:hide');
-  sent.length=0; await callback(77,'buttons:hide');
-  ok('hide-all removes student and owner keyboards and the Mini App menu',store.get('tgSettings/menuVisibility').hidden && sent.some(x=>x.chat_id===11&&x.reply_markup?.remove_keyboard) && sent.some(x=>x.chat_id===77&&x.reply_markup?.remove_keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.type==='commands'));
-  sent.length=0; await call(tgMsg(11,'/menu'));
-  ok('hidden menu remains hidden on /menu',last().reply_markup.remove_keyboard);
-  sent.length=0; await callback(22,'buttons:show');
-  ok('a teacher cannot reveal buttons',store.get('tgSettings/menuVisibility').hidden);
-  sent.length=0; await callback(77,'buttons:show');
-  ok('show-all restores the keyboard and Mini App menu',!store.get('tgSettings/menuVisibility').hidden && sent.some(x=>x.chat_id===11&&x.reply_markup?.keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.web_app?.url.endsWith('?miniapp=1')));
   sent.length=0; await call(tgMsg(11,'/menu'));
   ok('student menu hides owner controls',!flat(last()).some(b=>/Foydalanuvchilar|hisobot/.test(b.text)));
   sent.length=0; await call(tgMsg(11,'/users'));
