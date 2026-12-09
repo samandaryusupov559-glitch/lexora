@@ -15,6 +15,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   const cut = (s,n=70) => String(s || '').slice(0,n);
   const markup = rows => ({ reply_markup: { inline_keyboard: rows } });
   const cb = (text,data) => ({text,callback_data:data});
+  const mini = (text, route = '') => ({text,web_app:{url:site()+'?miniapp=1'+(route?'#'+route:'')}});
   async function blocked(chatId, uid) {
     const a = await db.doc('tgAccess/' + chatId).get();
     if (a.exists && a.data().blocked) return true;
@@ -134,8 +135,8 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(key==='placement') return list(chatId,lang,0,'placement');
     if(key==='report') return await isOwner(i)?report(chatId):send(chatId,x.denied);
     if(key==='menu') return menu(chatId,lang);
-    if(key==='more') return send(chatId,x.moreH,markup([[cb(x.payments,'menu:payments'),cb(x.club,'menu:club')],[{text:x.open,url:site()},cb(x.status,'menu:status')]]));
-    if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});
+    if(key==='more') return send(chatId,x.moreH,markup([[cb(x.payments,'menu:payments'),cb(x.club,'menu:club')],[mini(x.open),cb(x.status,'menu:status')]]));
+    if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,markup([[mini(x.open)]]));
     if(key==='progress') {
       if(i.tg.role!=='student') return menu(chatId,lang);
       const [journal,feedback,homework]=await Promise.all(['journals/'+i.uid,'feedback/'+i.uid,'hwFor/'+i.uid].map(path=>db.doc(path).get()));
@@ -143,15 +144,15 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
       const hw=homework.data()||{}, pending=Object.keys(hw.items||{}).filter(id=>!hw.done?.[id]).length;
       const lines=[x.progressH,'',`✍️ ${x.entries}: ${entries.length}`,`✅ ${x.reviewed}: ${reviews.filter(v=>v.status==='reviewed'||v.status==='revise').length}`,`📝 ${x.written}: ${entries.reduce((n,v)=>n+(Number(v.words)||0),0)}`,`📚 ${x.pending}: ${pending}`];
       if(!entries.length) lines.push('',x.progressEmpty);
-      return send(chatId,lines.join('\n'),markup([[{text:x.open,url:site()+'#home'},{text:x.practice,url:site()+'#study'}]]));
+      return send(chatId,lines.join('\n'),markup([[mini(x.open,'home'),mini(x.practice,'study')]]));
     }
     if(key==='schedule') {
       const lessons=(await db.doc('lessons/'+i.uid).get()).data()?.links||{};
       const next=Object.values(lessons).filter(v=>v && Date.parse(`${v.date}T${v.from||'09:00'}:00+05:00`)>Date.now()).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).slice(0,10);
-      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${next.length?next.map(v=>`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`).join('\n'):x.noLessons}`,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});
+      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${next.length?next.map(v=>`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`).join('\n'):x.noLessons}`,markup([[mini(x.open)]]));
     }
     const routes={practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
-    if(Object.hasOwn(routes,key)) return send(chatId,x[key],{reply_markup:{inline_keyboard:[[{text:x[key],url:site()+(routes[key]?'#'+routes[key]:'')}]]}});
+    if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
   function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu']) if(x[key]===text) return key; return null; }
   return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,removed:lang=>tr(lang).removed};
