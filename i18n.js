@@ -13,6 +13,7 @@ export const DICT = {
 en: {
   "lang.label": "Language",
   "mobile.home": "Home", "mobile.practice": "Practice", "mobile.more": "More", "mobile.all": "All sections",
+  "tg.miniConnect": "Sign in to Lexora, then connect Telegram from your account to open it here next time.",
   "close": "Close", "cancel": "Cancel", "save": "Save", "delete": "Delete", "edit": "Edit", "back": "Back",
   "untitled": "Untitled", "student": "Student", "teacher": "Teacher", "optional": "(optional)",
 
@@ -1731,6 +1732,7 @@ en: {
 uz: {
   "lang.label": "Til",
   "mobile.home": "Bosh sahifa", "mobile.practice": "Mashqlar", "mobile.more": "Boshqa", "mobile.all": "Barcha bo‘limlar",
+  "tg.miniConnect": "Lexoraga kiring, so‘ng akkauntingizdan Telegramni ulang. Keyingi safar bot ichida avtomatik ochiladi.",
   "close": "Yopish", "cancel": "Bekor qilish", "save": "Saqlash", "delete": "O‘chirish", "edit": "Tahrirlash", "back": "Orqaga",
   "untitled": "Nomsiz", "student": "Talaba", "teacher": "O‘qituvchi", "optional": "(ixtiyoriy)",
 
@@ -3447,6 +3449,7 @@ uz: {
 ru: {
   "lang.label": "Язык",
   "mobile.home": "Главная", "mobile.practice": "Практика", "mobile.more": "Ещё", "mobile.all": "Все разделы",
+  "tg.miniConnect": "Войдите в Lexora, затем подключите Telegram в своём аккаунте. В следующий раз приложение откроется здесь автоматически.",
   "close": "Закрыть", "cancel": "Отмена", "save": "Сохранить", "delete": "Удалить", "edit": "Изменить", "back": "Назад",
   "untitled": "Без названия", "student": "Ученик", "teacher": "Учитель", "optional": "(необязательно)",
 

@@ -1,11 +1,16 @@
 // Private-chat controls. Registry and revocations are server-only Firestore collections.
-module.exports = function controls({ db, auth, ownerEmail, send, info, site, report }) {
+module.exports = function controls({ db, auth, ownerEmail, send, info, site, report, configureMenu }) {
   const TEXT = {
     uz: { users:'👥 Foydalanuvchilar', report:'📈 Kunlik hisobot', practice:'🧠 Practice Pack', homework:'📚 Uyga vazifa', schedule:'🗓 Dars jadvali', progress:'📈 Natijalarim', more:'⋯ Boshqa', progressH:'📈 Natijalarim', entries:'Yozuvlar', reviewed:'Tekshirilgan', written:'Yozilgan so‘zlar', pending:'Bajarilmagan vazifalar', progressEmpty:'Birinchi yozuvingizni Lexorada boshlang.', moreH:'Yana nimalarni ochmoqchisiz?', payments:'💳 To‘lovlar', club:'🗣 Speaking Club', help:'❓ Yordam', status:'📊 Holat', open:'🌐 Lexora', menu:'📋 Menyu', denied:'Bu amal faqat Lexora egasi uchun.', removed:'🚫 Botga kirish yopilgan. Qayta ulanish uchun ustozingizga murojaat qiling.', title:'👥 Bot foydalanuvchilari', note:'Ro‘yxat: ulangan akkauntlar, sinov so‘rovlari va botga yozganlar. Oxirgi bot faolligi darsga qatnashishni bildirmaydi.', empty:'Foydalanuvchi topilmadi.', linked:'Ulangan', guest:'Ulanmagan / sinov', blocked:'Kirish yopilgan', last:'Oxirgi bot faolligi', unknown:'Ma’lumot yo‘q', remove:'🚫 Kirishni yopish', restore:'♻️ Kirishni ochish', confirm:'Tasdiqlash', cancel:'Bekor qilish', question:'Bot xabarlari va javoblari to‘xtaydi. O‘quv ma’lumotlari saqlanadi. Kirishni yopasizmi?', done:'✅ Kirish yopildi.', restored:'✅ Kirish ochildi. Foydalanuvchi Lexoradan Telegramni qayta ulashi mumkin.', protected:'Egasi akkauntini o‘chirib bo‘lmaydi.', stale:'Bu amal eskirgan. Ro‘yxatni qayta oching.', all:'Barchasi', noLessons:'Kelgusi band qilingan darslar yo‘q.', scheduleNote:'Toshkent vaqti · band qilingan darslar', connect:'Avval Lexorada Telegramni ulang.', teacher:'Ustoz', student:'Talaba', owner:'Egasi', back:'← Ro‘yxat', changed:'Ulanish o‘zgargan. Ro‘yxatni yangilang.' },
     ru: { users:'👥 Пользователи', report:'📈 Отчёт за день', practice:'🧠 Практика', homework:'📚 Домашнее задание', schedule:'🗓 Расписание', progress:'📈 Мой прогресс', more:'⋯ Ещё', progressH:'📈 Мой прогресс', entries:'Записи', reviewed:'Проверено', written:'Написано слов', pending:'Незавершённые задания', progressEmpty:'Начните первую запись в Lexora.', moreH:'Что ещё открыть?', payments:'💳 Оплата', club:'🗣 Speaking Club', help:'❓ Помощь', status:'📊 Статус', open:'🌐 Lexora', menu:'📋 Меню', denied:'Только владелец Lexora может выполнить это действие.', removed:'🚫 Доступ к боту закрыт. Обратитесь к преподавателю.', title:'👥 Пользователи бота', note:'Подключённые аккаунты, пробные заявки и написавшие боту. Активность в боте не означает посещение уроков.', empty:'Пользователи не найдены.', linked:'Подключён', guest:'Не подключён / пробный', blocked:'Доступ закрыт', last:'Последняя активность в боте', unknown:'Нет данных', remove:'🚫 Закрыть доступ', restore:'♻️ Открыть доступ', confirm:'Подтвердить', cancel:'Отмена', question:'Уведомления и ответы через бот прекратятся. Учебные данные сохранятся. Закрыть доступ?', done:'✅ Доступ закрыт.', restored:'✅ Доступ открыт. Пользователь может снова подключить Telegram в Lexora.', protected:'Нельзя удалить владельца.', stale:'Действие устарело. Откройте список заново.', all:'Все', noLessons:'Нет предстоящих забронированных уроков.', scheduleNote:'Время Ташкента · забронированные уроки', connect:'Сначала подключите Telegram в Lexora.', teacher:'Преподаватель', student:'Ученик', owner:'Владелец', back:'← Список', changed:'Подключение изменилось. Обновите список.' },
     en: { users:'👥 Users', report:'📈 Daily Report', practice:'🧠 Practice Packs', homework:'📚 Homework', schedule:'🗓 Lesson Schedule', progress:'📈 My Progress', more:'⋯ More', progressH:'📈 My progress', entries:'Journal entries', reviewed:'Reviewed entries', written:'Words written', pending:'Homework to do', progressEmpty:'Start your first journal entry in Lexora.', moreH:'What else would you like to open?', payments:'💳 Payments', club:'🗣 Speaking Club', help:'❓ Help', status:'📊 Status', open:'🌐 Lexora', menu:'📋 Menu', denied:'Only the Lexora owner can do this.', removed:'🚫 Bot access is closed. Contact your teacher to reconnect.', title:'👥 Bot users', note:'Linked accounts, trial requests and people who contacted the bot. Last bot activity is not lesson attendance.', empty:'No users found.', linked:'Connected', guest:'Unlinked / trial', blocked:'Access removed', last:'Last bot activity', unknown:'Unknown', remove:'🚫 Remove access', restore:'♻️ Restore access', confirm:'Confirm', cancel:'Cancel', question:'Bot notifications and replies will stop. Study records will stay. Remove access?', done:'✅ Access removed.', restored:'✅ Access restored. The user can reconnect Telegram from Lexora.', protected:'The owner cannot be removed.', stale:'This action expired. Open the list again.', all:'All', noLessons:'No upcoming booked lessons.', scheduleNote:'Tashkent time · booked lessons', connect:'Connect Telegram from Lexora first.', teacher:'Teacher', student:'Student', owner:'Owner', back:'← Users', changed:'The connection changed. Refresh the list.' }
   };
   const tr = l => TEXT[l] || TEXT.uz;
+  const VIS_TEXT = {
+    uz: {title:'🎛 Bot menyusi',hide:'🙈 Barcha tugmalarni yashirish',show:'✅ Tugmalarni ko‘rsatish',hidden:'Bot menyusi hozir yashirilgan.',visible:'Bot menyusi hozir ko‘rinadi.',updated:'🔄 Bot menyusi yangilandi.',ownerHidden:'🔄 Bot menyusi yashirildi. Qayta ko‘rsatish uchun /buttons yuboring.'},
+    ru: {title:'🎛 Меню бота',hide:'🙈 Скрыть все кнопки',show:'✅ Показать кнопки',hidden:'Меню бота сейчас скрыто.',visible:'Меню бота сейчас видно.',updated:'🔄 Меню бота обновлено.',ownerHidden:'🔄 Меню бота скрыто. Чтобы вернуть кнопки, отправьте /buttons.'},
+    en: {title:'🎛 Bot menu',hide:'🙈 Hide all buttons',show:'✅ Show buttons',hidden:'The bot menu is hidden.',visible:'The bot menu is visible.',updated:'🔄 Bot menu updated.',ownerHidden:'🔄 Bot menu hidden. Send /buttons to show it again.'}
+  };
   const PLACE = {
     uz: {choose:'Yangi o‘quvchiga test yuborish uchun foydalanuvchini tanlang.', send:'📝 Test havolasini yuborish', sent:'✅ Test havolasi yuborildi.', failed:'Havolani yuborib bo‘lmadi. Foydalanuvchi botni ochganini tekshiring.', empty:'Botda hali yangi o‘quvchi yo‘q.', msg:'📝 Lexora orqali Oxford Online English saytida to‘rtta testni ishlang, so‘ng ball va darajalarni Lexoraga kiriting.', open:'Testni boshlash'},
     ru: {choose:'Выберите нового ученика для отправки теста.', send:'📝 Отправить ссылку на тест', sent:'✅ Ссылка на тест отправлена.', failed:'Не удалось отправить ссылку. Проверьте, что пользователь запускал бота.', empty:'Новых учеников в боте пока нет.', msg:'📝 Через Lexora пройдите четыре теста Oxford Online English и внесите баллы и уровни в Lexora.', open:'Начать тест'},
@@ -15,6 +20,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   const cut = (s,n=70) => String(s || '').slice(0,n);
   const markup = rows => ({ reply_markup: { inline_keyboard: rows } });
   const cb = (text,data) => ({text,callback_data:data});
+  const mini = (text, route = '') => ({text,web_app:{url:site()+'?miniapp=1'+(route?'#'+route:'')}});
   async function blocked(chatId, uid) {
     const a = await db.doc('tgAccess/' + chatId).get();
     if (a.exists && a.data().blocked) return true;
@@ -29,14 +35,45 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if (!i.linked || !i.tg.owner) return false;
     try { const u = await auth().getUser(i.uid); return !u.disabled && u.emailVerified && !!ownerEmail() && String(u.email || '').toLowerCase() === ownerEmail(); } catch { return false; }
   }
-  function keyboard(lang, owner=false, student=false) {
-    const x=tr(lang), rows = student ? [[x.practice,x.homework],[x.schedule,x.progress],[x.help,x.more]]
-      : [[x.practice,x.homework],[x.schedule,x.payments],[x.club,x.open],[x.help,x.status]];
-    if(owner) rows.unshift([x.users,x.report]);
-    return {reply_markup:{keyboard:rows.map(r=>r.map(text=>({text}))), resize_keyboard:true, is_persistent:true}};
+  function keyboard(lang, owner=false, student=false, hidden=false) {
+    if(hidden) return {reply_markup:{remove_keyboard:true}};
+    const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['help','more']]
+      : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
+    if(owner) rows.unshift(['users','report']);
+    return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:true}};
   }
   async function menu(chatId, lang, text) {
-    const i=await info(chatId,lang); return send(chatId,text || tr(i.lang).menu,keyboard(i.lang,await isOwner(i),i.linked && i.tg.role==='student'));
+    const i=await info(chatId,lang), student=i.linked && i.tg.role==='student';
+    const hidden=(await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true;
+    const owner=await isOwner(i), v=VIS_TEXT[i.lang]||VIS_TEXT.uz;
+    return send(chatId,text || (hidden?owner?v.ownerHidden:v.hidden:tr(i.lang).menu),keyboard(i.lang,owner,student,hidden));
+  }
+  async function buttonsPanel(chatId,lang) {
+    const i=await info(chatId,lang), x=tr(i.lang), v=VIS_TEXT[i.lang]||VIS_TEXT.uz;
+    if(!await isOwner(i)) return send(chatId,x.denied);
+    const hidden=(await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true;
+    return send(chatId,`${v.title}\n${hidden?v.hidden:v.visible}`,markup([[cb(hidden?v.show:v.hide,`buttons:${hidden?'show':'hide'}`)]]));
+  }
+  async function changeButton(chatId,lang,mode) {
+    const i=await info(chatId,lang), x=tr(i.lang);
+    if(!await isOwner(i)) return send(chatId,x.denied);
+    const ref=db.doc('tgSettings/menuVisibility');
+    const changed=await db.runTransaction(async tx=>{
+      const hidden=(await tx.get(ref)).data()?.hidden ?? true;
+      if(hidden === (mode==='hide')) return false;
+      tx.set(ref,{hidden:mode==='hide',by:i.uid,at:Date.now()}); return true;
+    });
+    // Reapplying the same choice also repairs a partial Telegram API update.
+    await configureMenu(mode==='hide');
+    if(changed) await refreshMenu(mode==='hide');
+    return buttonsPanel(chatId,lang);
+  }
+  async function refreshMenu(hidden) {
+    const people=await db.collection('tgPeople').get();
+    for(const p of people.docs){
+      const id=p.data().chatId, current=await info(id,'uz'), lang=current.lang, owner=await isOwner(current);
+      await send(id,owner&&hidden?(VIS_TEXT[lang]||VIS_TEXT.uz).ownerHidden:(VIS_TEXT[lang]||VIS_TEXT.uz).updated,keyboard(lang,owner,current.linked&&current.tg.role==='student',hidden));
+    }
   }
   async function roster() {
     const [people, links, leads, access] = await Promise.all(['tgPeople','tg','leads','tgAccess'].map(c=>db.collection(c).get()));
@@ -80,6 +117,9 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   async function adminAction(chatId,lang,data) {
     const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
     if(!await isOwner(i)) return send(chatId,x.denied);
+    if(data==='buttons:list') return buttonsPanel(chatId,lang);
+    let toggle=data.match(/^buttons:(hide|show)$/);
+    if(toggle) return changeButton(chatId,lang,toggle[1]);
     let m=data.match(/^users:(all|linked|removed|placement):(\d{1,6})$/);
     if(m) return list(chatId,lang,+m[2],m[1]);
     m=data.match(/^placementUser:(\d{1,16})$/);
@@ -133,9 +173,10 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(key==='users') return list(chatId,lang);
     if(key==='placement') return list(chatId,lang,0,'placement');
     if(key==='report') return await isOwner(i)?report(chatId):send(chatId,x.denied);
+    if(key==='buttons') return buttonsPanel(chatId,lang);
     if(key==='menu') return menu(chatId,lang);
-    if(key==='more') return send(chatId,x.moreH,markup([[cb(x.payments,'menu:payments'),cb(x.club,'menu:club')],[{text:x.open,url:site()},cb(x.status,'menu:status')]]));
-    if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});
+    if(key==='more') return send(chatId,x.moreH,markup([[cb(x.payments,'menu:payments'),cb(x.club,'menu:club')],[mini(x.open),cb(x.status,'menu:status')]]));
+    if(!i.linked && !['open','help','status'].includes(key)) return send(chatId,x.connect,markup([[mini(x.open)]]));
     if(key==='progress') {
       if(i.tg.role!=='student') return menu(chatId,lang);
       const [journal,feedback,homework]=await Promise.all(['journals/'+i.uid,'feedback/'+i.uid,'hwFor/'+i.uid].map(path=>db.doc(path).get()));
@@ -143,16 +184,16 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
       const hw=homework.data()||{}, pending=Object.keys(hw.items||{}).filter(id=>!hw.done?.[id]).length;
       const lines=[x.progressH,'',`✍️ ${x.entries}: ${entries.length}`,`✅ ${x.reviewed}: ${reviews.filter(v=>v.status==='reviewed'||v.status==='revise').length}`,`📝 ${x.written}: ${entries.reduce((n,v)=>n+(Number(v.words)||0),0)}`,`📚 ${x.pending}: ${pending}`];
       if(!entries.length) lines.push('',x.progressEmpty);
-      return send(chatId,lines.join('\n'),markup([[{text:x.open,url:site()+'#home'},{text:x.practice,url:site()+'#study'}]]));
+      return send(chatId,lines.join('\n'),markup([[mini(x.open,'home'),mini(x.practice,'study')]]));
     }
     if(key==='schedule') {
       const lessons=(await db.doc('lessons/'+i.uid).get()).data()?.links||{};
       const next=Object.values(lessons).filter(v=>v && Date.parse(`${v.date}T${v.from||'09:00'}:00+05:00`)>Date.now()).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).slice(0,10);
-      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${next.length?next.map(v=>`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`).join('\n'):x.noLessons}`,{reply_markup:{inline_keyboard:[[{text:x.open,url:site()}]]}});
+      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${next.length?next.map(v=>`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`).join('\n'):x.noLessons}`,markup([[mini(x.open)]]));
     }
     const routes={practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
-    if(Object.hasOwn(routes,key)) return send(chatId,x[key],{reply_markup:{inline_keyboard:[[{text:x[key],url:site()+(routes[key]?'#'+routes[key]:'')}]]}});
+    if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
   function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu']) if(x[key]===text) return key; return null; }
-  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,removed:lang=>tr(lang).removed};
+  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,removed:lang=>tr(lang).removed};
 };
