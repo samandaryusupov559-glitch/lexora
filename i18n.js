@@ -12,6 +12,7 @@ export const DICT = {
 /* ============================== ENGLISH ============================== */
 en: {
   "lang.label": "Language",
+  "mobile.home": "Home", "mobile.practice": "Practice", "mobile.more": "More", "mobile.all": "All sections",
   "close": "Close", "cancel": "Cancel", "save": "Save", "delete": "Delete", "edit": "Edit", "back": "Back",
   "untitled": "Untitled", "student": "Student", "teacher": "Teacher", "optional": "(optional)",
 
@@ -1729,6 +1730,7 @@ en: {
 /* ============================== O‘ZBEKCHA ============================== */
 uz: {
   "lang.label": "Til",
+  "mobile.home": "Bosh sahifa", "mobile.practice": "Mashqlar", "mobile.more": "Boshqa", "mobile.all": "Barcha bo‘limlar",
   "close": "Yopish", "cancel": "Bekor qilish", "save": "Saqlash", "delete": "O‘chirish", "edit": "Tahrirlash", "back": "Orqaga",
   "untitled": "Nomsiz", "student": "Talaba", "teacher": "O‘qituvchi", "optional": "(ixtiyoriy)",
 
@@ -3444,6 +3446,7 @@ uz: {
 /* ============================== РУССКИЙ ============================== */
 ru: {
   "lang.label": "Язык",
+  "mobile.home": "Главная", "mobile.practice": "Практика", "mobile.more": "Ещё", "mobile.all": "Все разделы",
   "close": "Закрыть", "cancel": "Отмена", "save": "Сохранить", "delete": "Удалить", "edit": "Изменить", "back": "Назад",
   "untitled": "Без названия", "student": "Ученик", "teacher": "Учитель", "optional": "(необязательно)",
 
