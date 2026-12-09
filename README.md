@@ -113,6 +113,8 @@ Talabaning pastki menyusida **Practice Pack**, **Uyga vazifa**, **Dars jadvali**
 
 Bot Firebase Cloud Functions'da (`functions/`) ishlaydi va GitHub orqali o'zi joylanadi. `firestore.rules` ham har merge'da o'zi joylanadi, uni qo'lda qo'yish shart emas.
 
+**Menyu tugmalarini yashirish:** bot menyusi odatda ko‘rinadi. Egasi o‘z pastki menyusidagi **🙈 Barcha tugmalarni yashirish** tugmasini bosib hamma uchun vaqtincha yashiradi. Yashirilgach, egasiga **Tugmalarni ko‘rsatish** tugmasi keladi; keyinroq `/buttons` orqali ham qayta ko‘rsatish mumkin. Tanlov keyingi joylashlarda saqlanadi. Xabarnomalar va qo‘lda yozilgan buyruqlar ishlayveradi; Telegramning o‘ziga tegishli bo‘sh menyu belgisi ayrim qurilmalarda qolishi mumkin.
+
 **Telegram Mini App:** botning Lexora menyu tugmasi va Practice Pack / Uyga vazifa havolalari mobil saytni Telegram ichida ochadi. Ulangan akkaunt Telegram imzolagan ishga tushirish ma'lumotlari serverda tekshirilgach avtomatik ochiladi. Hali ulanmagan odam avval Lexoraga kirib Telegramni ulaydi; bot kirishi yopilgan yoki akkaunti o'chirilgan foydalanuvchiga avtomatik kirish berilmaydi. Mini App uchun alohida hosting yoki yangi to'lov xizmati kerak emas; shu sayt va Firebase Functions ishlatiladi.
 Joylash jarayoni Cloud Functions runtime akkauntiga faqat o'z nomidan Firebase tokenini imzolash huquqini beradi (`Service Account Token Creator`). Bu avtomatik kirish uchun kerak.
 
