@@ -509,6 +509,10 @@ html:has(dialog.dlg[open]){overflow:hidden}
 .nav-open:hover{background:var(--sheet-2);color:var(--ink)}
 .seg.theme button{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px}
 .seg.theme svg{width:17px;height:17px}
+.sound-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink-2);cursor:pointer}
+.sound-toggle:hover{background:var(--sheet-2);color:var(--ink)}
+.sound-toggle[aria-pressed="false"]{color:var(--ink-3,var(--ink-2))}
+.sound-toggle svg{width:19px;height:19px}
 @media (max-width:560px){.seg.theme button{padding:5px 7px}}
 .nav-open svg{width:19px;height:19px}
 @media (min-width:861px){html.nav-collapsed .nav-open{display:inline-flex}}
@@ -1840,7 +1844,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="editorial-landing.css?v=3">
 <link rel="stylesheet" href="guest-refresh.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
-<link rel="stylesheet" href="kito.css?v=2">
+<link rel="stylesheet" href="kito.css?v=3">
 <link rel="stylesheet" href="learn-zero.css?v=2">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 </head>
@@ -1862,12 +1866,11 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.09-mobile';
+import { LANGS, DICT } from './i18n.js?v=2026.12.10-kito-sounds';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
 import { ZERO_LESSONS, zeroProgress, zeroCanOpen } from './learn-zero.js?v=1';
-import { playZeroSound, stopZeroSound } from './learn-zero-sound.js?v=1';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -1946,18 +1949,50 @@ const LS = {
   set(k,v){ try{ localStorage.setItem('daybook:'+k,JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem('daybook:'+k);}catch(e){} }
 };
+const soundEnabled=()=>LS.get('sound:enabled',true)!==false;
+let soundContext;
+// Small, locally generated cues. No download, autoplay, or tracking is needed.
+function playSound(kind){
+  if(!soundEnabled() || document.visibilityState==='hidden') return;
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio) return;
+    const ctx=soundContext||(soundContext=new Audio());
+    if(ctx.state==='suspended') ctx.resume().catch(()=>{});
+    const notes=kind==='finish' ? [[523,0],[659,.11],[784,.22]]
+      : kind==='correct' ? [[660,0],[880,.10]] : [[330,0],[294,.10]];
+    const start=ctx.currentTime+.015;
+    notes.forEach(([pitch,delay])=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain(), at=start+delay;
+      osc.type='sine'; osc.frequency.setValueAtTime(pitch,at);
+      gain.gain.setValueAtTime(.0001,at);
+      gain.gain.exponentialRampToValueAtTime(kind==='wrong'?.018:.03,at+.015);
+      gain.gain.exponentialRampToValueAtTime(.0001,at+.16);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(at); osc.stop(at+.17); osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    });
+  }catch(e){ /* sound is optional when the browser cannot play it */ }
+}
+function soundButton(){
+  const on=soundEnabled(), label=tr(on?'sound.on':'sound.off');
+  return `<button type="button" class="sound-toggle" data-act="sound-toggle" aria-pressed="${on}" aria-label="${esc(label)}" title="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4"/>${on?'<path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>':'<path d="m17 9 5 6m0-6-5 6"/>'}</svg></button>`;
+}
 const kitoKey=()=> 'kito:hidden:'+(S.uid||'demo');
 const kitoOn=()=> ['student','teacher'].includes(S.mode) && !LS.get(kitoKey(),false);
+function kitoFigure(kind='happy', eager=false){
+  const care=kind==='care';
+  return `<span class="kito-figure${care?' is-care':''}" aria-hidden="true"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="${eager?'eager':'lazy'}"><span class="kito-spark one">✦</span><span class="kito-spark two">✦</span><span class="kito-spark three">✧</span></span>`;
+}
 function kitoHome(mood){
   if(!kitoOn()) return `<button class="btn ghost sm kito-restore" data-act="kito-toggle">${tr('kito.show')}</button>`;
   const teacher=S.mode==='teacher', care=!teacher && ['rainy','stormy'].includes(mood);
-  return `<section class="kito-home section${teacher?' teacher':''}"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="lazy"><div><h2>${tr(teacher?'kito.teacherH':'kito.h')}</h2><p>${tr(teacher?'kito.teacherGreet':care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
+  return `<section class="kito-home section${teacher?' teacher':''}${care?' care':''}"><button class="kito-wave" type="button" data-act="kito-wave" aria-label="${tr('kito.wave')}">${kitoFigure(care?'care':'happy')}</button><div><h2>${tr(teacher?'kito.teacherH':'kito.h')}</h2><p>${tr(teacher?'kito.teacherGreet':care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
 }
 function kitoReact(kind,key){
   if(!kitoOn() || ['review','call'].includes(S.view.name)) return;
   const el=$('#kito-reaction'); if(!el) return;
-  clearTimeout(kitoReact._t); el.className='kito-reaction'+(kind==='care'?' care':'');
-  el.innerHTML=`<img src="assets/kito/${kind==='care'?'care':'happy'}.png" alt=""><p>${tr(key)}</p><button class="kito-close" data-act="kito-close" aria-label="${tr('kito.close')}">×</button>`;
+  clearTimeout(kitoReact._t); el.className='kito-reaction '+(kind==='care'?'care':kind==='celebrate'?'celebrate':'happy');
+  el.innerHTML=`${kitoFigure(kind,true)}<p>${tr(key)}</p><button class="kito-close" data-act="kito-close" aria-label="${tr('kito.close')}">×</button>`;
   el.hidden=false; kitoReact._t=setTimeout(()=>{el.hidden=true;},4800);
 }
 /* ---------------- language ---------------- */
@@ -2185,9 +2220,9 @@ const S = {
   lg:{settings:{fee:600000,lessons:12,minutes:80}, draft:null, students:[], payments:[], bal:{}, month:curYM(), filter:'all', q:'', loaded:{}, err:null},
 };
 const EDIT_VIEWS = new Set(['review','write','prompt','bank','setup','login','newsEdit','setEdit','me','verify','club','chat','learnzero']);
-function teardown(){ S.zeroRun=null; window.speechSynthesis?.cancel?.(); stopZeroSound(); S.unsubs.forEach(u=>{try{u()}catch(e){}}); S.unsubs=[]; closePop(); closeDlg(); }
+function teardown(){ S.zeroRun=null; window.speechSynthesis?.cancel?.(); S.unsubs.forEach(u=>{try{u()}catch(e){}}); S.unsubs=[]; closePop(); closeDlg(); }
 function refresh(){ clubSync(); libSync(); enrollLangsSoon(); if(S.leaves && Object.keys(S.leaves).length) setTimeout(finishLeaves, 1500); if(S.role==='owner') joinSync(); renderTop(); renderNav(); if(!EDIT_VIEWS.has(S.view.name) && !busyNow()) renderMain(); drawChat(); if(S.mode==='teacher' && S.role!=='staff'){ ratingScheduleSync(); centreScheduleSync(); asgSoon(); } }
-function go(name, extra={}){ if(S.view.name==='learnzero' && name!=='learnzero'){S.zeroRun=null;window.speechSynthesis?.cancel?.();stopZeroSound();} closePop(); S.view={name,...extra}; renderNav(); renderMain(); window.scrollTo({top:0}); }
+function go(name, extra={}){ if(S.view.name==='learnzero' && name!=='learnzero'){S.zeroRun=null;window.speechSynthesis?.cancel?.();} closePop(); S.view={name,...extra}; renderNav(); renderMain(); window.scrollTo({top:0}); }
 
 /* ---------------- boot ---------------- */
 /* ---------------- Firebase adapter (same API as the in-memory store) ---------------- */
@@ -2416,7 +2451,7 @@ function renderTop(){
   }
   if(S.mode==='teacher' && (S.user||S.demo)) right = liveTopBtn() + right;
   const langs = `<div class="seg lang" role="group" aria-label="${tr('lang.label')}"><span class="lang-ic" aria-hidden="true">${I.globe}</span>${LANGS.map(l=>`<button data-act="lang" data-l="${l.k}" aria-pressed="${l.k===LANG}" title="${l.full}" lang="${l.k}">${l.n}</button>`).join('')}</div>`;
-  $('#top').innerHTML = `${(S.view.name==='login'||S.view.name==='verify'||S.mode==='guest')?'':navOpenBtn()}${(S.user||S.demo)&&S.mode!=='guest'&&S.view.name!=='login'&&S.view.name!=='verify'?`<button type="button" class="brand brand-btn" data-act="go" data-v="home" title="${tr('nav.home')}" aria-label="${tr('nav.home')}">${brandMark()}</button>`:`<div class="brand">${brandMark()}</div>`}${S.mode==='guest'&&S.view.name==='landing'?`<nav class="lx-nav" aria-label="${tr('lx.navLabel')}">${lxLinks()}</nav>`:''}${installBtn()}${S.mode==='guest'&&S.view.name==='landing'?'':themeSeg()}${langs}${right}`;
+  $('#top').innerHTML = `${(S.view.name==='login'||S.view.name==='verify'||S.mode==='guest')?'':navOpenBtn()}${(S.user||S.demo)&&S.mode!=='guest'&&S.view.name!=='login'&&S.view.name!=='verify'?`<button type="button" class="brand brand-btn" data-act="go" data-v="home" title="${tr('nav.home')}" aria-label="${tr('nav.home')}">${brandMark()}</button>`:`<div class="brand">${brandMark()}</div>`}${S.mode==='guest'&&S.view.name==='landing'?`<nav class="lx-nav" aria-label="${tr('lx.navLabel')}">${lxLinks()}</nav>`:''}${installBtn()}${S.mode==='guest'&&S.view.name==='landing'?'':themeSeg()}${soundButton()}${langs}${right}`;
 }
 const PM_VIEWS = new Set(['news','newsEdit','study','set','setEdit']);
 function navCur(name){ return S.view.name===name || (name==='students' && S.view.name==='student') || (name==='homework' && S.mode==='teacher' && (S.view.name==='inbox'||S.view.name==='review')) || (name==='home' && S.view.name==='entry') || (name==='market' && PM_VIEWS.has(S.view.name) && S.mode==='teacher') || (name==='services' && (PM_VIEWS.has(S.view.name)||S.view.name==='services')); }
@@ -4889,7 +4924,7 @@ function fcAnswer(grade){
   const F=S.fc; if(!F || !F.flip || !['again','hard','good','easy'].includes(grade) || F.pos>=F.order.length) return;
   const i=F.order[F.pos], at=Date.now(); F.cards[i]=scheduleCard(F.cards[i],grade,at); grade==='again'?F.again++:F.ok++;
   fcPersist(F.id,i,grade,at);
-  F.pos++; F.flip=false; renderMain();
+  F.pos++; F.flip=false; playSound(F.pos>=F.order.length?'finish':grade==='again'?'wrong':'correct'); renderMain();
 }
 const qHTML = t => esc(t).replace(/_{2,}/g,'<span class="qz-blank">_____</span>');
 const nz = s => String(s||'').toLowerCase().replace(/[’‘`]/g,"'").replace(/\s+/g,' ').replace(/[.!?,;:]+$/,'').trim();
@@ -4902,7 +4937,7 @@ function vQuiz(s){
   const head=`<div class="page-head"><div><span class="label">${practiceTr('st.k.quiz')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
     <div class="st-prog wide"><span class="small muted num">${Math.min(Q.i+1,n)} / ${n}</span><div class="goal"><i style="width:${n?Math.min(Q.i,n)/n*100:0}%"></i></div></div></div>`;
   if(!n) return head+`<div class="empty"><h3>${practiceTr('st.noQs')}</h3></div>`;
-  if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n).then(ok=>{ if(ok && S.view.name==='set') kitoReact('happy',sc*2<n?'kito.test':'kito.practice'); }); }
+  if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n).then(ok=>{ if(ok && S.view.name==='set') kitoReact(sc*2<n?'care':sc*5>=n*4?'celebrate':'happy',sc*2<n?'kito.test':'kito.practice'); }); }
     return head+stResult(sc, n, qs, Q.ans.map(a=>a?.v), 'qz-restart'); }
   const q=qs[Q.i], a=Q.ans[Q.i];
   return head+`<div class="card qz"><p class="qz-q">${qHTML(q.q)}</p>
@@ -4943,6 +4978,7 @@ function tsSubmit(auto, b){
   const empty=qs.filter((q,i)=>T.ans[i]==null || T.ans[i]==='').length;
   if(!auto && empty && b && !b.dataset.armed){ b.dataset.armed='1'; b.textContent=practiceTr('st.submitSure',{n:empty}); return; }
   T.res=qs.filter((q,i)=>qRight(q,T.ans[i])).length; T.done=true; clearInterval(S.tsInt);
+  if(!auto) playSound('finish');
   if(auto) toast(practiceTr('st.timeUp'));
   const saved=stSaveResult(s, T.res, qs.length); renderMain(); window.scrollTo({top:0});
   saved.then(ok=>{ if(ok && S.view.name==='set') kitoReact('happy','kito.test'); });
@@ -6233,7 +6269,7 @@ async function submitPlacement(ev){
   try{
     await S.db.collection('leads').add({name,contact,lang:'English',level:r.level,tid:'',msg:'',at:Date.now(),placement});
     try{ localStorage.setItem('lexora-placement-complete','2'); }catch(e){}
-    PL.step='result'; renderMain();
+    PL.step='result'; playSound('finish'); renderMain();
   }catch(err){ btn.disabled=false; $('#pl-submit-error').textContent=tr('c.sendFail'); }
 }
 function vLanding(){
@@ -7773,7 +7809,7 @@ async function hwDelete(hid){
 async function hwTick(hid, on){
   const done={...(S.myHw?.done||{})}; if(on) done[hid]={at:Date.now()}; else delete done[hid];
   // the whole done map is written so an untick really removes the key; only "done" changes, as the rules require
-  try{ const ref=S.db.doc('hwFor/'+S.uid), s=await ref.get(); await ref.set({...(s.exists?s.data():{}), done}); S.myHw={...(S.myHw||{}), done}; renderMain(); renderNav(); if(on) kitoReact('happy','kito.homework'); }catch(er){ dbErr(er,'hw'); }
+  try{ const ref=S.db.doc('hwFor/'+S.uid), s=await ref.get(); await ref.set({...(s.exists?s.data():{}), done}); S.myHw={...(S.myHw||{}), done}; renderMain(); renderNav(); if(on){ playSound('correct'); kitoReact('happy','kito.homework'); } }catch(er){ dbErr(er,'hw'); }
 }
 
 /* ---------- groups: who sees a lesson when the teacher starts it ---------- */
@@ -8701,7 +8737,7 @@ async function submitEntry(){
   const prof=clone(S.myProfile)||{}; prof.index=prof.index||{}; prof.index[eid]={title:data.title,date:data.date,words:n,mood:data.mood,preview:E.body.slice(0,150),submittedAt:prev?(prof.index[eid]?.submittedAt||now):now}; if(E.revisionOf) prof.index[eid].revisionOf=E.revisionOf; prof.updatedAt=now;
   const btn=$('[data-act="submit-entry"]'); if(btn){ btn.disabled=true; btn.textContent=tr('lo.sending'); }
   try{ await S.db.doc(`journals/${S.uid}/entries/${eid}`).set(data); await S.db.doc(`journals/${S.uid}`).set(prof);
-    if(!E.eid && !E.revisionOf) LS.del(draftKey()); S.edit=null; toast(E.eid?tr('w.changed'):tr('w.sentOk')); go('home'); kitoReact(['rainy','stormy'].includes(data.mood)?'care':'happy', ['rainy','stormy'].includes(data.mood)?'kito.entryCare':'kito.entry');
+    if(!E.eid && !E.revisionOf) LS.del(draftKey()); S.edit=null; toast(E.eid?tr('w.changed'):tr('w.sentOk')); go('home'); playSound('correct'); kitoReact(['rainy','stormy'].includes(data.mood)?'care':'happy', ['rainy','stormy'].includes(data.mood)?'kito.entryCare':'kito.entry');
   }catch(e){ dbErr(e,'send'); if(btn){ btn.disabled=false; btn.textContent=tr('w.retry'); } }
 }
 async function deleteEntry(eid){
@@ -8757,12 +8793,11 @@ function zeroHomeCard(){
  const p=zeroProgress(S.myProfile?.learnZero);
  return `<section class="zero-home-card section"><div><strong>Lexora Learn · 0-daraja</strong><p class="small muted">Ingliz tilini noldan, o‘zbekcha izohlar bilan o‘rganing. ${p.completed}/${ZERO_LESSONS.length} dars yakunlangan.</p></div><button class="btn primary" data-act="go" data-v="learnzero">${p.completed?'Davom etish':'Boshlash'}</button></section>`;
 }
-const zeroSoundKey=()=> 'zero:muted:'+(S.uid||'demo');
-const zeroSoundEnabled=()=> !LS.get(zeroSoundKey(),false);
+const zeroSoundEnabled=()=> soundEnabled();
 function vLearnZero(){
  if(S.mode!=='student') return '';
  const p=zeroProgress(S.myProfile?.learnZero), run=S.zeroRun, lesson=ZERO_LESSONS.find(l=>l.id===run?.id);
- const header=`<div class="zero-head"><div><span class="label">LEXORA LEARN · 0-DARAJA</span><h1>Ingliz tili — noldan</h1><p>Qisqa darslar, o‘zbekcha tushuntirish va har qadamda mashq.</p></div><div class="zero-controls"><button class="btn sm" data-act="zero-sound" aria-pressed="${zeroSoundEnabled()}" aria-label="Ovozli mashqlarni ${zeroSoundEnabled()?'o‘chirish':'yoqish'}">${zeroSoundEnabled()?'🔊 Ovoz yoqilgan':'🔇 Ovoz o‘chiq'}</button><button class="btn sm" data-act="zero-exit">Darslar ro‘yxati</button></div></div>`;
+ const header=`<div class="zero-head"><div><span class="label">LEXORA LEARN · 0-DARAJA</span><h1>Ingliz tili — noldan</h1><p>Qisqa darslar, o‘zbekcha tushuntirish va har qadamda mashq.</p></div><div class="zero-controls"><button class="btn sm" data-act="sound-toggle" aria-pressed="${zeroSoundEnabled()}" aria-label="Ovozli mashqlarni ${zeroSoundEnabled()?'o‘chirish':'yoqish'}">${zeroSoundEnabled()?'🔊 Ovoz yoqilgan':'🔇 Ovoz o‘chiq'}</button><button class="btn sm" data-act="zero-exit">Darslar ro‘yxati</button></div></div>`;
  if(!lesson){
   return header+`<div class="zero-card"><strong>${p.completed}/${ZERO_LESSONS.length} dars tugallandi</strong><div class="zero-track" role="progressbar" aria-valuenow="${p.completed}" aria-valuemin="0" aria-valuemax="${ZERO_LESSONS.length}"><span style="width:${p.completed/ZERO_LESSONS.length*100}%"></span></div><p class="muted">Har darsdan keyin keyingisi ochiladi. Ovozli savolni qayta eshitishingiz mumkin.</p></div><div class="zero-list section">${ZERO_LESSONS.map((l,i)=>{const locked=!zeroCanOpen(S.myProfile?.learnZero,l.id), done=p.scores[l.id]>=3;return `<button type="button" class="zero-tile${done?' done':''}" data-act="zero-open" data-id="${l.id}" ${locked?'disabled':''}><span class="zero-step">${done?'✓':locked?'🔒':i+1}</span><span><strong>${i+1}. ${esc(l.title)}</strong><small>${esc(l.goal)}${done?' · '+p.scores[l.id]+'/'+l.questions.length+' to‘g‘ri':''}</small></span></button>`;}).join('')}</div>`;
  }
@@ -8852,16 +8887,17 @@ document.addEventListener('click', async ev => {
   if(!b) return;
   const act=b.dataset.act, R=S.review;
   switch(act){
-    case 'zero-sound': LS.set(zeroSoundKey(),zeroSoundEnabled()); if(!zeroSoundEnabled()){window.speechSynthesis?.cancel?.();stopZeroSound();} renderMain(); break;
-    case 'zero-exit': S.zeroRun=null; window.speechSynthesis?.cancel?.(); stopZeroSound(); renderMain(); break;
+    case 'zero-exit': S.zeroRun=null; window.speechSynthesis?.cancel?.(); renderMain(); break;
     case 'zero-open': if(S.mode==='student' && zeroCanOpen(S.myProfile?.learnZero,b.dataset.id)){S.zeroRun={id:b.dataset.id,i:-1,answers:[],selected:null,showSound:false};renderMain();} break;
     case 'zero-begin': if(S.zeroRun){S.zeroRun.i=0;renderMain();} break;
     case 'zero-say': zeroSay(b.dataset.text); break;
     case 'zero-show-sound': if(S.zeroRun){S.zeroRun.showSound=true;renderMain();} break;
-    case 'zero-answer': if(S.zeroRun && S.zeroRun.i>=0 && S.zeroRun.selected===null){const q=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id)?.questions[S.zeroRun.i];if(!q)break;S.zeroRun.selected=Number(b.dataset.answer);S.zeroRun.answers[S.zeroRun.i]=S.zeroRun.selected===q.answer;playZeroSound(S.zeroRun.answers[S.zeroRun.i]?'correct':'retry',zeroSoundEnabled());renderMain();} break;
-    case 'zero-next': if(S.zeroRun && S.zeroRun.selected!==null){S.zeroRun.i++;S.zeroRun.selected=null;S.zeroRun.showSound=false;const lesson=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id);if(lesson&&S.zeroRun.i===lesson.questions.length&&S.zeroRun.answers.filter(Boolean).length>=3)playZeroSound('complete',zeroSoundEnabled());renderMain();} break;
+    case 'zero-answer': if(S.zeroRun && S.zeroRun.i>=0 && S.zeroRun.selected===null){const q=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id)?.questions[S.zeroRun.i];if(!q)break;S.zeroRun.selected=Number(b.dataset.answer);S.zeroRun.answers[S.zeroRun.i]=S.zeroRun.selected===q.answer;playSound(S.zeroRun.answers[S.zeroRun.i]?'correct':'wrong');renderMain();} break;
+    case 'zero-next': if(S.zeroRun && S.zeroRun.selected!==null){S.zeroRun.i++;S.zeroRun.selected=null;S.zeroRun.showSound=false;const lesson=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id);if(lesson&&S.zeroRun.i===lesson.questions.length&&S.zeroRun.answers.filter(Boolean).length>=3)playSound('finish');renderMain();} break;
     case 'zero-retry': if(S.zeroRun){S.zeroRun={id:S.zeroRun.id,i:-1,answers:[],selected:null,showSound:false};renderMain();} break;
     case 'zero-save': await zeroSave(); break;
+    case 'sound-toggle': LS.set('sound:enabled',!soundEnabled()); if(!soundEnabled()) window.speechSynthesis?.cancel?.(); renderTop(); if(S.view.name==='learnzero') renderMain(); if(soundEnabled()) playSound('correct'); break;
+    case 'kito-wave': kitoReact('celebrate','kito.waveReply'); break;
     case 'promo-new': if(S.role==='owner'){S.view.promoEdit='';renderMain();} break;
     case 'promo-edit': if(S.role==='owner'){S.view.promoEdit=b.dataset.code;renderMain();} break;
     case 'promo-toggle': if(S.role==='owner'){const c=S.promoCodes?.[b.dataset.code];if(c){try{await S.db.doc('promoCodes/'+b.dataset.code).update({active:!c.active});}catch(e){toast(promoWords().error);}}} break;
@@ -9114,9 +9150,9 @@ document.addEventListener('click', async ev => {
     case 'fc-flip': { const F=S.fc; if(!F) break; F.flip=!F.flip; const el=$('.fc'); if(el){ el.classList.toggle('flip',F.flip); $('.fc-acts').innerHTML=fcActs(); } else renderMain(); break; }
     case 'fc-ans': fcAnswer(b.dataset.v); break;
     case 'fc-restart': { const s2=S.stSets[S.fc?.id]?.d, keep=S.fc?.cards; S.fc=null; if(s2) fcStart(s2, keep); renderMain(); break; }
-    case 'qz-pick': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d; if(!s2 || Q.ans[Q.i]) break; const v=+b.dataset.j; Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; renderMain(); if(!Q.ans[Q.i].ok && !Q.consoled){ Q.consoled=true; kitoReact('care','kito.tryAgain'); } break; }
-    case 'qz-type': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d, inp=$('#qz-in'); if(!s2 || !inp) break; const v=inp.value.trim(); if(!v){ inp.focus(); break; } inp.blur(); Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; renderMain(); if(!Q.ans[Q.i].ok && !Q.consoled){ Q.consoled=true; kitoReact('care','kito.tryAgain'); } break; }
-    case 'qz-next': if(S.quiz){ S.quiz.i++; renderMain(); after.set(); } break;
+    case 'qz-pick': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d; if(!s2 || Q.ans[Q.i]) break; const v=+b.dataset.j; Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; playSound(Q.ans[Q.i].ok?'correct':'wrong'); renderMain(); if(!Q.ans[Q.i].ok && !Q.consoled){ Q.consoled=true; kitoReact('care','kito.tryAgain'); } break; }
+    case 'qz-type': { const Q=S.quiz, s2=S.stSets[Q?.id]?.d, inp=$('#qz-in'); if(!s2 || !inp) break; const v=inp.value.trim(); if(!v){ inp.focus(); break; } inp.blur(); Q.ans[Q.i]={v, ok:qRight(s2.qs[Q.i],v)}; playSound(Q.ans[Q.i].ok?'correct':'wrong'); renderMain(); if(!Q.ans[Q.i].ok && !Q.consoled){ Q.consoled=true; kitoReact('care','kito.tryAgain'); } break; }
+    case 'qz-next': if(S.quiz){ if(S.quiz.i+1>=S.stSets[S.quiz.id]?.d?.qs?.length) playSound('finish'); S.quiz.i++; renderMain(); after.set(); } break;
     case 'qz-restart': S.quiz=null; renderMain(); break;
     case 'ts-start': { const T=S.test, s2=S.stSets[T?.id]?.d; if(!s2) break; T.start=Date.now(); T.end=(+s2.mins||0)>0?T.start+s2.mins*60000:0; renderMain(); tsTick(); break; }
     case 'ts-pick': if(S.test){ S.test.ans[+b.dataset.i]=+b.dataset.j; tsCount(); } break;
@@ -9200,7 +9236,7 @@ document.addEventListener('click', async ev => {
       PL.answers[PL.index]=Number(choice.value);
       if(++PL.index===PLACEMENT_ITEMS.length) PL.step='writing';
       renderMain(); break; }
-    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step=PL.preview?'result':'contact'; renderMain(); break;
+    case 'c-pl-finish': PL.writing=$('#pl-writing').value.trim(); PL.result=scorePlacement(PL.answers); PL.step=PL.preview?'result':'contact'; if(PL.preview) playSound('finish'); renderMain(); break;
     case 'c-pl-listen': { const q=PLACEMENT_ITEMS[PL.index]; if(!q?.audio) break;
       if(!('speechSynthesis' in window)){ toast(tr('pl.audioUnavailable')); break; }
       speechSynthesis.cancel(); const utterance=new SpeechSynthesisUtterance(q.audio); utterance.lang='en-US'; utterance.rate=q.level==='A1'?.85:q.level==='A2'?.9:1; speechSynthesis.speak(utterance); break; }

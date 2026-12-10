@@ -12,6 +12,7 @@ export const DICT = {
 /* ============================== ENGLISH ============================== */
 en: {
   "lang.label": "Language",
+  "sound.on": "Mute sound effects", "sound.off": "Turn on sound effects",
   "mobile.home": "Home", "mobile.practice": "Practice", "mobile.more": "More", "mobile.all": "All sections",
   "tg.miniConnect": "Sign in to Lexora, then connect Telegram from your account to open it here next time.",
   "close": "Close", "cancel": "Cancel", "save": "Save", "delete": "Delete", "edit": "Edit", "back": "Back",
@@ -1277,7 +1278,7 @@ en: {
   "pl.attached": "Your estimated level ({level}) and any writing you provided will be sent with this request.",
   "pl.teacherResult": "Lexora placement: {level} (provisional)",
   "pl.speakingPending": "Speaking check: pending trial lesson",
-  "kito.h": "Kito is here", "kito.greet": "A little encouragement for every step of learning.", "kito.greetCare": "Take today at your own pace. Kito is here with you.", "kito.hide": "Hide Kito", "kito.show": "Show Kito", "kito.close": "Dismiss Kito",
+  "kito.h": "Kito is here", "kito.greet": "A little encouragement for every step of learning.", "kito.greetCare": "Take today at your own pace. Kito is here with you.", "kito.hide": "Hide Kito", "kito.show": "Show Kito", "kito.close": "Dismiss Kito", "kito.wave": "Wave to Kito", "kito.waveReply": "Hi! I'm here to cheer you on.",
   "kito.entry": "You wrote today. Well done for showing up!", "kito.entryCare": "Thank you for sharing. Take it one step at a time.", "kito.practice": "Practice finished. Nice work!", "kito.test": "Test finished. Every attempt helps you grow.", "kito.tryAgain": "That was a tough one. Let's learn from it together.", "kito.homework": "Homework marked done. Nice work!",
   "kito.teacherH": "Kito for teachers", "kito.teacherGreet": "A quiet companion for the work behind every lesson.", "kito.teacherReview": "Feedback returned. Your student has a next step.", "kito.teacherHomework": "Homework is ready for your students.", "kito.teacherPack": "Practice Pack saved. Your students have more to explore.", "kito.teacherLesson": "Lesson finished. Take a breath!",
   "lx.navLabel": "Page sections",
@@ -1731,6 +1732,7 @@ en: {
 /* ============================== O‘ZBEKCHA ============================== */
 uz: {
   "lang.label": "Til",
+  "sound.on": "Ovoz effektlarini o‘chirish", "sound.off": "Ovoz effektlarini yoqish",
   "mobile.home": "Bosh sahifa", "mobile.practice": "Mashqlar", "mobile.more": "Boshqa", "mobile.all": "Barcha bo‘limlar",
   "tg.miniConnect": "Lexoraga kiring, so‘ng akkauntingizdan Telegramni ulang. Keyingi safar bot ichida avtomatik ochiladi.",
   "close": "Yopish", "cancel": "Bekor qilish", "save": "Saqlash", "delete": "O‘chirish", "edit": "Tahrirlash", "back": "Orqaga",
@@ -2994,7 +2996,7 @@ uz: {
   "pl.attached": "Taxminiy darajangiz ({level}) va yozgan bo‘lsangiz, matningiz shu so‘rov bilan yuboriladi.",
   "pl.teacherResult": "Lexora testi: {level} (taxminiy)",
   "pl.speakingPending": "Og‘zaki nutq: sinov darsida tekshiriladi",
-  "kito.h": "Kito siz bilan", "kito.greet": "O‘rganishdagi har bir qadam uchun ozgina dalda.", "kito.greetCare": "Bugun shoshilmang. Kito siz bilan.", "kito.hide": "Kitoni yashirish", "kito.show": "Kitoni ko‘rsatish", "kito.close": "Kitoni yopish",
+  "kito.h": "Kito siz bilan", "kito.greet": "O‘rganishdagi har bir qadam uchun ozgina dalda.", "kito.greetCare": "Bugun shoshilmang. Kito siz bilan.", "kito.hide": "Kitoni yashirish", "kito.show": "Kitoni ko‘rsatish", "kito.close": "Kitoni yopish", "kito.wave": "Kitoga salom bering", "kito.waveReply": "Salom! Men sizni qo‘llab-quvvatlayman.",
   "kito.entry": "Bugun yozdingiz. Harakatingiz uchun barakalla!", "kito.entryCare": "Yozganingiz uchun rahmat. Sekin-asta davom eting.", "kito.practice": "Mashq tugadi. Barakalla!", "kito.test": "Test tugadi. Har bir urinish o‘sishga yordam beradi.", "kito.tryAgain": "Bu qiyin bo‘ldi. Keling, birga o‘rganamiz.", "kito.homework": "Uy vazifasi bajarildi deb belgilandi. Barakalla!",
   "kito.teacherH": "Ustozlar uchun Kito", "kito.teacherGreet": "Har bir dars ortidagi mehnatga sokin hamroh.", "kito.teacherReview": "Izohlar yuborildi. O‘quvchida keyingi qadam bor.", "kito.teacherHomework": "Uy vazifasi o‘quvchilar uchun tayyor.", "kito.teacherPack": "Practice Pack saqlandi. O‘quvchilarga yangi mashqlar tayyor.", "kito.teacherLesson": "Dars tugadi. Bir nafas rostlang!",
   "lx.navLabel": "Sahifa bo‘limlari",
@@ -3448,6 +3450,7 @@ uz: {
 /* ============================== РУССКИЙ ============================== */
 ru: {
   "lang.label": "Язык",
+  "sound.on": "Выключить звуковые эффекты", "sound.off": "Включить звуковые эффекты",
   "mobile.home": "Главная", "mobile.practice": "Практика", "mobile.more": "Ещё", "mobile.all": "Все разделы",
   "tg.miniConnect": "Войдите в Lexora, затем подключите Telegram в своём аккаунте. В следующий раз приложение откроется здесь автоматически.",
   "close": "Закрыть", "cancel": "Отмена", "save": "Сохранить", "delete": "Удалить", "edit": "Изменить", "back": "Назад",
@@ -4711,7 +4714,7 @@ ru: {
   "pl.attached": "Ваш примерный уровень ({level}) и, если вы писали, ваш текст будут отправлены вместе с заявкой.",
   "pl.teacherResult": "Тест Lexora: {level} (предварительно)",
   "pl.speakingPending": "Устная речь: проверка на пробном уроке",
-  "kito.h": "Кито рядом", "kito.greet": "Немного поддержки на каждом шаге обучения.", "kito.greetCare": "Сегодня можно не спешить. Кито рядом с вами.", "kito.hide": "Скрыть Кито", "kito.show": "Показать Кито", "kito.close": "Закрыть Кито",
+  "kito.h": "Кито рядом", "kito.greet": "Немного поддержки на каждом шаге обучения.", "kito.greetCare": "Сегодня можно не спешить. Кито рядом с вами.", "kito.hide": "Скрыть Кито", "kito.show": "Показать Кито", "kito.close": "Закрыть Кито", "kito.wave": "Помахать Кито", "kito.waveReply": "Привет! Я здесь, чтобы поддержать тебя.",
   "kito.entry": "Вы сегодня написали запись. Отличная работа!", "kito.entryCare": "Спасибо, что поделились. Двигайтесь в своём темпе.", "kito.practice": "Практика завершена. Отлично!", "kito.test": "Тест завершён. Каждая попытка помогает расти.", "kito.tryAgain": "Было непросто. Давайте разберёмся вместе.", "kito.homework": "Домашнее задание отмечено выполненным. Отлично!",
   "kito.teacherH": "Кито для преподавателей", "kito.teacherGreet": "Спокойный помощник в работе над каждым уроком.", "kito.teacherReview": "Отзыв отправлен. У ученика есть следующий шаг.", "kito.teacherHomework": "Домашнее задание готово для учеников.", "kito.teacherPack": "Практический набор сохранён. Ученикам есть что изучать.", "kito.teacherLesson": "Урок завершён. Можно передохнуть!",
   "lx.navLabel": "Разделы страницы",
