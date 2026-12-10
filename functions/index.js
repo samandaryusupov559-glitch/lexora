@@ -159,6 +159,7 @@ async function chatInfo(chatId, fallback) {
 }
 const controls = require('./bot-controls')({ db, auth: () => admin.auth(), ownerEmail: OWNER, send: sendChat, info: chatInfo, site: SITE, report: sendReport, configureMenu: configureBotMenu });
 const practice = require('./bot-practice')({db, info:chatInfo, send:sendChat, site:SITE});
+const freeTrial=require('./free-trial')({db,auth:()=>admin.auth()});
 const referrals=require('./referrals')({db,auth:()=>admin.auth(),sendUid});
 const adaptive=require('./bot-adaptive')({db,info:chatInfo,send:sendChat});
 async function sendHelp(chatId, fallback) {
@@ -230,9 +231,9 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
   if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(migrate || !state.data()?.initialized || !state.data()?.friendsMenuV1) {
+  if(migrate || !state.data()?.initialized || !state.data()?.trialMenuV1) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true,friendsMenuV1:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true,friendsMenuV1:true,trialMenuV1:true},{merge:true});
   }
 }
 
@@ -245,6 +246,7 @@ async function onCallback(q) {
   const lang = L((q.from && q.from.language_code || '').slice(0, 2));
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
+  if(q.data==='trial:start')return trialMenu(chat.id,lang,true);
   if(/^risk(?:notify|confirm):[A-Za-z0-9_-]{1,48}$/.test(q.data||''))return controls.riskNotify(chat.id,lang,q.data);
   if(/^risk:\d+$/.test(q.data||''))return controls.risk(chat.id,lang,Number(q.data.split(':')[1]));
   if(String(q.data||'').startsWith('ad:'))return adaptive.callback(chat.id,lang,q.data);
@@ -265,6 +267,7 @@ async function onMessage(msg) {
   if (button === 'help') return sendHelp(chatId, lang);
   if (button === 'status') return sendStatus(chatId, lang);
   if(['mission','mistakes','roadmap'].includes(button))return adaptive.open(chatId,lang,button);
+  if(button==='trial')return trialMenu(chatId,lang);
   if (button==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
   if (button) return controls.action(chatId, lang, button);
   const st = text.match(/^\/start(?:\s+(\S+))?/);
@@ -280,6 +283,7 @@ async function onMessage(msg) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
     if(['mission','mistakes','roadmap'].includes(cmd[1]))return adaptive.open(chatId,lang,cmd[1]);
+    if(cmd[1]==='trial')return trialMenu(chatId,lang);
     if(cmd[1]==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
     if(cmd[1]==='cancelpractice') return practice.cancel(chatId,lang);
     if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk','friends'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
@@ -1089,3 +1093,17 @@ exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, r
 exports.onReferralJournal=onDocumentCreated('journals/{uid}',async ev=>referrals.register(ev.params.uid,ev.data?.data()));
 exports.onReferralBalance=onDocumentWritten('balances/{uid}',async ev=>referrals.reconcile(ev.params.uid));
 exports.onReferralPass=onDocumentWritten('passes/{uid}',async ev=>referrals.reconcile(ev.params.uid));
+
+async function trialMenu(chatId,lang,activate=false){
+ const u=await chatInfo(chatId,lang);lang=u.lang;
+ const text=({uz:['🎁 7 kunlik bepul sinov\nPractice Pack + Lexora Daily. Kartadan pul yechilmaydi. Materiallar ustoz tomonidan joylanadi.','Boshlash','Sinov faollashtirildi!','Avval akkauntingizni ulang.','Email manzilingizni tasdiqlang.','Sinov faqat yangi, hali to‘lov qilmagan o‘quvchilar uchun va bir marta beriladi.','Lexora'],ru:['🎁 7 дней бесплатно\nPractice Pack + Lexora Daily. Без списаний. Материалы добавляет преподаватель.','Начать','Пробный доступ активирован!','Подключите аккаунт.','Подтвердите email.','Пробный доступ только для новых учеников без оплаты, один раз.','Lexora'],en:['🎁 7-day free trial\nPractice Pack + Lexora Daily. No charges. Materials are assigned by your teacher.','Start','Trial activated!','Connect your account first.','Verify your email.','One trial per new student who has not paid.','Lexora']}[lang]||[]);
+ if(!u.linked||u.tg.role!=='student')return sendChat(chatId,text[3]);
+ if(!activate)return sendChat(chatId,text[0],{reply_markup:{inline_keyboard:[[{text:text[1],callback_data:'trial:start'}]]}});
+ const result=await freeTrial.start(u.uid);
+ return sendChat(chatId,result.ok?text[2]+'\n'+new Date(result.until).toISOString().slice(0,10):result.error==='verify'?text[4]:text[5],{reply_markup:{inline_keyboard:[[{text:text[6],url:SITE()+'#study'}]]}});
+}
+exports.startFreeTrial=onRequest({cors:CALL_ORIGINS,invoker:'public'},async(req,res)=>{
+ if(req.method!=='POST')return res.status(405).json({ok:false});
+ let uid;try{uid=(await admin.auth().verifyIdToken(String(req.get('authorization')||'').replace(/^Bearer /i,''))).uid;}catch(e){return res.status(401).json({ok:false,error:'auth'});}
+ return res.json(await freeTrial.start(uid));
+});

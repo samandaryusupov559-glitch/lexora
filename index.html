@@ -3499,11 +3499,15 @@ function openOrderOk(uid, id){
 }
 
 /* student */
+function trialCard(){
+ const l=({uz:['7 kun bepul','Practice Pack + Lexora Daily. Avtomatik to‘lov yo‘q. Materiallarni ustoz joylaydi.','Sinovni boshlash','Sinov faollashtirildi!','Emailni tasdiqlang.','Sinov faqat yangi, to‘lov qilmagan o‘quvchilar uchun bir marta beriladi.'],ru:['7 дней бесплатно','Practice Pack + Lexora Daily. Без автосписаний. Материалы добавляет преподаватель.','Начать','Доступ активирован!','Подтвердите email.','Один раз для новых учеников без оплаты.'],en:['7 days free','Practice Pack + Lexora Daily. No automatic charges. Materials assigned by your teacher.','Start trial','Trial activated!','Verify your email.','One trial for new students who have not paid.']}[LANG]||[]);
+ return {l,html:'<section class="card section"><h2>🎁 '+esc(l[0])+'</h2><p>'+esc(l[1])+'</p><button class="btn primary" data-act="free-trial">'+esc(l[2])+'</button></section>'};
+}
 function vMarketS(){
   const items=S.market.items.filter(x=>x.active!==false), mine=(S.myOrders?.items||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(o=>{ const s=S.myOStat?.[o.id]; return {...o, st:ordSt(s), msg:s?.msg||'', file:s?.file||''}; });
   const pm=pmShopS(), pmMine=myPassOrders().slice(0,6);
   return `<div class="page-head"><div><h1>${tr('mk.h')}</h1><p>${tr('mk.stuP')}</p></div></div>${rulesNote()}
-  ${pm}
+  ${trialCard().html}${pm}
   ${items.length?`${pm?`<div class="section"><h2>${tr('pm.more')}</h2>`:'<div>'}<div class="mk-grid">${items.map(x=>mkCard(x,false)).join('')}</div></div>`:pm?'':`<div class="empty"><h3>${tr('mk.noItems')}</h3></div>`}
   ${mine.length||pmMine.length?`<div class="notice info section" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>${tr('sv.inShop',{n:mine.length+pmMine.length})}</span><button class="btn sm primary" data-act="go" data-v="services">${I.cards} ${tr('sv.h')}</button></div>`:''}`;
 }
@@ -8768,6 +8772,7 @@ document.addEventListener('click', async ev => {
       if(selected){ const yes=selected.id===+b.dataset.i; S.view.sbMatchResult=yes?'yes':'no'; if(yes){ pack.cards[S.view.sbMatch]=sbNext(selected,false); sbSavePacks(packs,pack); S.view.sbMatch=-1; } sbReadStudy(); renderMain(); } break; }
     case 'sb-pdf': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); if(pack) sbPrintPack(pack); break; }
     case 'sb-start': sbStart(); break;
+    case 'free-trial': {const {l}=trialCard();b.disabled=true;try{const tok=await S.user.getIdToken();const res=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/startFreeTrial`,{method:'POST',headers:{authorization:'Bearer '+tok}});const j=await res.json();toast(j.ok?l[3]:j.error==='verify'?l[4]:l[5]);if(j.ok)go('services');}catch(e){toast(tr('auth.network'));}finally{b.disabled=false;}break;}
     case 'friends-copy': {const el=$('#friends-link');if(el){el.select();try{await navigator.clipboard.writeText(el.value);}catch(e){document.execCommand('copy');}}break;}
     case 'sign-out': if(S.au) S.au.signOut(S.auth); break;
     case 'login-step': S.view={name:'login',step:b.dataset.s,email:($('#login-email')?.value||S.view.email||'').trim()}; renderMain(); break;

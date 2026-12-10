@@ -131,7 +131,7 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   sent.length = 0; await call(tgMsg(33, '/help')); ok('/help for the owner mentions all requests', /Barcha yangi/.test(last().text));
   sent.length = 0; await call(tgMsg(11, '/status')); ok('/status shows role and teacher', /talaba/.test(last().text) && /Dilso‘z/.test(last().text));
   sent.length = 0; await call(tgMsg(99, '/status')); ok('/status for someone not linked says so', /ulanmagan/.test(last().text));
-  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows eleven student actions', flat(last()).length === 11 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
+  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows twelve student actions', flat(last()).length === 12 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
   store.set('journals/s1',{...store.get('journals/s1'),index:{e1:{title:'My weekend',words:120},e2:{title:'Monday',words:85}}});
   store.set('feedback/s1',{reviews:{e1:{status:'reviewed'},e2:{status:'submitted'}}});
   store.set('hwFor/s1',{items:{h1:{title:'Grammar'},h2:{title:'Reading'}},done:{h1:{at:1}}});
@@ -500,5 +500,6 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   await call(tgMsg(112,'/roadmap'));ok('roadmap shows scored pack',/Native pack/.test(last().text)&&/100%/.test(last().text));await call(tgMsg(99,'/roadmap'));ok('unlinked visitor cannot view roadmap',!/Native pack/.test(last().text));
   await call(tgMsg(112,'/friends'));ok('friends displays student link',/\?ref=s1/.test(last().text));
   const referralUnit=require('./referrals')({db:fakeDb,auth:()=>({getUser:async uid=>({email:uid+'@test.com',metadata:{creationTime:new Date().toISOString()}})}),sendUid:async()=>{}});store.set('journals/inviter',{name:'Inviter'});ok('referral registered',await referralUnit.register('newbie',{referrer:'inviter'}));store.set('balances/newbie',{totalPaid:100000});await referralUnit.reconcile('newbie');await referralUnit.reconcile('newbie');ok('credit counted once',store.get('referralAccounts/inviter').credit===20000);store.set('balances/newbie',{totalPaid:0});await referralUnit.reconcile('newbie');ok('refund reverses credit',store.get('referralAccounts/inviter').credit===0);
+  const trialUnit=require('./free-trial')({db:fakeDb,auth:()=>({getUser:async()=>({emailVerified:true,metadata:{creationTime:new Date().toISOString()}})})});store.set('journals/trial-new',{name:'Trial'});const trialResult=await trialUnit.start('trial-new');ok('trial opens both products for seven days',trialResult.ok&&store.get('passes/trial-new').news.until===store.get('passes/trial-new').study.until);ok('trial cannot repeat',!(await trialUnit.start('trial-new')).ok);ok('trial does not grant speaking minutes',!store.get('passes/trial-new').speak);
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

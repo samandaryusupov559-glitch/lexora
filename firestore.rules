@@ -114,6 +114,10 @@ service cloud.firestore {
 
     // Each student's own balance, copied from the ledger by the teacher's page.
     // The student may read only their own; only the teacher writes.
+    match /freeTrials/{uid} {
+      allow read: if isMe(uid) || isTeacher();
+      allow write: if false;
+    }
     match /referralAccounts/{uid} {
       allow read: if isMe(uid) || isTeacher();
       allow write: if false;
