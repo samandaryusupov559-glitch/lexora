@@ -178,7 +178,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const labels={uz:['7 kun ichida kundalik yozuvi topilmadi','Bajarilmagan vazifalar','Oxirgi test natijasi','Bu sahifada ogohlantirish yo‘q','Bu ko‘rsatkichlar yordamga ehtiyojni bildirishi mumkin, baho emas.'],ru:['Нет записи за 7 дней','Незавершённые задания','Последний результат теста','На этой странице нет предупреждений','Это сигналы для поддержки, а не оценка.'],en:['No diary entry found in 7 days','Pending homework','Latest test score','No alerts on this page','These are support signals, not a judgment.']}[i.lang]||[];
     const linked=(await db.collection('tg').get()).docs.filter(d=>d.data().role==='student');
     page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(linked.length/10)-1)));
-    const rows=[];
+    const rows=[],buttons=[];
     for(const d of linked.slice(page*10,page*10+10)){
       if(await blocked(d.data().chatId,d.id))continue;
       const [j,hw,sc,idx]=await Promise.all(['journals/','hwFor/','passScores/','studyIndex/'].map(async k=>(await db.doc(k+d.id).get()).data()||{}));
@@ -189,10 +189,41 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
       const tests=new Set((idx.sets||[]).filter(v=>v.kind==='test').map(v=>v.id));
       const last=Object.entries(sc.study||{}).filter(([k,v])=>(k.endsWith(':test')||tests.has(k))&&Number(v.n)>0&&Number.isFinite(Number(v.last))).map(([,v])=>v).sort((a,b)=>(b.at||0)-(a.at||0))[0];
       if(last&&last.last/last.n<.5)reasons.push(labels[2]+': '+Math.round(last.last/last.n*100)+'%');
-      if(reasons.length)rows.push(cut(j.name||d.data().name||d.id,80)+'\n• '+reasons.join('\n• '));
+      if(reasons.length){
+        const name=cut(j.name||d.data().name||d.id,80);
+        rows.push(name+'\n• '+reasons.join('\n• '));
+        buttons.push([cb(({uz:'🔔 Eslatma: ',ru:'🔔 Напомнить: ',en:'🔔 Notify: '}[i.lang]||'🔔 ')+cut(name,40),'risknotify:'+d.id)]);
+      }
     }
     const nav=[];if(page)nav.push(cb('←','risk:'+(page-1)));if((page+1)*10<linked.length)nav.push(cb('→','risk:'+(page+1)));
-    return send(chatId,x.risk+' · '+(page+1)+'/'+Math.max(1,Math.ceil(linked.length/10))+'\n\n'+(rows.join('\n\n')||labels[3])+'\n\n'+labels[4],nav.length?markup([nav]):{});
+    return send(chatId,x.risk+' · '+(page+1)+'/'+Math.max(1,Math.ceil(linked.length/10))+'\n\n'+(rows.join('\n\n')||labels[3])+'\n\n'+labels[4],buttons.length||nav.length?markup([...buttons,...(nav.length?[nav]:[])]):{});
+  }
+  async function riskNotify(chatId,lang,value){
+    const i=await info(chatId,lang),x=tr(i.lang);
+    if(!await isOwner(i))return send(chatId,x.denied);
+    const L={uz:['Eslatma yuborilsinmi?','✅ Yuborish','Bekor qilish','Eslatma yuborildi.','Yuborib bo‘lmadi yoki o‘quvchi endi ulanmagan.','Bu so‘rov eskirgan yoki ishlatilgan.'],ru:['Отправить напоминание?','✅ Отправить','Отмена','Напоминание отправлено.','Не удалось отправить или ученик отключён.','Запрос устарел или уже использован.'],en:['Send this reminder?','✅ Send','Cancel','Reminder sent.','Could not send; the student may no longer be linked.','This request has expired or already been used.']}[i.lang]||[];
+    const messages={uz:'🦊 Kito: Salom! Bugun Lexorada ozgina mashq qilishga vaqt ajrating. Kundalik va uyga vazifalaringizni tekshiring. Yordam kerak bo‘lsa, ustozingizga murojaat qiling. Siz uddalaysiz!',ru:'🦊 Кито: Привет! Уделите немного времени занятиям в Lexora сегодня. Проверьте дневник и домашние задания. Если нужна помощь, обратитесь к преподавателю. У вас всё получится!',en:'🦊 Kito: Hello! Take a little time to practise in Lexora today. Check your diary and homework. If you need help, reach out to your teacher. You can do it!'};
+    async function target(uid){
+      if(!/^[A-Za-z0-9_-]{1,48}$/.test(uid))return null;
+      const d=(await db.doc('tg/'+uid).get()).data();
+      if(!d||d.role!=='student'||!d.chatId||await blocked(d.chatId,uid))return null;
+      const u=await info(d.chatId,'uz');
+      return u.linked&&u.uid===uid&&u.tg.role==='student'?{chat:d.chatId,lang:u.lang}:null;
+    }
+    if(value.startsWith('risknotify:')){
+      const uid=value.slice(11),d=await target(uid);
+      if(!d)return send(chatId,L[4]);
+      const j=(await db.doc('journals/'+uid).get()).data()||{},g=(await db.doc('tg/'+uid).get()).data()||{};
+      const token=require('crypto').randomBytes(12).toString('hex');
+      await db.doc('tgRiskConfirm/'+chatId).set({token,uid,at:Date.now()});
+      return send(chatId,L[0]+'\n'+cut(j.name||g.name||uid,80)+'\n\n'+(messages[d.lang]||messages.uz),markup([[cb(L[1],'riskconfirm:'+token),cb(L[2],'risk:0')]]));
+    }
+    const token=value.slice(12),ref=db.doc('tgRiskConfirm/'+chatId);
+    const uid=await db.runTransaction(async tx=>{const p=(await tx.get(ref)).data();if(!p||p.token!==token||Date.now()-p.at>300000)return null;tx.delete(ref);return p.uid;});
+    if(!uid)return send(chatId,L[5]);
+    const d=await target(uid);if(!d)return send(chatId,L[4]);
+    const result=await send(d.chat,messages[d.lang]||messages.uz,markup([[mini(tr(d.lang).open,'home')]]));
+    return send(chatId,result?.ok?L[3]:L[4],markup([[cb(x.risk,'risk:0')]]));
   }
   async function action(chatId,lang,key) {
     const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
@@ -222,5 +253,5 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
   function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes','roadmap']) if(x[key]===text) return key; return null; }
-  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,removed:lang=>tr(lang).removed};
+  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,riskNotify,removed:lang=>tr(lang).removed};
 };

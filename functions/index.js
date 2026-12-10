@@ -244,6 +244,7 @@ async function onCallback(q) {
   const lang = L((q.from && q.from.language_code || '').slice(0, 2));
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
+  if(/^risk(?:notify|confirm):[A-Za-z0-9_-]{1,48}$/.test(q.data||''))return controls.riskNotify(chat.id,lang,q.data);
   if(/^risk:\d+$/.test(q.data||''))return controls.risk(chat.id,lang,Number(q.data.split(':')[1]));
   if(String(q.data||'').startsWith('ad:'))return adaptive.callback(chat.id,lang,q.data);
   if (String(q.data||'').startsWith('pr:')) {await adaptive.clear(chat.id);return practice.callback(chat.id,lang,q.data);}
