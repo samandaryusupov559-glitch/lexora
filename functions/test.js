@@ -62,7 +62,7 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   console.log('Setup and security');
   let r = await call(null, {}, { setup: 'wrong' }); ok('setup needs the key', r.code === 200 && !store.has('site/bot'));
   r = await call(null, {}, { setup: bot._t.setupKey(), hook: 'https://europe-west1-p.cloudfunctions.net/telegram' });
-  ok('first setup hides the bot menus', r.code === 200 && store.get('site/bot').username === 'lexora_test_bot' && store.get('tgSettings/menuVisibility').hidden === true && sent.some(x => x.method === 'setWebhook' && x.url.endsWith('/telegram')) && sent.some(x => x.method === 'setChatMenuButton' && x.menu_button.type === 'commands') && sent.some(x=>x.method==='deleteMyCommands'));
+  ok('first setup enables collapsible keyboards and removes Mini App menu', r.code === 200 && store.get('site/bot').username === 'lexora_test_bot' && store.get('tgSettings/menuVisibility').hidden === false && sent.some(x => x.method === 'setWebhook' && x.url.endsWith('/telegram')) && sent.some(x => x.method === 'setChatMenuButton' && x.menu_button.type === 'commands') && sent.some(x=>x.method==='setMyCommands'));
   store.set('tgSettings/menuVisibility',{hidden:false}); // exercise the existing visible menu flows below
   r = await call(tgMsg(1, '/start'), { 'x-telegram-bot-api-secret-token': 'bad' }); ok('webhook without the secret is refused', r.code === 403);
 
@@ -122,7 +122,7 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   console.log('Menu, help and buttons');
   const flat = m => (m.reply_markup ? (m.reply_markup.inline_keyboard || m.reply_markup.keyboard || []).flat() : []);
   sent.length = 0; await call(tgMsg(99, '/start'));
-  ok('/start shows the intro with Open, Help and Status buttons', /Lexora boti/.test(last().text) && last().reply_markup.is_persistent && flat(last()).some(b => /Yordam/.test(b.text)) && flat(last()).some(b => /Holat/.test(b.text)));
+  ok('/start shows the intro with Open, Help and Status buttons', /Lexora boti/.test(last().text) && last().reply_markup.is_persistent === false && flat(last()).some(b => /Yordam/.test(b.text)) && flat(last()).some(b => /Holat/.test(b.text)));
   sent.length = 0; await call(tgMsg(99, '/help'));
   ok('/help for someone not linked explains how to connect', /ulash/i.test(last().text) && /Telegram’ni ulash/.test(last().text));
   sent.length = 0; await call(tgMsg(11, '/help@lexora_test_bot'));
@@ -131,16 +131,16 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   sent.length = 0; await call(tgMsg(33, '/help')); ok('/help for the owner mentions all requests', /Barcha yangi/.test(last().text));
   sent.length = 0; await call(tgMsg(11, '/status')); ok('/status shows role and teacher', /talaba/.test(last().text) && /Dilso‘z/.test(last().text));
   sent.length = 0; await call(tgMsg(99, '/status')); ok('/status for someone not linked says so', /ulanmagan/.test(last().text));
-  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows six student actions', flat(last()).length === 6 && last().reply_markup.is_persistent && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
+  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows six student actions', flat(last()).length === 6 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
   store.set('journals/s1',{...store.get('journals/s1'),index:{e1:{title:'My weekend',words:120},e2:{title:'Monday',words:85}}});
   store.set('feedback/s1',{reviews:{e1:{status:'reviewed'},e2:{status:'submitted'}}});
   store.set('hwFor/s1',{items:{h1:{title:'Grammar'},h2:{title:'Reading'}},done:{h1:{at:1}}});
   sent.length=0; await call(tgMsg(11,'📈 Natijalarim'));
-  ok('progress shows only the linked student’s real journal and homework totals',/Yozuvlar: 2/.test(last().text)&&/Tekshirilgan: 1/.test(last().text)&&/Yozilgan so‘zlar: 205/.test(last().text)&&/Bajarilmagan vazifalar: 1/.test(last().text)&&last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#home'));
+  ok('progress shows only the linked student’s real journal and homework totals',/Yozuvlar: 2/.test(last().text)&&/Tekshirilgan: 1/.test(last().text)&&/Yozilgan so‘zlar: 205/.test(last().text)&&/Bajarilmagan vazifalar: 1/.test(last().text)&&last().reply_markup.inline_keyboard[0][0].url.endsWith('#home'));
   sent.length=0; await call(tgMsg(99,'/progress')); ok('unlinked visitor cannot see progress',/Avval Lexorada/.test(last().text)&&!/Yozuvlar:/.test(last().text));
   sent.length=0; await call(tgMsg(11,'⋯ Boshqa')); ok('More shows payments, club, Lexora and status',last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:payments')&&last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:club')&&last().reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='menu:status'));
   sent.length=0; await call({callback_query:{id:'cb-more',data:'menu:payments',from:{id:11,language_code:'uz'},message:{chat:{id:11,type:'private'},message_id:7}}});
-  ok('More button opens the student payment page',last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#pay'));
+  ok('More button opens the student payment page',last().reply_markup.inline_keyboard[0][0].url.endsWith('#pay'));
   sent.length = 0; await call({ callback_query: { id: 'cb1', data: 'help', from: { id: 11, language_code: 'uz' }, message: { chat: { id: 11, type: 'private' }, message_id: 5 } } });
   ok('a Help button press is answered and sends help', sent.some(x => x.method === 'answerCallbackQuery' && x.callback_query_id === 'cb1') && /Reply/.test(last().text));
   sent.length = 0; await call({ callback_query: { id: 'cb2', data: 'status', from: { id: 22, language_code: 'uz' }, message: { chat: { id: 22, type: 'private' }, message_id: 6 } } });
@@ -422,19 +422,19 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   const controlButtons = () => last().reply_markup?.inline_keyboard?.flat() || [];
   const confirmAction = () => controlButtons().find(b=>b.callback_data?.startsWith('confirm:')).callback_data;
   sent.length=0; await call(tgMsg(77,'/menu'));
-  ok('owner gets Users and Report in persistent bottom keyboard',last().reply_markup.is_persistent && flat(last()).some(b=>/Foydalanuvchilar/.test(b.text)) && flat(last()).some(b=>/hisobot/.test(b.text)));
+  ok('owner gets Users and Report in persistent bottom keyboard',last().reply_markup.is_persistent === false && flat(last()).some(b=>/Foydalanuvchilar/.test(b.text)) && flat(last()).some(b=>/hisobot/.test(b.text)));
   sent.length=0; await call(tgMsg(11,'/buttons'));
   ok('student cannot change button visibility',/faqat/.test(last().text) && !store.get('tgSettings/menuVisibility').hidden);
   sent.length=0; await call(tgMsg(77,'/buttons'));
   ok('owner gets a single hide-all control',last().reply_markup.inline_keyboard[0][0].callback_data==='buttons:hide');
   sent.length=0; await callback(77,'buttons:hide');
-  ok('hide-all removes student and owner keyboards and the Mini App menu',store.get('tgSettings/menuVisibility').hidden && sent.some(x=>x.chat_id===11&&x.reply_markup?.remove_keyboard) && sent.some(x=>x.chat_id===77&&x.reply_markup?.remove_keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.type==='commands'));
+  ok('hide-all removes student and owner keyboards',store.get('tgSettings/menuVisibility').hidden && sent.some(x=>x.chat_id===11&&x.reply_markup?.remove_keyboard) && sent.some(x=>x.chat_id===77&&x.reply_markup?.remove_keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.type==='commands'));
   sent.length=0; await call(tgMsg(11,'/menu'));
   ok('hidden menu remains hidden on /menu',last().reply_markup.remove_keyboard);
   sent.length=0; await callback(22,'buttons:show');
   ok('a teacher cannot reveal buttons',store.get('tgSettings/menuVisibility').hidden);
   sent.length=0; await callback(77,'buttons:show');
-  ok('show-all restores the keyboard and Mini App menu',!store.get('tgSettings/menuVisibility').hidden && sent.some(x=>x.chat_id===11&&x.reply_markup?.keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.web_app?.url.endsWith('?miniapp=1')));
+  ok('show-all restores the collapsible keyboard without Mini App',!store.get('tgSettings/menuVisibility').hidden && sent.some(x=>x.chat_id===11&&x.reply_markup?.keyboard) && sent.some(x=>x.method==='setChatMenuButton'&&x.menu_button.type==='commands'));
   sent.length=0; await call(tgMsg(11,'/menu'));
   ok('student menu hides owner controls',!flat(last()).some(b=>/Foydalanuvchilar|hisobot/.test(b.text)));
   sent.length=0; await call(tgMsg(11,'/users'));
@@ -480,8 +480,8 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   ok('moving an account removes the old chat mapping',!store.has('tgChats/111') && store.get('tg/s1').chatId===112);
   store.set('tgChats/111',{uid:'s1'}); await call(tgMsg(111,'/status'));
   ok('a stale reverse mapping does not grant account access',/ulanmagan/.test(last().text)); store.delete('tgChats/111');
-  await call(tgMsg(112,'🧠 Practice Packs')); ok('practice button opens supported study route',last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#study'));
-  await call(tgMsg(112,'📚 Домашнее задание')); ok('old-language buttons still open homework',last().reply_markup.inline_keyboard[0][0].web_app.url.endsWith('#homework'));
+  await call(tgMsg(112,'🧠 Practice Packs')); ok('practice button opens supported study route',last().reply_markup.inline_keyboard[0][0].url.endsWith('#study'));
+  await call(tgMsg(112,'📚 Домашнее задание')); ok('old-language buttons still open homework',last().reply_markup.inline_keyboard[0][0].url.endsWith('#homework'));
   store.set('lessons/s1',{links:{a:{date:'2099-12-01',from:'18:30'},b:{date:'2000-01-01',from:'10:00'}}}); await call(tgMsg(112,'/schedule'));
   ok('schedule shows only the student’s upcoming bookings in Tashkent time',/2099-12-01/.test(last().text)&&/18:30/.test(last().text)&&!/2000-01-01/.test(last().text));
   await callback(77,'remove:99'); await callback(77,confirmAction());

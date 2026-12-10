@@ -20,7 +20,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   const cut = (s,n=70) => String(s || '').slice(0,n);
   const markup = rows => ({ reply_markup: { inline_keyboard: rows } });
   const cb = (text,data) => ({text,callback_data:data});
-  const mini = (text, route = '') => ({text,web_app:{url:site()+'?miniapp=1'+(route?'#'+route:'')}});
+  const mini = (text, route = '') => ({text,url:site()+(route?'#'+route:'')});
   async function blocked(chatId, uid) {
     const a = await db.doc('tgAccess/' + chatId).get();
     if (a.exists && a.data().blocked) return true;
@@ -40,7 +40,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['help','more']]
       : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
     if(owner) rows.unshift(['users','report']);
-    return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:true}};
+    return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:false}};
   }
   async function menu(chatId, lang, text) {
     const i=await info(chatId,lang), student=i.linked && i.tg.role==='student';

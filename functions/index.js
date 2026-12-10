@@ -118,7 +118,7 @@ const t = (lang, k, v = {}) => String(T[L(lang)][k] || T.uz[k] || k).replace(/\{
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const btn = (text, url) => ({ reply_markup: { inline_keyboard: [[{ text, url }]] } });
 // the main menu: open the site, help, connection status
-const miniButton = (text, route = '') => ({ text, web_app: { url: SITE() + '?miniapp=1' + (route ? '#' + route : '') } });
+const miniButton = (text, route = '') => ({ text, url: SITE() + (route ? '#' + route : '') });
 const menuKb = async lang => (await db.doc('tgSettings/menuVisibility').get()).data()?.hidden ?? true ? {} : ({ reply_markup: { inline_keyboard: [[miniButton('🌐 Lexora')], [{ text: t(lang, 'btnHelp'), callback_data: 'help' }, { text: t(lang, 'btnStatus'), callback_data: 'status' }]] } });
 const okUrl = u => /^https:\/\/[^\s]+$/.test(String(u || ''));
 
@@ -220,16 +220,16 @@ async function configureBotMenu(hidden) {
     await api(hidden?'deleteMyCommands':'setMyCommands', hidden?{language_code:lang}:{ commands: list(lang), language_code: lang });
     await api('setMyShortDescription', { short_description: ABOUT[lang], language_code: lang });
   }
-  const menu = await api('setChatMenuButton', { menu_button: hidden?{type:'commands'}:{ type: 'web_app', text: 'Lexora', web_app: { url: SITE() + '?miniapp=1' } } });
-  if (!menu.ok) throw new Error('Could not set Telegram Mini App menu button');
+  const menu = await api('setChatMenuButton', { menu_button: {type:'commands'} });
+  if (!menu.ok) throw new Error('Could not reset Telegram menu button');
 }
 async function setupMenu() {
-  const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), hidden=state.data()?.hidden ?? true;
-  if(!state.exists) await ref.set({hidden:true,at:Date.now()});
+  const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
+  if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(!state.data()?.initialized) {
+  if(migrate || !state.data()?.initialized) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true},{merge:true});
   }
 }
 
