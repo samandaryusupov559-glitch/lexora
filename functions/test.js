@@ -131,7 +131,7 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   sent.length = 0; await call(tgMsg(33, '/help')); ok('/help for the owner mentions all requests', /Barcha yangi/.test(last().text));
   sent.length = 0; await call(tgMsg(11, '/status')); ok('/status shows role and teacher', /talaba/.test(last().text) && /Dilso‘z/.test(last().text));
   sent.length = 0; await call(tgMsg(99, '/status')); ok('/status for someone not linked says so', /ulanmagan/.test(last().text));
-  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows seven student actions', flat(last()).length === 7 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
+  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows nine student actions', flat(last()).length === 9 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
   store.set('journals/s1',{...store.get('journals/s1'),index:{e1:{title:'My weekend',words:120},e2:{title:'Monday',words:85}}});
   store.set('feedback/s1',{reviews:{e1:{status:'reviewed'},e2:{status:'submitted'}}});
   store.set('hwFor/s1',{items:{h1:{title:'Grammar'},h2:{title:'Reading'}},done:{h1:{at:1}}});
@@ -496,5 +496,6 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   await callback(77,'users:all:1'); ok('next page provides back navigation',controlButtons().some(b=>b.callback_data==='users:all:0'));
 
   store.set('hwFor/s1',{items:{a:{},b:{}},done:{}}); await call(tgMsg(77,'/risk')); ok('owner risk report shows pending homework',/Bajarilmagan vazifalar: 2/.test(last().text)); await call(tgMsg(112,'/risk')); ok('student cannot see risk report',/faqat/.test(last().text));
+  store.set('feedback/s1',{reviews:{r1:{status:'reviewed',reviewedAt:Date.now()}}});store.set('feedback/s1/reviews/r1',{status:'reviewed',annotations:[{quote:'I goes',correction:'I go',type:'gr'}]});await call(tgMsg(112,'/mistakes'));ok('mistake bank contains reviewed correction',/I goes → I go/.test(last().text));await call(tgMsg(112,'/mission'));await callback(112,'ad:start:mission');await call(tgMsg(112,'I go'));ok('daily mission records result',store.get('tgLearning/s1')?.last?.score===1);await call(tgMsg(99,'/mistakes'));ok('unlinked visitor cannot read corrections',!/I goes/.test(last().text));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

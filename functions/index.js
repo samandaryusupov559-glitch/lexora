@@ -159,6 +159,7 @@ async function chatInfo(chatId, fallback) {
 }
 const controls = require('./bot-controls')({ db, auth: () => admin.auth(), ownerEmail: OWNER, send: sendChat, info: chatInfo, site: SITE, report: sendReport, configureMenu: configureBotMenu });
 const practice = require('./bot-practice')({db, info:chatInfo, send:sendChat, site:SITE});
+const adaptive=require('./bot-adaptive')({db,info:chatInfo,send:sendChat});
 async function sendHelp(chatId, fallback) {
   const i = await chatInfo(chatId, fallback), k = !i.linked ? 'helpG' : i.tg.owner ? 'helpO' : i.tg.role === 'staff' ? 'helpT' : 'helpS';
   return sendChat(chatId, t(i.lang, k), await menuKb(i.lang));
@@ -228,9 +229,9 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
   if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(migrate || !state.data()?.initialized || !state.data()?.riskMenuV1) {
+  if(migrate || !state.data()?.initialized || !state.data()?.adaptiveMenuV1) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true},{merge:true});
   }
 }
 
@@ -244,7 +245,8 @@ async function onCallback(q) {
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
   if(/^risk:\d+$/.test(q.data||''))return controls.risk(chat.id,lang,Number(q.data.split(':')[1]));
-  if (String(q.data||'').startsWith('pr:')) return practice.callback(chat.id,lang,q.data);
+  if(String(q.data||'').startsWith('ad:'))return adaptive.callback(chat.id,lang,q.data);
+  if (String(q.data||'').startsWith('pr:')) {await adaptive.clear(chat.id);return practice.callback(chat.id,lang,q.data);}
   if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend|buttons):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
   if (q.data === 'menu:status') return sendStatus(chat.id, lang);
   if (/^menu:(payments|club)$/.test(q.data || '')) return controls.action(chat.id, lang, q.data.slice(5));
@@ -260,7 +262,8 @@ async function onMessage(msg) {
   const button = !msg.reply_to_message && controls.keyFor(text);
   if (button === 'help') return sendHelp(chatId, lang);
   if (button === 'status') return sendStatus(chatId, lang);
-  if (button==='practice') return practice.list(chatId,lang);
+  if(['mission','mistakes'].includes(button))return adaptive.open(chatId,lang,button);
+  if (button==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
   if (button) return controls.action(chatId, lang, button);
   const st = text.match(/^\/start(?:\s+(\S+))?/);
   if (st) {
@@ -274,12 +277,14 @@ async function onMessage(msg) {
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
-    if(cmd[1]==='practice') return practice.list(chatId,lang);
+    if(['mission','mistakes'].includes(cmd[1]))return adaptive.open(chatId,lang,cmd[1]);
+    if(cmd[1]==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
     if(cmd[1]==='cancelpractice') return practice.cancel(chatId,lang);
     if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {
+    if(!cmd && await adaptive.typed(chatId,lang,text,msg.message_id)) return;
     if(!cmd && await practice.typed(chatId,lang,text)) return;
     const c = await db.doc('tgChats/' + chatId).get();
     return sendChat(chatId, c.exists ? t(lang, 'noReply') : t(lang, 'notLinked'), await menuKb(lang));
