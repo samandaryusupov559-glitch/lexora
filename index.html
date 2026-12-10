@@ -1848,7 +1848,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="learn-zero.css?v=2">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 <link rel="stylesheet" href="student-home.css?v=1">
-<link rel="stylesheet" href="student-sections.css?v=1">
+<link rel="stylesheet" href="student-sections.css?v=2">
 <link rel="stylesheet" href="student-all.css?v=1">
 </head>
 <body>
@@ -1874,6 +1874,7 @@ import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.j
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
 import { ZERO_LESSONS, zeroProgress, zeroCanOpen } from './learn-zero.js?v=1';
+import { buildLearningRoadmap } from './learning-roadmap.js?v=1';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -8795,20 +8796,10 @@ after.entry = () => {
   const eid=S.view.eid; const st=S.myFeedback?.reviews?.[eid]?.status;
   if(st==='reviewed'||st==='revise'){ const seen=new Set(LS.get('seen:'+S.uid,[])); if(!seen.has(eid)){ seen.add(eid); LS.set('seen:'+S.uid,[...seen]); renderNav(); } }
 };
-function roadmapSummary(sets,scores,annotations){
- const groups=[[],[],[]], mistakes={};
- for(const v of (sets||[]).filter(v=>v.on!==false)){
-  const attempts=Object.entries(scores||{}).filter(([k,r])=>(k===v.id||k.startsWith(v.id+':'))&&+r.n>0&&Number.isFinite(+r.last)).map(([,r])=>Math.max(0,Math.min(100,100*r.last/r.n)));
-  const pct=attempts.length?Math.round(attempts.reduce((a,b)=>a+b,0)/attempts.length):null;
-  groups[pct===null?2:pct>=80?1:0].push({title:String(v.title||v.id),level:String(v.level||''),pct});
- }
- for(const v of annotations||[])if(v.type&&v.type!=='good')mistakes[v.type]=(mistakes[v.type]||0)+1;
- return {groups,mistakes:Object.entries(mistakes).sort((a,b)=>b[1]-a[1])};
-}
 const ROADMAP_TEXT={
-uz:{title:'O‘quv yo‘l xaritasi',groups:['Mustahkamlash kerak','Yaxshi natija (80%+)','Hali baholanmagan'],errors:'Ko‘p uchragan xatolar',next:'Keyingi qadam: zaif mavzularni takrorlang, so‘ng baholanmagan materiallarga o‘ting.',note:'Bu Practice Pack natijalari, rasmiy CEFR bahosi emas. Keyingi daraja uchun ustoz bilan yangi mavzularni belgilang.',types:{gr:'Grammatika',t:'Zamonlar',art:'Artikllar',prep:'Predloglar',ww:'So‘z tanlash',sp:'Imlo',p:'Tinish belgilari',wo:'So‘z tartibi',agr:'Moslashuv',st:'Uslub'}},
-ru:{title:'План обучения',groups:['Нужно закрепить','Хороший результат (80%+)','Пока нет оценки'],errors:'Частые ошибки',next:'Повторите слабые темы, затем выполните новые задания.',note:'Это результаты Practice Pack, а не официальная оценка CEFR. Следующий уровень обсудите с преподавателем.',types:{gr:'Грамматика',t:'Времена',art:'Артикли',prep:'Предлоги',ww:'Выбор слов',sp:'Орфография',p:'Пунктуация',wo:'Порядок слов',agr:'Согласование',st:'Стиль'}},
-en:{title:'Learning Roadmap',groups:['Needs practice','Good results (80%+)','Not assessed yet'],errors:'Frequent mistakes',next:'Review weaker topics, then attempt unassessed materials.',note:'Practice Pack results, not an official CEFR assessment. Plan next-level topics with your teacher.',types:{gr:'Grammar',t:'Tenses',art:'Articles',prep:'Prepositions',ww:'Word choice',sp:'Spelling',p:'Punctuation',wo:'Word order',agr:'Agreement',st:'Style'}}
+uz:{title:'O‘quv yo‘l xaritasi',note:'Ustoz rejasi, darslar, uy ishlari, kundalik va testlar bir joyda. Daraja profilga kiritilgan, bu rasmiy CEFR bahosi emas.',intro:'Shaxsiy o‘quv yo‘lingiz',stage:'Darajalar yo‘li',stageNote:'Keyingi darajaga o‘tishni ustozingiz bilan belgilang.',current:'Profilingizdagi daraja',plan:'Ustoz belgilagan reja',planEmpty:'Ustozingiz hali shaxsiy o‘quv rejasini kiritmagan.',zero:'Noldan darslar',homework:'Uy ishlari',journal:'Kundalik',tests:'Ingliz tili testlari',practice:'Practice Pack',done:'bajarildi',reviewed:'tekshirildi',attempted:'ishlandi',noData:'Hali natija yo‘q',errors:'Kundalikdagi ko‘p uchragan xatolar',next:'Keyingi qadam',open:'Ochish',advice:{plan:'Ustozingiz bergan navbatdagi vazifani bajaring.',homework:'Ochiq uy ishini bajaring.',mistakes:'Takrorlangan xatoni ko‘rib chiqing.',learnzero:'Noldan darslarni davom ettiring.',practice:'Mashqni bajaring yoki zaif natijani takrorlang.',write:'Kundalikka yozing va ustoz fikrini oling.'},types:{gr:'Grammatika',t:'Zamonlar',art:'Artikllar',prep:'Predloglar',ww:'So‘z tanlash',sp:'Imlo',p:'Tinish belgilari',wo:'So‘z tartibi',agr:'Moslashuv',st:'Uslub'}},
+ru:{title:'План обучения',note:'План преподавателя, уроки, домашние задания, дневник и тесты в одном месте. Уровень указан в профиле, это не официальная оценка CEFR.',intro:'Ваш учебный путь',stage:'Путь по уровням',stageNote:'Переход на следующий уровень определите с преподавателем.',current:'Уровень в профиле',plan:'План преподавателя',planEmpty:'Преподаватель пока не добавил личный план.',zero:'Уроки с нуля',homework:'Домашние задания',journal:'Дневник',tests:'Тесты по английскому',practice:'Practice Pack',done:'выполнено',reviewed:'проверено',attempted:'пройдено',noData:'Результатов пока нет',errors:'Частые ошибки в дневнике',next:'Следующий шаг',open:'Открыть',advice:{plan:'Выполните следующее задание преподавателя.',homework:'Выполните открытое домашнее задание.',mistakes:'Повторите частую ошибку.',learnzero:'Продолжите уроки с нуля.',practice:'Выполните упражнение или повторите сложное.',write:'Напишите в дневнике и получите отзыв преподавателя.'},types:{gr:'Грамматика',t:'Времена',art:'Артикли',prep:'Предлоги',ww:'Выбор слов',sp:'Орфография',p:'Пунктуация',wo:'Порядок слов',agr:'Согласование',st:'Стиль'}},
+en:{title:'Learning Roadmap',note:'Your teacher’s plan, lessons, homework, journal and tests in one place. The level is from your profile, not an official CEFR assessment.',intro:'Your learning path',stage:'Level path',stageNote:'Decide when to move up a level with your teacher.',current:'Level in your profile',plan:'Teacher’s plan',planEmpty:'Your teacher has not added a personal plan yet.',zero:'Start from zero',homework:'Homework',journal:'Journal',tests:'English tests',practice:'Practice Pack',done:'completed',reviewed:'reviewed',attempted:'attempted',noData:'No results yet',errors:'Frequent journal mistakes',next:'Next step',open:'Open',advice:{plan:'Complete the next task from your teacher.',homework:'Complete an open homework task.',mistakes:'Review a recurring mistake.',learnzero:'Continue the lessons from zero.',practice:'Try a pack or revisit a weaker result.',write:'Write a journal entry and get feedback.'},types:{gr:'Grammar',t:'Tenses',art:'Articles',prep:'Prepositions',ww:'Word choice',sp:'Spelling',p:'Punctuation',wo:'Word order',agr:'Agreement',st:'Style'}}
 };
 
 function roadmapLabel(){return (ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en).title;}
@@ -8862,13 +8853,22 @@ function vFriends(){
 }
 function vRoadmap(){
  const r=ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en;
- const annotations=Object.entries(S.myReviews||{}).filter(([id])=>['reviewed','revise'].includes(S.myFeedback?.reviews?.[id]?.status)).flatMap(([,v])=>v.annotations||[]);
- const m=roadmapSummary(S.myIdx?.sets,S.myScores?.study,annotations);
- const detail={uz:{intro:'Natijalaringiz bir joyda',empty:['Natija paydo bo‘lsa, shu yerda ko‘rinadi.','80% yoki undan yuqori natijalar shu yerda ko‘rinadi.','Ustoz Practice Pack qo‘shganda shu yerda ko‘rinadi.'],none:'Hozircha xatolar qayd etilmagan.',start:'Practice Pack mavjud bo‘lganda natijalar shu yerda paydo bo‘ladi.'},ru:{intro:'Ваши результаты в одном месте',empty:['Результаты появятся здесь после практики.','Результаты от 80% появятся здесь.','Материалы преподавателя появятся здесь.'],none:'Ошибок пока нет.',start:'Результаты появятся после выполнения Practice Pack.'},en:{intro:'Your results in one place',empty:['Results will appear here after practice.','Results of 80% or higher will appear here.','Teacher-assigned packs will appear here.'],none:'No mistakes recorded yet.',start:'Results will appear after you complete a Practice Pack.'}}[LANG];
- const any=m.groups.some(g=>g.length);
- return `<div class="page-head roadmap-head"><div><span class="roadmap-eyebrow">${esc(detail.intro)}</span><h1>${esc(r.title)}</h1><p>${esc(r.note)}</p></div><span class="roadmap-head-art" aria-hidden="true">${I.chart}</span></div>
- <div class="roadmap-grid">${m.groups.map((g,j)=>`<section class="card roadmap-card"><div class="roadmap-card-head"><span class="roadmap-card-icon" aria-hidden="true">${[I.flag,I.spark,I.cards][j]}</span><span class="roadmap-count num">${g.length}</span></div><h2>${esc(r.groups[j])}</h2>${g.length?`<ul class="roadmap-topics">${g.map(v=>`<li><span><strong>${esc(v.title)}</strong>${v.level?`<small>${esc(v.level)}</small>`:''}</span>${v.pct===null?'':`<b class="num">${v.pct}%</b>`}</li>`).join('')}</ul>`:`<p class="roadmap-empty">${esc(detail.empty[j])}</p>`}</section>`).join('')}</div>
- <section class="card section roadmap-next"><div class="roadmap-next-top"><span class="roadmap-next-icon" aria-hidden="true">${I.flag}</span><div><h2>${esc(r.errors)}</h2><p>${m.mistakes.length?m.mistakes.map(([k,n])=>`<span class="roadmap-mistake">${esc(r.types[k]||k)} <b class="num">${n}</b></span>`).join(''):esc(detail.none)}</p></div></div><p class="roadmap-advice">${esc(any?r.next:detail.start)}</p><div class="roadmap-actions"><button class="btn primary" data-act="go" data-v="mistakes">${esc(tr('nav.mistakes'))}</button><button class="btn" data-act="go" data-v="study">Practice Pack</button></div></section>`;
+ const z=zeroProgress(S.myProfile?.learnZero);
+ const m=buildLearningRoadmap({profile:S.myProfile,plan:S.myPlan,homework:S.myHw,entries:S.myEntries,feedback:S.myFeedback,reviews:S.myReviews,runs:S.myRuns,examList:S.examList,sets:S.myIdx?.sets,scores:S.myScores?.study,zero:{completed:z.completed,total:ZERO_LESSONS.length}});
+ const target={plan:'home',homework:'homework',mistakes:'mistakes',learnzero:'learnzero',practice:'study',write:'write'}[m.next.kind];
+ const nextTitle=m.next.kind==='mistakes'?r.types[m.next.title]||m.next.title:m.next.title;
+ const cards=[
+  {title:r.zero,value:`${m.zero.completed}/${m.zero.total}`,detail:r.done,icon:I.spark,view:'learnzero'},
+  {title:r.homework,value:`${m.homework.done}/${m.homework.total}`,detail:r.done,icon:I.hw,view:'homework'},
+  {title:r.journal,value:String(m.journal.total),detail:`${m.journal.reviewed} ${r.reviewed}`,icon:I.pen,view:'home'},
+  {title:r.tests,value:String(m.tests.total),detail:m.tests.average===null?r.noData:`${m.tests.average}%`,icon:I.cards,view:'exams'},
+  {title:r.practice,value:`${m.practice.attempted}/${m.practice.total}`,detail:r.attempted,icon:I.book,view:'study'}
+ ];
+ return `<div class="page-head roadmap-head"><div><span class="roadmap-eyebrow">${esc(r.intro)}</span><h1>${esc(r.title)}</h1><p>${esc(r.note)}</p></div><span class="roadmap-head-art" aria-hidden="true">${I.chart}</span></div>
+ <section class="card roadmap-stages section"><div class="roadmap-section-head"><h2>${esc(r.stage)}</h2><span class="small muted">${esc(r.current)}: <b>${esc(m.level)}</b></span></div><div class="roadmap-levels" aria-label="${esc(r.stage)}">${m.levels.map(l=>`<span class="roadmap-level${l===m.level?' active':''}" ${l===m.level?'aria-current="step"':''}>${esc(l)}</span>`).join('')}</div><p class="small muted">${esc(r.stageNote)}</p></section>
+ <section class="card roadmap-plan section"><div class="roadmap-section-head"><h2>${esc(r.plan)}</h2><span class="num">${m.plan.done}/${m.plan.total} ${esc(r.done)}</span></div><div class="goal" role="progressbar" aria-label="${esc(r.plan)}" aria-valuemin="0" aria-valuemax="${m.plan.total}" aria-valuenow="${m.plan.done}"><i style="width:${m.plan.total?Math.round(m.plan.done/m.plan.total*100):0}%"></i></div>${m.plan.total?`<ul class="roadmap-plan-list">${m.plan.open.slice(0,4).map(x=>`<li>${I.flag}<span>${esc(x.title)}</span></li>`).join('')||`<li>${I.spark}<span>${esc(r.done)}</span></li>`}</ul>`:`<p class="muted">${esc(r.planEmpty)}</p>`}</section>
+ <div class="roadmap-grid section">${cards.map((c,i)=>`<section class="card roadmap-card"><div class="roadmap-card-head"><span class="roadmap-card-icon" aria-hidden="true">${c.icon}</span><span class="roadmap-count num">${esc(c.value)}</span></div><h2>${esc(c.title)}</h2><p class="small muted">${esc(c.detail)}</p>${i===4&&m.practice.items.some(x=>x.pct!==null&&x.pct<80)?`<p class="small muted">${esc(m.practice.items.find(x=>x.pct!==null&&x.pct<80).title)}</p>`:''}<button class="btn sm" data-act="go" data-v="${c.view}">${esc(r.open)}</button></section>`).join('')}</div>
+ <section class="card section roadmap-next"><div class="roadmap-next-top"><span class="roadmap-next-icon" aria-hidden="true">${I.flag}</span><div><h2>${esc(r.next)}</h2><p>${esc(r.advice[m.next.kind])}${nextTitle?` <strong>${esc(nextTitle)}</strong>`:''}</p></div></div><div class="roadmap-actions"><button class="btn primary" data-act="go" data-v="${target}">${esc(r.open)}</button></div>${m.journal.mistakes.length?`<p class="roadmap-advice">${esc(r.errors)}: ${m.journal.mistakes.slice(0,3).map(([k,n])=>`${esc(r.types[k]||k)} (${n})`).join(' · ')}</p>`:''}</section>`;
 }
 function vMistakes(){
   const items=[]; for(const [eid,rv] of Object.entries(S.myReviews)){ const st=S.myFeedback?.reviews?.[eid]?.status; if(st!=='reviewed'&&st!=='revise') continue; const e=S.myEntries[eid]; for(const a of rv.annotations||[]) items.push({...a,date:e?.date||'',eid}); }
