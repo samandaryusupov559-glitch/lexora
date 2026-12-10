@@ -6,6 +6,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     en: { users:'👥 Users', report:'📈 Daily Report', practice:'🧠 Practice Packs', homework:'📚 Homework', schedule:'🗓 Lesson Schedule', progress:'📈 My Progress', more:'⋯ More', progressH:'📈 My progress', entries:'Journal entries', reviewed:'Reviewed entries', written:'Words written', pending:'Homework to do', progressEmpty:'Start your first journal entry in Lexora.', moreH:'What else would you like to open?', payments:'💳 Payments', club:'🗣 Speaking Club', help:'❓ Help', status:'📊 Status', open:'🌐 Lexora', menu:'📋 Menu', denied:'Only the Lexora owner can do this.', removed:'🚫 Bot access is closed. Contact your teacher to reconnect.', title:'👥 Bot users', note:'Linked accounts, trial requests and people who contacted the bot. Last bot activity is not lesson attendance.', empty:'No users found.', linked:'Connected', guest:'Unlinked / trial', blocked:'Access removed', last:'Last bot activity', unknown:'Unknown', remove:'🚫 Remove access', restore:'♻️ Restore access', confirm:'Confirm', cancel:'Cancel', question:'Bot notifications and replies will stop. Study records will stay. Remove access?', done:'✅ Access removed.', restored:'✅ Access restored. The user can reconnect Telegram from Lexora.', protected:'The owner cannot be removed.', stale:'This action expired. Open the list again.', all:'All', noLessons:'No upcoming booked lessons.', scheduleNote:'Tashkent time · booked lessons', connect:'Connect Telegram from Lexora first.', teacher:'Teacher', student:'Student', owner:'Owner', back:'← Users', changed:'The connection changed. Refresh the list.' }
   };
   for(const [l,v] of Object.entries({uz:'🛍 Do‘kon',ru:'🛍 Магазин',en:'🛍 Shop'})) TEXT[l].shop=v;
+  for(const [l,v] of Object.entries({uz:'🚦 Faollik nazorati',ru:'🚦 Активность учеников',en:'🚦 Student Risk Alert'})) TEXT[l].risk=v;
   const tr = l => TEXT[l] || TEXT.uz;
   const VIS_TEXT = {
     uz: {title:'🎛 Bot menyusi',hide:'🙈 Barcha tugmalarni yashirish',show:'✅ Tugmalarni ko‘rsatish',hidden:'Bot menyusi hozir yashirilgan.',visible:'Bot menyusi hozir ko‘rinadi.',updated:'🔄 Bot menyusi yangilandi.',ownerHidden:'🔄 Bot menyusi yashirildi. Qayta ko‘rsatish uchun /buttons yuboring.'},
@@ -40,7 +41,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(hidden) return {reply_markup:{remove_keyboard:true}};
     const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['shop','help'],['more']]
       : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
-    if(owner) rows.unshift(['users','report']);
+    if(owner) rows.unshift(['users','report'],['risk']);
     return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:false}};
   }
   async function menu(chatId, lang, text) {
@@ -169,8 +170,31 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     });
     return send(chatId,x[result],markup([[cb(x.back,'users:all:0')]]));
   }
+  async function risk(chatId,lang,page=0){
+    const i=await info(chatId,lang),x=tr(i.lang);
+    if(!await isOwner(i))return send(chatId,x.denied);
+    const labels={uz:['7 kun ichida kundalik yozuvi topilmadi','Bajarilmagan vazifalar','Oxirgi test natijasi','Bu sahifada ogohlantirish yo‘q','Bu ko‘rsatkichlar yordamga ehtiyojni bildirishi mumkin, baho emas.'],ru:['Нет записи за 7 дней','Незавершённые задания','Последний результат теста','На этой странице нет предупреждений','Это сигналы для поддержки, а не оценка.'],en:['No diary entry found in 7 days','Pending homework','Latest test score','No alerts on this page','These are support signals, not a judgment.']}[i.lang]||[];
+    const linked=(await db.collection('tg').get()).docs.filter(d=>d.data().role==='student');
+    page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(linked.length/10)-1)));
+    const rows=[];
+    for(const d of linked.slice(page*10,page*10+10)){
+      if(await blocked(d.data().chatId,d.id))continue;
+      const [j,hw,sc,idx]=await Promise.all(['journals/','hwFor/','passScores/','studyIndex/'].map(async k=>(await db.doc(k+d.id).get()).data()||{}));
+      const reasons=[], dates=Object.values(j.index||{}).map(e=>Number(e.at||e.createdAt)||Date.parse(e.date||'')).filter(Number.isFinite);
+      if(!dates.length||Math.max(...dates)<Date.now()-7*86400000)reasons.push(labels[0]);
+      const pending=Object.keys(hw.items||{}).filter(k=>!hw.done?.[k]).length;
+      if(pending>=2)reasons.push(labels[1]+': '+pending);
+      const tests=new Set((idx.sets||[]).filter(v=>v.kind==='test').map(v=>v.id));
+      const last=Object.entries(sc.study||{}).filter(([k,v])=>(k.endsWith(':test')||tests.has(k))&&Number(v.n)>0&&Number.isFinite(Number(v.last))).map(([,v])=>v).sort((a,b)=>(b.at||0)-(a.at||0))[0];
+      if(last&&last.last/last.n<.5)reasons.push(labels[2]+': '+Math.round(last.last/last.n*100)+'%');
+      if(reasons.length)rows.push(cut(j.name||d.data().name||d.id,80)+'\n• '+reasons.join('\n• '));
+    }
+    const nav=[];if(page)nav.push(cb('←','risk:'+(page-1)));if((page+1)*10<linked.length)nav.push(cb('→','risk:'+(page+1)));
+    return send(chatId,x.risk+' · '+(page+1)+'/'+Math.max(1,Math.ceil(linked.length/10))+'\n\n'+(rows.join('\n\n')||labels[3])+'\n\n'+labels[4],nav.length?markup([nav]):{});
+  }
   async function action(chatId,lang,key) {
     const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
+    if(key==='risk') return risk(chatId,lang);
     if(key==='users') return list(chatId,lang);
     if(key==='placement') return list(chatId,lang,0,'placement');
     if(key==='report') return await isOwner(i)?report(chatId):send(chatId,x.denied);
@@ -195,6 +219,6 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const routes={shop:'market',practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
-  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop']) if(x[key]===text) return key; return null; }
-  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,removed:lang=>tr(lang).removed};
+  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk']) if(x[key]===text) return key; return null; }
+  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,removed:lang=>tr(lang).removed};
 };

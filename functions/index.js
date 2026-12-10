@@ -228,9 +228,9 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
   if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(migrate || !state.data()?.initialized || !state.data()?.practiceMenuV1) {
+  if(migrate || !state.data()?.initialized || !state.data()?.riskMenuV1) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true},{merge:true});
   }
 }
 
@@ -243,6 +243,7 @@ async function onCallback(q) {
   const lang = L((q.from && q.from.language_code || '').slice(0, 2));
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
+  if(/^risk:\d+$/.test(q.data||''))return controls.risk(chat.id,lang,Number(q.data.split(':')[1]));
   if (String(q.data||'').startsWith('pr:')) return practice.callback(chat.id,lang,q.data);
   if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend|buttons):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
   if (q.data === 'menu:status') return sendStatus(chat.id, lang);
@@ -275,7 +276,7 @@ async function onMessage(msg) {
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
     if(cmd[1]==='practice') return practice.list(chatId,lang);
     if(cmd[1]==='cancelpractice') return practice.cancel(chatId,lang);
-    if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
+    if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {

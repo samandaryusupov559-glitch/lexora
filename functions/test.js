@@ -495,5 +495,6 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   await callback(77,'users:all:0'); ok('long roster provides next-page button',controlButtons().some(b=>b.callback_data==='users:all:1'));
   await callback(77,'users:all:1'); ok('next page provides back navigation',controlButtons().some(b=>b.callback_data==='users:all:0'));
 
+  store.set('hwFor/s1',{items:{a:{},b:{}},done:{}}); await call(tgMsg(77,'/risk')); ok('owner risk report shows pending homework',/Bajarilmagan vazifalar: 2/.test(last().text)); await call(tgMsg(112,'/risk')); ok('student cannot see risk report',/faqat/.test(last().text));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
