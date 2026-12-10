@@ -1841,7 +1841,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="guest-refresh.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=2">
-<link rel="stylesheet" href="learn-zero.css?v=1">
+<link rel="stylesheet" href="learn-zero.css?v=2">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 </head>
 <body>
@@ -1867,6 +1867,7 @@ import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.j
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
 import { ZERO_LESSONS, zeroProgress, zeroCanOpen } from './learn-zero.js?v=1';
+import { playZeroSound, stopZeroSound } from './learn-zero-sound.js?v=1';
 /* ---------------- constants ---------------- */
 const TYPES = [['gr','Gr'],['t','T'],['art','Art'],['prep','Prep'],['ww','WW'],['sp','Sp'],['p','P'],['wo','WO'],['agr','Agr'],['st','St'],['good','★']]
   .map(([k,code])=>({k, code, get name(){ return tr('type.'+k); }}));
@@ -2184,9 +2185,9 @@ const S = {
   lg:{settings:{fee:600000,lessons:12,minutes:80}, draft:null, students:[], payments:[], bal:{}, month:curYM(), filter:'all', q:'', loaded:{}, err:null},
 };
 const EDIT_VIEWS = new Set(['review','write','prompt','bank','setup','login','newsEdit','setEdit','me','verify','club','chat','learnzero']);
-function teardown(){ S.zeroRun=null; window.speechSynthesis?.cancel?.(); S.unsubs.forEach(u=>{try{u()}catch(e){}}); S.unsubs=[]; closePop(); closeDlg(); }
+function teardown(){ S.zeroRun=null; window.speechSynthesis?.cancel?.(); stopZeroSound(); S.unsubs.forEach(u=>{try{u()}catch(e){}}); S.unsubs=[]; closePop(); closeDlg(); }
 function refresh(){ clubSync(); libSync(); enrollLangsSoon(); if(S.leaves && Object.keys(S.leaves).length) setTimeout(finishLeaves, 1500); if(S.role==='owner') joinSync(); renderTop(); renderNav(); if(!EDIT_VIEWS.has(S.view.name) && !busyNow()) renderMain(); drawChat(); if(S.mode==='teacher' && S.role!=='staff'){ ratingScheduleSync(); centreScheduleSync(); asgSoon(); } }
-function go(name, extra={}){ if(S.view.name==='learnzero' && name!=='learnzero'){S.zeroRun=null;window.speechSynthesis?.cancel?.();} closePop(); S.view={name,...extra}; renderNav(); renderMain(); window.scrollTo({top:0}); }
+function go(name, extra={}){ if(S.view.name==='learnzero' && name!=='learnzero'){S.zeroRun=null;window.speechSynthesis?.cancel?.();stopZeroSound();} closePop(); S.view={name,...extra}; renderNav(); renderMain(); window.scrollTo({top:0}); }
 
 /* ---------------- boot ---------------- */
 /* ---------------- Firebase adapter (same API as the in-memory store) ---------------- */
@@ -8756,24 +8757,27 @@ function zeroHomeCard(){
  const p=zeroProgress(S.myProfile?.learnZero);
  return `<section class="zero-home-card section"><div><strong>Lexora Learn · 0-daraja</strong><p class="small muted">Ingliz tilini noldan, o‘zbekcha izohlar bilan o‘rganing. ${p.completed}/${ZERO_LESSONS.length} dars yakunlangan.</p></div><button class="btn primary" data-act="go" data-v="learnzero">${p.completed?'Davom etish':'Boshlash'}</button></section>`;
 }
+const zeroSoundKey=()=> 'zero:muted:'+(S.uid||'demo');
+const zeroSoundEnabled=()=> !LS.get(zeroSoundKey(),false);
 function vLearnZero(){
  if(S.mode!=='student') return '';
  const p=zeroProgress(S.myProfile?.learnZero), run=S.zeroRun, lesson=ZERO_LESSONS.find(l=>l.id===run?.id);
- const header=`<div class="zero-head"><div><span class="label">LEXORA LEARN · 0-DARAJA</span><h1>Ingliz tili — noldan</h1><p>Qisqa darslar, o‘zbekcha tushuntirish va har qadamda mashq.</p></div><button class="btn" data-act="zero-exit">Darslar ro‘yxati</button></div>`;
+ const header=`<div class="zero-head"><div><span class="label">LEXORA LEARN · 0-DARAJA</span><h1>Ingliz tili — noldan</h1><p>Qisqa darslar, o‘zbekcha tushuntirish va har qadamda mashq.</p></div><div class="zero-controls"><button class="btn sm" data-act="zero-sound" aria-pressed="${zeroSoundEnabled()}" aria-label="Ovozli mashqlarni ${zeroSoundEnabled()?'o‘chirish':'yoqish'}">${zeroSoundEnabled()?'🔊 Ovoz yoqilgan':'🔇 Ovoz o‘chiq'}</button><button class="btn sm" data-act="zero-exit">Darslar ro‘yxati</button></div></div>`;
  if(!lesson){
   return header+`<div class="zero-card"><strong>${p.completed}/${ZERO_LESSONS.length} dars tugallandi</strong><div class="zero-track" role="progressbar" aria-valuenow="${p.completed}" aria-valuemin="0" aria-valuemax="${ZERO_LESSONS.length}"><span style="width:${p.completed/ZERO_LESSONS.length*100}%"></span></div><p class="muted">Har darsdan keyin keyingisi ochiladi. Ovozli savolni qayta eshitishingiz mumkin.</p></div><div class="zero-list section">${ZERO_LESSONS.map((l,i)=>{const locked=!zeroCanOpen(S.myProfile?.learnZero,l.id), done=p.scores[l.id]>=3;return `<button type="button" class="zero-tile${done?' done':''}" data-act="zero-open" data-id="${l.id}" ${locked?'disabled':''}><span class="zero-step">${done?'✓':locked?'🔒':i+1}</span><span><strong>${i+1}. ${esc(l.title)}</strong><small>${esc(l.goal)}${done?' · '+p.scores[l.id]+'/'+l.questions.length+' to‘g‘ri':''}</small></span></button>`;}).join('')}</div>`;
  }
  if(run.i===-1){
-  return header+`<div class="zero-card"><span class="label">${esc(lesson.title)}</span><h2 style="margin:10px 0">${esc(lesson.goal)}</h2><p class="muted">Avval so‘zlarni tinglang. Tayyor bo‘lsangiz, 4 ta savolga javob bering.</p><div style="margin:24px 0">${lesson.words.map(([word,meaning])=>`<div class="zero-word"><b lang="en">${esc(word)}</b><span>${esc(meaning)}</span><button class="btn sm" data-act="zero-say" data-text="${esc(word.replace('…',''))}" aria-label="${esc(word)} so‘zini tinglash">🔊 Tinglash</button></div>`).join('')}</div><button class="btn primary" data-act="zero-begin">Mashqni boshlash</button></div>`;
+  return header+`<div class="zero-card"><span class="label">${esc(lesson.title)}</span><h2 style="margin:10px 0">${esc(lesson.goal)}</h2><p class="muted">Avval so‘zlarni tinglang. Tayyor bo‘lsangiz, 4 ta savolga javob bering.</p><div style="margin:24px 0">${lesson.words.map(([word,meaning])=>`<div class="zero-word"><b lang="en">${esc(word)}</b><span>${esc(meaning)}</span><button class="btn sm" data-act="zero-say" data-text="${esc(word.replace('…',''))}" aria-label="${esc(word)} so‘zini tinglash" ${zeroSoundEnabled()?'':'disabled'}>🔊 Tinglash</button></div>`).join('')}</div><button class="btn primary" data-act="zero-begin">Mashqni boshlash</button></div>`;
  }
  if(run.i>=lesson.questions.length){
   const score=run.answers.filter(Boolean).length, pass=score>=3;
   return header+`<div class="zero-card"><h2>${pass?'Barakalla!':'Yana bir bor urinib ko‘ring'}</h2><p style="margin:12px 0">${score}/${lesson.questions.length} to‘g‘ri javob. ${pass?'Keyingi dars ochiladi.':'O‘rganish uchun xatolarni ko‘rib, darsni takrorlang.'}</p>${run.error?`<p class="zero-feedback" role="alert">Natijani saqlab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.</p>`:''}<button class="btn primary" data-act="zero-save" ${run.saving?'disabled':''}>${run.saving?'Saqlanmoqda…':'Natijani saqlash'}</button> <button class="btn" data-act="zero-retry">Qayta mashq qilish</button></div>`;
  }
  const q=lesson.questions[run.i];
- return header+`<div class="zero-card"><span class="label">${esc(lesson.title)} · ${run.i+1}/${lesson.questions.length}</span><div class="zero-track" role="progressbar" aria-valuenow="${run.i+1}" aria-valuemin="0" aria-valuemax="${lesson.questions.length}"><span style="width:${(run.i+1)/lesson.questions.length*100}%"></span></div><h2>${esc(q.ask)}</h2>${q.say?`<div style="margin-top:16px"><button class="btn" data-act="zero-say" data-text="${esc(q.say)}">🔊 ${q.listen?'Ovozni eshitish':'Talaffuzni eshitish'}</button>${q.listen?` <button class="btn ghost sm" data-act="zero-show-sound">Matnni ko‘rsatish</button>${run.showSound||!('speechSynthesis' in window)?`<p lang="en" style="margin-top:8px">${esc(q.say)}</p>`:''}`:''}</div>`:''}<div class="zero-choices">${q.choices.map((c,j)=>`<button type="button" data-act="zero-answer" data-answer="${j}" ${run.selected!==null?'disabled':''} class="${run.selected!==null?(j===q.answer?'correct':j===run.selected?'wrong':''):''}">${esc(c)}</button>`).join('')}</div>${run.selected!==null?`<div class="zero-feedback" role="status"><strong>${run.selected===q.answer?'To‘g‘ri!':'Yaxshi urinish!'}</strong><p>${esc(q.explain)}</p></div><button class="btn primary" data-act="zero-next">${run.i===lesson.questions.length-1?'Natijani ko‘rish':'Davom etish'}</button>`:''}</div>`;
+ return header+`<div class="zero-card"><span class="label">${esc(lesson.title)} · ${run.i+1}/${lesson.questions.length}</span><div class="zero-track" role="progressbar" aria-valuenow="${run.i+1}" aria-valuemin="0" aria-valuemax="${lesson.questions.length}"><span style="width:${(run.i+1)/lesson.questions.length*100}%"></span></div><h2>${esc(q.ask)}</h2>${q.say?`<div style="margin-top:16px"><button class="btn" data-act="zero-say" data-text="${esc(q.say)}" ${zeroSoundEnabled()?'':'disabled'}>🔊 ${q.listen?'Ovozni eshitish':'Talaffuzni eshitish'}</button>${q.listen?` <button class="btn ghost sm" data-act="zero-show-sound">Matnni ko‘rsatish</button>${run.showSound||!('speechSynthesis' in window)?`<p lang="en" style="margin-top:8px">${esc(q.say)}</p>`:''}`:''}</div>`:''}<div class="zero-choices">${q.choices.map((c,j)=>`<button type="button" data-act="zero-answer" data-answer="${j}" ${run.selected!==null?'disabled':''} class="${run.selected!==null?(j===q.answer?'correct':j===run.selected?'wrong':''):''}">${esc(c)}</button>`).join('')}</div>${run.selected!==null?`<div class="zero-feedback" role="status"><strong>${run.selected===q.answer?'To‘g‘ri!':'Yaxshi urinish!'}</strong><p>${esc(q.explain)}</p></div><button class="btn primary" data-act="zero-next">${run.i===lesson.questions.length-1?'Natijani ko‘rish':'Davom etish'}</button>`:''}</div>`;
 }
 function zeroSay(text){
+ if(!zeroSoundEnabled()) return;
  if(!('speechSynthesis' in window)){toast('Bu qurilmada ovoz mavjud emas. Matnni o‘qib davom eting.');return;}
  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.82;speechSynthesis.speak(u);
 }
@@ -8848,13 +8852,14 @@ document.addEventListener('click', async ev => {
   if(!b) return;
   const act=b.dataset.act, R=S.review;
   switch(act){
-    case 'zero-exit': S.zeroRun=null; window.speechSynthesis?.cancel?.(); renderMain(); break;
+    case 'zero-sound': LS.set(zeroSoundKey(),zeroSoundEnabled()); if(!zeroSoundEnabled()){window.speechSynthesis?.cancel?.();stopZeroSound();} renderMain(); break;
+    case 'zero-exit': S.zeroRun=null; window.speechSynthesis?.cancel?.(); stopZeroSound(); renderMain(); break;
     case 'zero-open': if(S.mode==='student' && zeroCanOpen(S.myProfile?.learnZero,b.dataset.id)){S.zeroRun={id:b.dataset.id,i:-1,answers:[],selected:null,showSound:false};renderMain();} break;
     case 'zero-begin': if(S.zeroRun){S.zeroRun.i=0;renderMain();} break;
     case 'zero-say': zeroSay(b.dataset.text); break;
     case 'zero-show-sound': if(S.zeroRun){S.zeroRun.showSound=true;renderMain();} break;
-    case 'zero-answer': if(S.zeroRun && S.zeroRun.i>=0 && S.zeroRun.selected===null){const q=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id)?.questions[S.zeroRun.i];if(!q)break;S.zeroRun.selected=Number(b.dataset.answer);S.zeroRun.answers[S.zeroRun.i]=S.zeroRun.selected===q.answer;renderMain();} break;
-    case 'zero-next': if(S.zeroRun && S.zeroRun.selected!==null){S.zeroRun.i++;S.zeroRun.selected=null;S.zeroRun.showSound=false;renderMain();} break;
+    case 'zero-answer': if(S.zeroRun && S.zeroRun.i>=0 && S.zeroRun.selected===null){const q=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id)?.questions[S.zeroRun.i];if(!q)break;S.zeroRun.selected=Number(b.dataset.answer);S.zeroRun.answers[S.zeroRun.i]=S.zeroRun.selected===q.answer;playZeroSound(S.zeroRun.answers[S.zeroRun.i]?'correct':'retry',zeroSoundEnabled());renderMain();} break;
+    case 'zero-next': if(S.zeroRun && S.zeroRun.selected!==null){S.zeroRun.i++;S.zeroRun.selected=null;S.zeroRun.showSound=false;const lesson=ZERO_LESSONS.find(l=>l.id===S.zeroRun.id);if(lesson&&S.zeroRun.i===lesson.questions.length&&S.zeroRun.answers.filter(Boolean).length>=3)playZeroSound('complete',zeroSoundEnabled());renderMain();} break;
     case 'zero-retry': if(S.zeroRun){S.zeroRun={id:S.zeroRun.id,i:-1,answers:[],selected:null,showSound:false};renderMain();} break;
     case 'zero-save': await zeroSave(); break;
     case 'promo-new': if(S.role==='owner'){S.view.promoEdit='';renderMain();} break;
