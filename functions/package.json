@@ -7,7 +7,7 @@
     "node": "22"
   },
   "scripts": {
-    "test": "node test.js"
+    "test": "node test.js && node --test promo-codes.test.js"
   },
   "dependencies": {
     "firebase-admin": "^12.7.0",

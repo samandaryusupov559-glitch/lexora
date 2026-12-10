@@ -1109,3 +1109,27 @@ exports.startFreeTrial=onRequest({cors:CALL_ORIGINS,invoker:'public'},async(req,
  let uid;try{uid=(await admin.auth().verifyIdToken(String(req.get('authorization')||'').replace(/^Bearer /i,''))).uid;}catch(e){return res.status(401).json({ok:false,error:'auth'});}
  return res.json(await freeTrial.start(uid));
 });
+
+const promoCodes = require('./promo-codes')({ db });
+exports.promoCode = onRequest({ cors: CALL_ORIGINS, invoker: 'public' }, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ ok: false });
+  let token;
+  try { token = await admin.auth().verifyIdToken(String(req.get('authorization') || '').replace(/^Bearer /i, '')); }
+  catch (e) { return res.status(401).json({ ok: false, error: 'auth' }); }
+  if (!token.email_verified || token.firebase?.sign_in_provider === 'anonymous') return res.status(403).json({ ok: false, error: 'auth' });
+  const { action, code, uid } = req.body || {};
+  try {
+    if (action === 'check') return res.json(await promoCodes.check(token.uid, code));
+    if (action === 'request') return res.json(await promoCodes.request(token.uid, code));
+    const owner = String(token.email || '').toLowerCase() === OWNER();
+    if (action === 'approve' || action === 'reject') {
+      if (!owner) return res.status(403).json({ ok: false, error: 'auth' });
+      return res.json(await promoCodes.decide(owner, uid, code, action === 'approve', Number(req.body?.base)));
+    }
+    return res.status(400).json({ ok: false, error: 'action' });
+  } catch (e) {
+    logger.error('promoCode request failed', e);
+    return res.status(500).json({ ok: false, error: 'server' });
+  }
+});
