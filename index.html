@@ -1844,7 +1844,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="editorial-landing.css?v=3">
 <link rel="stylesheet" href="guest-refresh.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
-<link rel="stylesheet" href="kito.css?v=2">
+<link rel="stylesheet" href="kito.css?v=3">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 </head>
 <body>
@@ -1865,7 +1865,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.10-sounds';
+import { LANGS, DICT } from './i18n.js?v=2026.12.10-kito-sounds';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
@@ -1977,16 +1977,20 @@ function soundButton(){
 }
 const kitoKey=()=> 'kito:hidden:'+(S.uid||'demo');
 const kitoOn=()=> ['student','teacher'].includes(S.mode) && !LS.get(kitoKey(),false);
+function kitoFigure(kind='happy', eager=false){
+  const care=kind==='care';
+  return `<span class="kito-figure${care?' is-care':''}" aria-hidden="true"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="${eager?'eager':'lazy'}"><span class="kito-spark one">✦</span><span class="kito-spark two">✦</span><span class="kito-spark three">✧</span></span>`;
+}
 function kitoHome(mood){
   if(!kitoOn()) return `<button class="btn ghost sm kito-restore" data-act="kito-toggle">${tr('kito.show')}</button>`;
   const teacher=S.mode==='teacher', care=!teacher && ['rainy','stormy'].includes(mood);
-  return `<section class="kito-home section${teacher?' teacher':''}"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="lazy"><div><h2>${tr(teacher?'kito.teacherH':'kito.h')}</h2><p>${tr(teacher?'kito.teacherGreet':care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
+  return `<section class="kito-home section${teacher?' teacher':''}${care?' care':''}"><button class="kito-wave" type="button" data-act="kito-wave" aria-label="${tr('kito.wave')}">${kitoFigure(care?'care':'happy')}</button><div><h2>${tr(teacher?'kito.teacherH':'kito.h')}</h2><p>${tr(teacher?'kito.teacherGreet':care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
 }
 function kitoReact(kind,key){
   if(!kitoOn() || ['review','call'].includes(S.view.name)) return;
   const el=$('#kito-reaction'); if(!el) return;
-  clearTimeout(kitoReact._t); el.className='kito-reaction'+(kind==='care'?' care':'');
-  el.innerHTML=`<img src="assets/kito/${kind==='care'?'care':'happy'}.png" alt=""><p>${tr(key)}</p><button class="kito-close" data-act="kito-close" aria-label="${tr('kito.close')}">×</button>`;
+  clearTimeout(kitoReact._t); el.className='kito-reaction '+(kind==='care'?'care':kind==='celebrate'?'celebrate':'happy');
+  el.innerHTML=`${kitoFigure(kind,true)}<p>${tr(key)}</p><button class="kito-close" data-act="kito-close" aria-label="${tr('kito.close')}">×</button>`;
   el.hidden=false; kitoReact._t=setTimeout(()=>{el.hidden=true;},4800);
 }
 /* ---------------- language ---------------- */
@@ -4931,7 +4935,7 @@ function vQuiz(s){
   const head=`<div class="page-head"><div><span class="label">${practiceTr('st.k.quiz')} · ${esc(s.level||'')}</span><h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}</div>
     <div class="st-prog wide"><span class="small muted num">${Math.min(Q.i+1,n)} / ${n}</span><div class="goal"><i style="width:${n?Math.min(Q.i,n)/n*100:0}%"></i></div></div></div>`;
   if(!n) return head+`<div class="empty"><h3>${practiceTr('st.noQs')}</h3></div>`;
-  if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n).then(ok=>{ if(ok && S.view.name==='set') kitoReact('happy',sc*2<n?'kito.test':'kito.practice'); }); }
+  if(Q.i>=n){ const sc=Q.ans.filter(a=>a?.ok).length; if(!Q.saved){ Q.saved=true; stSaveResult(s, sc, n).then(ok=>{ if(ok && S.view.name==='set') kitoReact(sc*2<n?'care':sc*5>=n*4?'celebrate':'happy',sc*2<n?'kito.test':'kito.practice'); }); }
     return head+stResult(sc, n, qs, Q.ans.map(a=>a?.v), 'qz-restart'); }
   const q=qs[Q.i], a=Q.ans[Q.i];
   return head+`<div class="card qz"><p class="qz-q">${qHTML(q.q)}</p>
@@ -8842,6 +8846,7 @@ document.addEventListener('click', async ev => {
   const act=b.dataset.act, R=S.review;
   switch(act){
     case 'sound-toggle': LS.set('sound:enabled',!soundEnabled()); renderTop(); if(soundEnabled()) playSound('correct'); break;
+    case 'kito-wave': kitoReact('celebrate','kito.waveReply'); break;
     case 'promo-new': if(S.role==='owner'){S.view.promoEdit='';renderMain();} break;
     case 'promo-edit': if(S.role==='owner'){S.view.promoEdit=b.dataset.code;renderMain();} break;
     case 'promo-toggle': if(S.role==='owner'){const c=S.promoCodes?.[b.dataset.code];if(c){try{await S.db.doc('promoCodes/'+b.dataset.code).update({active:!c.active});}catch(e){toast(promoWords().error);}}} break;
