@@ -11,6 +11,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   for(const [l,v] of Object.entries({uz:'🗺 O‘quv yo‘l xaritasi',ru:'🗺 План обучения',en:'🗺 Learning Roadmap'}))TEXT[l].roadmap=v;
   for(const [l,v] of Object.entries({uz:'🎁 Lexora Friends',ru:'🎁 Lexora Friends',en:'🎁 Lexora Friends'})) TEXT[l].friends=v;
   for(const [l,v] of Object.entries({uz:'🎁 Bepul sinov',ru:'🎁 Бесплатный доступ',en:'🎁 Free Trial'}))TEXT[l].trial=v;
+  for(const [l,v] of Object.entries({uz:'🔄 Obunalar nazorati',ru:'🔄 Продление подписок',en:'🔄 Customer Retention'}))TEXT[l].retention=v;
   const tr = l => TEXT[l] || TEXT.uz;
   const VIS_TEXT = {
     uz: {title:'🎛 Bot menyusi',hide:'🙈 Barcha tugmalarni yashirish',show:'✅ Tugmalarni ko‘rsatish',hidden:'Bot menyusi hozir yashirilgan.',visible:'Bot menyusi hozir ko‘rinadi.',updated:'🔄 Bot menyusi yangilandi.',ownerHidden:'🔄 Bot menyusi yashirildi. Qayta ko‘rsatish uchun /buttons yuboring.'},
@@ -45,7 +46,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(hidden) return {reply_markup:{remove_keyboard:true}};
     const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['mission','mistakes'],['roadmap','shop'],['friends','trial'],['help','more']]
       : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
-    if(owner) rows.unshift(['users','report'],['risk']);
+    if(owner) rows.unshift(['users','report'],['risk','retention']);
     return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:false}};
   }
   async function menu(chatId, lang, text) {
@@ -174,6 +175,68 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     });
     return send(chatId,x[result],markup([[cb(x.back,'users:all:0')]]));
   }
+  const RT={
+ uz:['kun qoldi','Bugun tugaydi','kun oldin tugagan','Bepul sinov','Bu sahifada yaqin yoki yaqinda tugagan obunalar yo‘q.','🔔 Eslatma','Eslatma yuborilsinmi?','✅ Yuborish','Bekor qilish','Eslatma yuborildi.','Yuborilmadi yoki obuna holati o‘zgargan.','So‘rov eskirgan.','🦊 Kito: Salom! Lexoradagi obunangiz muddatini tekshirib ko‘ring. O‘qishni davom ettirmoqchi bo‘lsangiz, Do‘kon orqali xizmatni yangilashingiz mumkin. Savollaringiz bo‘lsa, ustozingizga murojaat qiling.'],
+ ru:['дн. осталось','Истекает сегодня','дн. назад истекла','Пробный доступ','На этой странице нет подходящих подписок.','🔔 Напомнить','Отправить напоминание?','✅ Отправить','Отмена','Напоминание отправлено.','Не отправлено или статус изменился.','Запрос устарел.','🦊 Кито: Привет! Проверьте срок подписки Lexora. Если хотите продолжить обучение, продлите доступ в магазине. При необходимости обратитесь к преподавателю.'],
+ en:['days left','Expires today','days since expiry','Free trial','No upcoming or recently expired subscriptions on this page.','🔔 Remind','Send this reminder?','✅ Send','Cancel','Reminder sent.','Not sent or subscription status changed.','Request expired.','🦊 Kito: Hello! Please check your Lexora subscription. If you would like to continue learning, you can renew it in the Shop. Contact your teacher if you need help.']
+ };
+ const rtDay=n=>Math.floor((n+18000000)/86400000);
+ function rtItems(p,now=Date.now()){
+  const items=[];
+  for(const k of ['study','news']){
+   const d=p[k]||{},until=Number(d.until);
+   if(!Number.isFinite(until)||until<=0)continue;
+   const days=rtDay(until)-rtDay(now);
+   if(days>7||days< -14)continue;
+   items.push({kind:k,until,days,trial:Number(d.trialUntil)===until});
+  }
+  return items;
+ }
+ function rtLine(v,l){
+  const z=RT[l]||RT.uz,expired=v.until<=Date.now();
+  const status=v.days===0?z[1]:expired?Math.abs(v.days)+' '+z[2]:v.days+' '+z[0];
+  const name=v.kind==='study'?'Practice Pack':'Lexora Daily';
+  return (expired?'⚪':v.days<=0?'🔴':v.days<=3?'🟠':'🟡')+' '+name+(v.trial?' · '+z[3]:'')+' — '+status+' ('+new Date(v.until+18000000).toISOString().slice(0,10)+')';
+ }
+ async function retention(chatId,lang,page=0){
+  const i=await info(chatId,lang),x=tr(i.lang),z=RT[i.lang]||RT.uz;
+  if(!await isOwner(i))return send(chatId,x.denied);
+  const all=(await db.collection('passes').get()).docs.map(d=>({uid:d.id,items:rtItems(d.data()||{})})).filter(d=>d.items.length).sort((a,b)=>Math.min(...a.items.map(v=>v.until))-Math.min(...b.items.map(v=>v.until)));
+  page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(all.length/8)-1)));
+  const lines=[],buttons=[];
+  for(const v of all.slice(page*8,page*8+8)){
+   const j=(await db.doc('journals/'+v.uid).get()).data()||{};
+   const g=(await db.doc('tg/'+v.uid).get()).data()||{};
+   const name=cut(j.name||g.name||v.uid,70);
+   lines.push(name+'\n'+v.items.map(a=>rtLine(a,i.lang)).join('\n'));
+   if(g.role==='student'&&g.chatId&&/^[A-Za-z0-9_-]{1,48}$/.test(v.uid)&&!await blocked(g.chatId,v.uid))buttons.push([cb(z[5]+': '+cut(name,35),'rtnotify:'+v.uid)]);
+  }
+  const nav=[];if(page)nav.push(cb('←','rt:'+ (page-1)));if((page+1)*8<all.length)nav.push(cb('→','rt:'+(page+1)));if(nav.length)buttons.push(nav);
+  return send(chatId,x.retention+' · '+all.length+'\n\n'+(lines.join('\n\n')||z[4]),buttons.length?markup(buttons):{});
+ }
+ async function retentionNotify(chatId,lang,value){
+  const i=await info(chatId,lang),x=tr(i.lang),z=RT[i.lang]||RT.uz;
+  if(!await isOwner(i))return send(chatId,x.denied);
+  async function target(uid){
+   if(!/^[A-Za-z0-9_-]{1,48}$/.test(uid))return null;
+   const g=(await db.doc('tg/'+uid).get()).data()||{},p=(await db.doc('passes/'+uid).get()).data()||{};
+   if(!g.chatId||g.role!=='student'||!rtItems(p).length||await blocked(g.chatId,uid))return null;
+   const u=await info(g.chatId,'uz');return u.linked&&u.uid===uid&&u.tg.role==='student'?{chat:g.chatId,lang:u.lang,items:rtItems(p)}:null;
+  }
+  const ref=db.doc('tgRetentionConfirm/'+chatId);
+  if(value.startsWith('rtnotify:')){
+   const uid=value.slice(9),d=await target(uid);if(!d)return send(chatId,z[10]);
+   const token=require('crypto').randomBytes(12).toString('hex'),j=(await db.doc('journals/'+uid).get()).data()||{};
+   await ref.set({token,uid,at:Date.now()});
+   return send(chatId,z[6]+'\n'+cut(j.name||uid,70)+'\n\n'+d.items.map(v=>rtLine(v,d.lang)).join('\n')+'\n\n'+(RT[d.lang]||RT.uz)[12],markup([[cb(z[7],'rtconfirm:'+token),cb(z[8],'rtcancel')]]));
+  }
+  if(value==='rtcancel'){await ref.delete();return retention(chatId,lang);}
+  const token=value.slice(10);
+  const uid=await db.runTransaction(async tx=>{const p=(await tx.get(ref)).data();if(!p||p.token!==token||Date.now()-p.at>300000)return null;tx.delete(ref);return p.uid;});
+  if(!uid)return send(chatId,z[11]);const d=await target(uid);if(!d)return send(chatId,z[10]);
+  const result=await send(d.chat,(RT[d.lang]||RT.uz)[12]+'\n\n'+d.items.map(v=>rtLine(v,d.lang)).join('\n'),markup([[mini(tr(d.lang).shop,'market')]]));
+  return send(chatId,result?.ok?z[9]:z[10],markup([[cb(x.retention,'rt:0')]]));
+ }
   async function risk(chatId,lang,page=0){
     const i=await info(chatId,lang),x=tr(i.lang);
     if(!await isOwner(i))return send(chatId,x.denied);
@@ -236,6 +299,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
       const link=site()+'?ref='+encodeURIComponent(i.uid);
       return send(chatId,'🎁 Lexora Friends\n\n'+link+'\n\n'+words[0]+': '+(a.invited||0)+'\n'+words[1]+': '+(a.count||0)+'\n'+words[2]+': '+(a.credit||0)+' UZS\n'+words[3],markup([[{text:'↗ Share',url:'https://t.me/share/url?url='+encodeURIComponent(link)}],[mini(x.open,'friends')]]));
     }
+    if(key==='retention')return retention(chatId,lang);
     if(key==='risk') return risk(chatId,lang);
     if(key==='users') return list(chatId,lang);
     if(key==='placement') return list(chatId,lang,0,'placement');
@@ -261,6 +325,6 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const routes={shop:'market',practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
-  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes','roadmap','friends','trial']) if(x[key]===text) return key; return null; }
-  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,riskNotify,removed:lang=>tr(lang).removed};
+  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes','roadmap','friends','trial','retention']) if(x[key]===text) return key; return null; }
+  return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,riskNotify,retention,retentionNotify,removed:lang=>tr(lang).removed};
 };

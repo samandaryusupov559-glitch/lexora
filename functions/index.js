@@ -231,9 +231,9 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
   if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(migrate || !state.data()?.initialized || !state.data()?.trialMenuV1) {
+  if(migrate || !state.data()?.initialized || !state.data()?.retentionMenuV1) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true,friendsMenuV1:true,trialMenuV1:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true,friendsMenuV1:true,trialMenuV1:true,retentionMenuV1:true},{merge:true});
   }
 }
 
@@ -247,6 +247,8 @@ async function onCallback(q) {
   await controls.observe(chat.id, q.from || {});
   if (await controls.blocked(chat.id)) return;
   if(q.data==='trial:start')return trialMenu(chat.id,lang,true);
+  if(/^rt:\d+$/.test(q.data||''))return controls.retention(chat.id,lang,Number(q.data.split(':')[1]));
+  if(q.data==='rtcancel'||/^rt(?:notify|confirm):[A-Za-z0-9_-]{1,48}$/.test(q.data||''))return controls.retentionNotify(chat.id,lang,q.data);
   if(/^risk(?:notify|confirm):[A-Za-z0-9_-]{1,48}$/.test(q.data||''))return controls.riskNotify(chat.id,lang,q.data);
   if(/^risk:\d+$/.test(q.data||''))return controls.risk(chat.id,lang,Number(q.data.split(':')[1]));
   if(String(q.data||'').startsWith('ad:'))return adaptive.callback(chat.id,lang,q.data);
@@ -286,7 +288,7 @@ async function onMessage(msg) {
     if(cmd[1]==='trial')return trialMenu(chatId,lang);
     if(cmd[1]==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
     if(cmd[1]==='cancelpractice') return practice.cancel(chatId,lang);
-    if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk','friends'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
+    if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk','friends','retention'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {
