@@ -12,6 +12,7 @@ Har bir talaba faqat o'z kundaligini ko'radi. O'qituvchi hammasini ko'radi.
 - **To'lovlar:** o'qituvchi sahifasidagi **To'lovlar** bo'limi (avvalgi Tuition Ledger): oylik to'lov, tushumlar, qarzlar va dars narxi kalkulyatori.
 - **Premium (Do'kon ichida):** **Kundalik gazeta** va **Mashq to'plami** (kartochkalar, viktorinalar, testlar). Ikkalasi ham har bir to'lagan talaba uchun alohida tayyorlanadi.
 - **Talaba balansi:** to'lovlardagi talabani uning kundalik akkauntiga bog'lasangiz, talaba kirganda **To'lovlarim** bo'limida o'z balansini ko'radi.
+- **Lexora Learn · 0:** ingliz tilini umuman bilmaydigan talabalar uchun o'zbekcha tushuntirishli A/B/C, salomlashish va o'zini tanishtirish darslari. Har darsda 4 ta savol bor; kamida 3 tasi to'g'ri bo'lsa, navbatdagi dars ochiladi. Natija talabaning `journals/{uid}` profilida saqlanadi, shu sababli boshqa qurilmadan ham ko'rinadi. Ovoz qurilmadagi inglizcha matnni o'qish funksiyasidan foydalanadi; ovoz yo'q bo'lsa, matnni ko'rsatish tugmasi bor. To'g'ri javob, xato va dars yakuni uchun qisqa yumshoq tovushlar bor; o'quvchi **Ovoz** tugmasidan ularni va talaffuzni o'chira oladi.
 
 Sayt Firebase'siz ham ochiladi, lekin unda faqat namunaviy sinf ko'rinadi va hech narsa saqlanmaydi.
 
