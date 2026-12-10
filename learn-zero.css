@@ -1,0 +1,22 @@
+.zero-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 22px}
+.zero-head h1{font-family:var(--f-display);font-size:clamp(32px,5vw,52px);font-weight:500}
+.zero-head p{color:var(--ink-2)}
+.zero-track{height:10px;background:var(--sheet-3);border-radius:20px;overflow:hidden;margin:14px 0 24px}
+.zero-track span{display:block;height:100%;background:var(--ok);transition:width .3s}
+.zero-list{display:grid;gap:12px;max-width:740px}
+.zero-tile{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--sheet);text-align:left;display:flex;align-items:center;gap:15px;width:100%;box-shadow:var(--lift)}
+.zero-tile:disabled{opacity:.65;cursor:not-allowed}
+.zero-step{width:48px;height:48px;flex:none;border-radius:50%;background:var(--blue-soft);display:grid;place-items:center;font-weight:800;color:var(--blue)}
+.zero-tile.done .zero-step{background:var(--ok-soft);color:var(--ok)}
+.zero-tile strong{display:block;font-size:18px}.zero-tile small{color:var(--ink-2)}
+.zero-card{max-width:740px;padding:clamp(20px,4vw,36px);background:var(--sheet);border:1px solid var(--line);border-radius:var(--r)}
+.zero-word{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:8px 0;border-bottom:1px solid var(--line)}
+.zero-word b{min-width:170px;font-size:21px}.zero-word span{color:var(--ink-2)}
+.zero-choices{display:grid;gap:10px;margin:22px 0}
+.zero-choices button{min-height:56px;text-align:left;padding:12px 18px;border:2px solid var(--line);border-radius:var(--r-sm);background:var(--sheet);font-weight:650}
+.zero-choices button:hover:not(:disabled),.zero-choices button:focus-visible{border-color:var(--blue)}
+.zero-choices button.correct{border-color:var(--ok);background:var(--ok-soft)}
+.zero-choices button.wrong{border-color:var(--pen);background:var(--pen-soft)}
+.zero-feedback{background:var(--sheet-2);padding:16px;border-radius:var(--r-sm);margin:16px 0}
+.zero-home-card{margin:18px 0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--sheet);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:550px){.zero-word b{min-width:125px}.zero-tile{padding:15px}}
