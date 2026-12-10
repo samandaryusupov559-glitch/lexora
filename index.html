@@ -1848,6 +1848,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="learn-zero.css?v=2">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 <link rel="stylesheet" href="student-home.css?v=1">
+<link rel="stylesheet" href="student-sections.css?v=1">
 </head>
 <body>
 
@@ -2645,6 +2646,7 @@ function animateEnter(m){
 function renderMain0(){
   const m=$('#main'); const v=S.view.name;
   m.classList.toggle('student-home',S.mode==='student' && v==='home');
+  for(const name of ['roadmap','friends','market']) m.classList.toggle(name==='market'?'shop-page':name+'-page',S.mode==='student' && v===name);
   // a running call is never redrawn (that would drop it); leaving the page ends it
   if(v==='call' && S.callRoom===S.view.room && $('#call-box')) return;
   if(v!=='call' && S.callRoom) callStop();
@@ -2913,7 +2915,7 @@ function vPromoAdmin(){
 }
 function vPromoStudent(){
  const t=promoWords(), claims=Object.values(S.myPromoClaims||{}).sort((a,b)=>(b.at||0)-(a.at||0));
- return `<section class="card section"><h2>${esc(businessText().promoCodes)}</h2><p class="muted">${esc(t.hint)}</p><div class="row"><input class="inp" id="promo-input" maxlength="24" placeholder="${esc(t.code)}" aria-label="${esc(t.code)}"><button class="btn" data-act="promo-check">${esc(t.check)}</button><button class="btn primary" data-act="promo-request">${esc(t.request)}</button></div><p class="small" id="promo-result" role="status"></p>${claims.map(r=>`<p class="small">${esc(r.code)} · ${esc(t[r.status]||r.status)}${r.status==='approved'?' · '+som(r.discount):''}</p>`).join('')}</section>`;
+ return `<section class="card section shop-promo"><div class="shop-promo-head"><span class="shop-promo-icon" aria-hidden="true">%</span><div><h2>${esc(businessText().promoCodes)}</h2><p class="muted">${esc(t.hint)}</p></div></div><div class="shop-promo-form"><input class="inp" id="promo-input" maxlength="24" placeholder="${esc(t.code)}" aria-label="${esc(t.code)}"><button class="btn" data-act="promo-check">${esc(t.check)}</button><button class="btn primary" data-act="promo-request">${esc(t.request)}</button></div><p class="small" id="promo-result" role="status"></p>${claims.length?`<div class="shop-claims">${claims.map(r=>`<p class="small">${esc(r.code)} · ${esc(t[r.status]||r.status)}${r.status==='approved'?' · '+som(r.discount):''}</p>`).join('')}</div>`:''}</section>`;
 }
 async function promoApi(body){
  const token=await S.user.getIdToken(); const response=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/promoCode`,{method:'POST',headers:{authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -3593,14 +3595,16 @@ function openOrderOk(uid, id){
 /* student */
 function trialCard(){
  const l=({uz:['7 kun bepul','Practice Pack + Lexora Daily. Avtomatik to‘lov yo‘q. Materiallarni ustoz joylaydi.','Sinovni boshlash','Sinov faollashtirildi!','Emailni tasdiqlang.','Sinov faqat yangi, to‘lov qilmagan o‘quvchilar uchun bir marta beriladi.'],ru:['7 дней бесплатно','Practice Pack + Lexora Daily. Без автосписаний. Материалы добавляет преподаватель.','Начать','Доступ активирован!','Подтвердите email.','Один раз для новых учеников без оплаты.'],en:['7 days free','Practice Pack + Lexora Daily. No automatic charges. Materials assigned by your teacher.','Start trial','Trial activated!','Verify your email.','One trial for new students who have not paid.']}[LANG]||[]);
- return {l,html:'<section class="card section"><h2>🎁 '+esc(l[0])+'</h2><p>'+esc(l[1])+'</p><button class="btn primary" data-act="free-trial">'+esc(l[2])+'</button></section>'};
+ return {l,html:'<section class="card section shop-trial"><span class="shop-trial-mark" aria-hidden="true">✦</span><div><span class="label">Lexora</span><h2>'+esc(l[0])+'</h2><p>'+esc(l[1])+'</p></div><button class="btn primary" data-act="free-trial">'+esc(l[2])+'</button></section>'};
 }
 function vMarketS(){
   const items=S.market.items.filter(x=>x.active!==false), mine=(S.myOrders?.items||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(o=>{ const s=S.myOStat?.[o.id]; return {...o, st:ordSt(s), msg:s?.msg||'', file:s?.file||''}; });
   const pm=pmShopS(), pmMine=myPassOrders().slice(0,6);
-  return `<div class="page-head"><div><h1>${tr('mk.h')}</h1><p>${tr('mk.stuP')}</p></div></div>${rulesNote()}
-  ${trialCard().html}${vPromoStudent()}${pm}
-  ${items.length?`${pm?`<div class="section"><h2>${tr('pm.more')}</h2>`:'<div>'}<div class="mk-grid">${items.map(x=>mkCard(x,false)).join('')}</div></div>`:pm?'':`<div class="empty"><h3>${tr('mk.noItems')}</h3></div>`}
+  const labels={uz:{feature:'Lexora do‘koni',services:'O‘qish xizmatlari',servicesP:'Sizga mos xizmatni tanlang va xarid qilishdan oldin tafsilotlarini ko‘ring.',items:'Materiallar va kurslar',itemsP:'Ustoz joylagan materiallar va alohida kurslar.'},ru:{feature:'Магазин Lexora',services:'Учебные услуги',servicesP:'Выберите подходящую услугу и изучите подробности перед покупкой.',items:'Материалы и курсы',itemsP:'Материалы и отдельные курсы от преподавателя.'},en:{feature:'Lexora Shop',services:'Learning services',servicesP:'Find a service that fits and review the details before buying.',items:'Materials and courses',itemsP:'Resources and individual courses added by your teacher.'}}[LANG];
+  return `<div class="page-head shop-head"><div><span class="shop-eyebrow">${esc(labels.feature)}</span><h1>${tr('mk.h')}</h1><p>${tr('mk.stuP')}</p></div><span class="shop-head-art" aria-hidden="true">${I.bag}</span></div>${rulesNote()}
+  ${trialCard().html}${vPromoStudent()}
+  ${pm?`<section class="shop-collection section"><div class="shop-section-head"><div><h2>${esc(labels.services)}</h2><p>${esc(labels.servicesP)}</p></div></div>${pm}</section>`:''}
+  ${items.length?`<section class="shop-collection section"><div class="shop-section-head"><div><h2>${esc(labels.items)}</h2><p>${esc(labels.itemsP)}</p></div><span class="shop-item-count num">${items.length}</span></div><div class="mk-grid">${items.map(x=>mkCard(x,false)).join('')}</div></section>`:pm?'':`<div class="empty section"><h3>${tr('mk.noItems')}</h3></div>`}
   ${mine.length||pmMine.length?`<div class="notice info section" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>${tr('sv.inShop',{n:mine.length+pmMine.length})}</span><button class="btn sm primary" data-act="go" data-v="services">${I.cards} ${tr('sv.h')}</button></div>`:''}`;
 }
 /* student: "My services" — everything they bought, used here (the Shop is only for buying) */
@@ -8840,15 +8844,21 @@ async function zeroSave(){
 function vFriends(){
  const a=S.myReferral||{}, link=location.origin+location.pathname+'?ref='+encodeURIComponent(S.uid);
  const l=({uz:['Do‘stlaringizni taklif qiling','Takliflar','To‘lov qilganlar','Hisoblangan bonus','Har bir yangi mijozning birinchi tasdiqlangan to‘lovidan 20 000 so‘m. Bonusni ishlatish uchun ustozga murojaat qiling.','Havolani nusxalash'],ru:['Пригласите друзей','Приглашения','Оплатили','Начисленный бонус','20 000 сум за первую подтверждённую оплату нового ученика. Для использования бонуса обратитесь к преподавателю.','Копировать ссылку'],en:['Invite your friends','Invited','Paid','Earned credit','20,000 UZS per new student’s first confirmed payment. Contact your teacher to redeem credit.','Copy link']}[LANG]||[]);
- return '<div class="page-head"><div><h1>🎁 Lexora Friends</h1><p>'+esc(l[0])+'</p></div></div><section class="card section"><p>'+esc(l[4])+'</p><input class="inp" id="friends-link" readonly value="'+esc(link)+'"><button class="btn primary" data-act="friends-copy">'+esc(l[5])+'</button></section><div class="svc-grid">'+[a.invited||0,a.count||0,som(a.credit||0)].map((v,j)=>'<div class="card"><p>'+esc(l[j+1])+'</p><h2>'+esc(String(v))+'</h2></div>').join('')+'</div>';
+ const extra={uz:{link:'Taklif havolangiz',share:'Havolani do‘stingizga yuboring',status:'Takliflar holati'},ru:{link:'Ваша ссылка для приглашения',share:'Отправьте ссылку другу',status:'Статус приглашений'},en:{link:'Your invitation link',share:'Send this link to a friend',status:'Invitation status'}}[LANG];
+ const stats=[a.invited||0,a.count||0,som(a.credit||0)];
+ return `<div class="page-head friends-head"><div><span class="friends-eyebrow">${esc(l[0])}</span><h1>Lexora Friends</h1><p>${esc(l[4])}</p></div><span class="friends-gift" aria-hidden="true">🎁</span></div>
+ <section class="card section friends-invite"><div class="friends-invite-title"><span class="friends-link-icon" aria-hidden="true">${I.spark}</span><div><h2>${esc(extra.link)}</h2><p>${esc(extra.share)}</p></div></div><div class="friends-link-row"><input class="inp" id="friends-link" readonly value="${esc(link)}" aria-label="${esc(extra.link)}"><button class="btn primary" data-act="friends-copy">${esc(l[5])}</button></div></section>
+ <div class="friends-stat-head"><h2>${esc(extra.status)}</h2></div><div class="friends-stats">${stats.map((v,j)=>`<div class="card friends-stat"><span>${esc(l[j+1])}</span><strong class="num">${esc(String(v))}</strong></div>`).join('')}</div>`;
 }
 function vRoadmap(){
  const r=ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en;
  const annotations=Object.entries(S.myReviews||{}).filter(([id])=>['reviewed','revise'].includes(S.myFeedback?.reviews?.[id]?.status)).flatMap(([,v])=>v.annotations||[]);
  const m=roadmapSummary(S.myIdx?.sets,S.myScores?.study,annotations);
- return '<div class="page-head"><div><h1>'+esc(r.title)+'</h1><p>'+esc(r.note)+'</p></div></div>'+
- '<div class="svc-grid">'+m.groups.map((g,j)=>'<section class="card section"><h3>'+esc(r.groups[j])+' · '+g.length+'</h3>'+ (g.map(v=>'<p>'+esc(v.title)+(v.level?' · '+esc(v.level):'')+(v.pct===null?'':' · <b>'+v.pct+'%</b>')+'</p>').join('')||'<p>—</p>')+'</section>').join('')+'</div>'+
- '<section class="card section"><h3>'+esc(r.errors)+'</h3><p>'+ (m.mistakes.map(([k,n])=>esc(r.types[k]||k)+': '+n).join(' · ')||'—')+'</p><p>'+esc(r.next)+'</p><button class="btn primary" data-act="go" data-v="mistakes">'+esc(tr('nav.mistakes'))+'</button> <button class="btn" data-act="go" data-v="study">Practice Pack</button></section>';
+ const detail={uz:{intro:'Natijalaringiz bir joyda',empty:['Natija paydo bo‘lsa, shu yerda ko‘rinadi.','80% yoki undan yuqori natijalar shu yerda ko‘rinadi.','Ustoz Practice Pack qo‘shganda shu yerda ko‘rinadi.'],none:'Hozircha xatolar qayd etilmagan.',start:'Practice Pack mavjud bo‘lganda natijalar shu yerda paydo bo‘ladi.'},ru:{intro:'Ваши результаты в одном месте',empty:['Результаты появятся здесь после практики.','Результаты от 80% появятся здесь.','Материалы преподавателя появятся здесь.'],none:'Ошибок пока нет.',start:'Результаты появятся после выполнения Practice Pack.'},en:{intro:'Your results in one place',empty:['Results will appear here after practice.','Results of 80% or higher will appear here.','Teacher-assigned packs will appear here.'],none:'No mistakes recorded yet.',start:'Results will appear after you complete a Practice Pack.'}}[LANG];
+ const any=m.groups.some(g=>g.length);
+ return `<div class="page-head roadmap-head"><div><span class="roadmap-eyebrow">${esc(detail.intro)}</span><h1>${esc(r.title)}</h1><p>${esc(r.note)}</p></div><span class="roadmap-head-art" aria-hidden="true">${I.chart}</span></div>
+ <div class="roadmap-grid">${m.groups.map((g,j)=>`<section class="card roadmap-card"><div class="roadmap-card-head"><span class="roadmap-card-icon" aria-hidden="true">${[I.flag,I.spark,I.cards][j]}</span><span class="roadmap-count num">${g.length}</span></div><h2>${esc(r.groups[j])}</h2>${g.length?`<ul class="roadmap-topics">${g.map(v=>`<li><span><strong>${esc(v.title)}</strong>${v.level?`<small>${esc(v.level)}</small>`:''}</span>${v.pct===null?'':`<b class="num">${v.pct}%</b>`}</li>`).join('')}</ul>`:`<p class="roadmap-empty">${esc(detail.empty[j])}</p>`}</section>`).join('')}</div>
+ <section class="card section roadmap-next"><div class="roadmap-next-top"><span class="roadmap-next-icon" aria-hidden="true">${I.flag}</span><div><h2>${esc(r.errors)}</h2><p>${m.mistakes.length?m.mistakes.map(([k,n])=>`<span class="roadmap-mistake">${esc(r.types[k]||k)} <b class="num">${n}</b></span>`).join(''):esc(detail.none)}</p></div></div><p class="roadmap-advice">${esc(any?r.next:detail.start)}</p><div class="roadmap-actions"><button class="btn primary" data-act="go" data-v="mistakes">${esc(tr('nav.mistakes'))}</button><button class="btn" data-act="go" data-v="study">Practice Pack</button></div></section>`;
 }
 function vMistakes(){
   const items=[]; for(const [eid,rv] of Object.entries(S.myReviews)){ const st=S.myFeedback?.reviews?.[eid]?.status; if(st!=='reviewed'&&st!=='revise') continue; const e=S.myEntries[eid]; for(const a of rv.annotations||[]) items.push({...a,date:e?.date||'',eid}); }
@@ -8933,7 +8943,7 @@ document.addEventListener('click', async ev => {
     case 'sb-pdf': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); if(pack) sbPrintPack(pack); break; }
     case 'sb-start': sbStart(); break;
     case 'free-trial': {const {l}=trialCard();b.disabled=true;try{const tok=await S.user.getIdToken();const res=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/startFreeTrial`,{method:'POST',headers:{authorization:'Bearer '+tok}});const j=await res.json();toast(j.ok?l[3]:j.error==='verify'?l[4]:l[5]);if(j.ok)go('services');}catch(e){toast(tr('auth.network'));}finally{b.disabled=false;}break;}
-    case 'friends-copy': {const el=$('#friends-link');if(el){el.select();try{await navigator.clipboard.writeText(el.value);}catch(e){document.execCommand('copy');}}break;}
+    case 'friends-copy': {const el=$('#friends-link');if(el){el.select();let copied=false;try{await navigator.clipboard.writeText(el.value);copied=true;}catch(e){copied=document.execCommand('copy');}if(copied) toast(({uz:'Havola nusxalandi',ru:'Ссылка скопирована',en:'Link copied'})[LANG]);}break;}
     case 'sign-out': if(S.au) S.au.signOut(S.auth); break;
     case 'login-step': S.view={name:'login',step:b.dataset.s,email:($('#login-email')?.value||S.view.email||'').trim()}; renderMain(); break;
     case 'pw-signin': case 'pw-signup': { const email=($('#login-email')?.value||'').trim(), pass=$('#login-pass')?.value||'', name=($('#login-name')?.value||'').trim().replace(/\s+/g,' ');
