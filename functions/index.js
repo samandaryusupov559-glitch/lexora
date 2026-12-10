@@ -159,6 +159,7 @@ async function chatInfo(chatId, fallback) {
 }
 const controls = require('./bot-controls')({ db, auth: () => admin.auth(), ownerEmail: OWNER, send: sendChat, info: chatInfo, site: SITE, report: sendReport, configureMenu: configureBotMenu });
 const practice = require('./bot-practice')({db, info:chatInfo, send:sendChat, site:SITE});
+const referrals=require('./referrals')({db,auth:()=>admin.auth(),sendUid});
 const adaptive=require('./bot-adaptive')({db,info:chatInfo,send:sendChat});
 async function sendHelp(chatId, fallback) {
   const i = await chatInfo(chatId, fallback), k = !i.linked ? 'helpG' : i.tg.owner ? 'helpO' : i.tg.role === 'staff' ? 'helpT' : 'helpS';
@@ -229,9 +230,9 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
   if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(migrate || !state.data()?.initialized || !state.data()?.roadmapMenuV1) {
+  if(migrate || !state.data()?.initialized || !state.data()?.friendsMenuV1) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true,friendsMenuV1:true},{merge:true});
   }
 }
 
@@ -281,7 +282,7 @@ async function onMessage(msg) {
     if(['mission','mistakes','roadmap'].includes(cmd[1]))return adaptive.open(chatId,lang,cmd[1]);
     if(cmd[1]==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
     if(cmd[1]==='cancelpractice') return practice.cancel(chatId,lang);
-    if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
+    if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk','friends'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
   }
   const reply = msg.reply_to_message;
   if (!reply) {
@@ -1084,3 +1085,7 @@ exports.onPayClaim = onDocumentWritten('payClaims/{uid}', async ev => {
 
 // for tests
 exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail, miniAppAuthRun };
+
+exports.onReferralJournal=onDocumentCreated('journals/{uid}',async ev=>referrals.register(ev.params.uid,ev.data?.data()));
+exports.onReferralBalance=onDocumentWritten('balances/{uid}',async ev=>referrals.reconcile(ev.params.uid));
+exports.onReferralPass=onDocumentWritten('passes/{uid}',async ev=>referrals.reconcile(ev.params.uid));

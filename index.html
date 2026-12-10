@@ -2225,8 +2225,8 @@ class FireCol{
 /* ---------------- boot + sign-in ---------------- */
 // a Telegram button can open one page right after sign-in: #club (the speaking club), #services (what the student bought)
 // pages a link can open (#club, #homework…: the Telegram bot's buttons use them)
-const OPEN_VIEWS = ['club','services','homework','pay','ledger','study','home','market'];
-function readOpen(){ const c=location.hash.match(/^#call=([\w-]{3,80})$/); if(c){ LS.set('open-call', c[1]); history.replaceState(null, '', location.pathname+location.search); return; } const v=location.hash.slice(1); if(!OPEN_VIEWS.includes(v)) return; LS.set('open-view', v); history.replaceState(null, '', location.pathname+location.search); }
+const OPEN_VIEWS = ['club','services','homework','pay','ledger','study','home','market','friends'];
+function readOpen(){ const ref=new URLSearchParams(location.search).get('ref'); if(ref&&/^[A-Za-z0-9_-]{1,48}$/.test(ref)&&!LS.get('friends-ref','')) LS.set('friends-ref',ref); const c=location.hash.match(/^#call=([\w-]{3,80})$/); if(c){ LS.set('open-call', c[1]); history.replaceState(null, '', location.pathname+location.search); return; } const v=location.hash.slice(1); if(!OPEN_VIEWS.includes(v)) return; LS.set('open-view', v); history.replaceState(null, '', location.pathname+location.search); }
 function startView(def, ok=OPEN_VIEWS){ const c=LS.get('open-call',''); if(c){ LS.del('open-call'); LS.del('open-view'); return {name:'call', room:c}; } const v=LS.get('open-view',''); LS.del('open-view'); return {name: ok.includes(v) ? v : def}; }
 // an invite link from the centre: #join=<teacher id>.<request id> — the person signs up straight to that teacher
 function readJoin(){
@@ -2366,7 +2366,8 @@ function startTeacher(){
   if(placementLinkRequested()) startPlacement(true);
 }
 function startStudent(){
-  S.mode='student'; S.role='student'; S.view=startView('home',['club','services','homework','pay','study','home','market']); S.loaded={};
+  S.mode='student'; S.role='student'; S.view=startView('home',['club','services','homework','pay','study','home','market','friends']); S.loaded={};
+  S.myReferral=null; S.unsubs.push(S.db.doc('referralAccounts/'+S.uid).onSnapshot(s=>{S.myReferral=s.exists?s.data():null;refreshStudent();},()=>{}));
   const u=S.uid, onErr = e => { if(e && e.code!=='revoked') toast(tr('live.paused')); };
   S.unsubs.push(S.db.doc(`balances/${u}`).onSnapshot(s=>{ S.myBalance = s.exists? s.data(): null; refreshStudent(); }, ()=>{ S.myBalance=null; refreshStudent(); }));
   S.unsubs.push(S.db.doc(`journals/${u}`).onSnapshot(s=>{ S.myProfile = s.exists? s.data(): null; if(S.myProfile===null && S.view.name!=='setup') S.view={name:'setup'}; else if(S.myProfile && S.view.name==='setup') S.view={name:'home'}; refreshStudent(); }, onErr));
@@ -2485,7 +2486,7 @@ function renderNav(){
     document.title = (unseen?`(${unseen}) `:'')+'Lexora · '+tr('title.student');
     const owe = S.myBalance && S.myBalance.left>0;
     n.innerHTML = navCollapseBtn() + navMenu([NI('home',tr('nav.home'),'home',unseen), NI('chat',tr('dm.nav'),'chat',chatUnreadS()), NI('write',tr('nav.write'),'pen'), NI('homework',tr('hw.nav'),'hw',hwOpenCount()), NI('exams',tr('ex.nav'),'cards')],
-      [['learn',tr('nav.gLearn'),[NI('mistakes',tr('nav.mistakes'),'flag'), NI('roadmap',roadmapLabel(),'chart'), NI('words',tr('nav.words'),'book',(S.myFeedback?.vocab||[]).length,true), NI('learn',tr('nav.learn'),'bulb',(S.board?.posts||[]).length,true), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark')]],
+      [['learn',tr('nav.gLearn'),[NI('mistakes',tr('nav.mistakes'),'flag'), NI('roadmap',roadmapLabel(),'chart'), NI('friends','Lexora Friends','people'), NI('words',tr('nav.words'),'book',(S.myFeedback?.vocab||[]).length,true), NI('learn',tr('nav.learn'),'bulb',(S.board?.posts||[]).length,true), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark')]],
        ['services',tr('nav.gServices'),[NI('teachers',tr('c.navTeachers'),'team',Object.values(S.myLiveFor||{}).some(isLive)?'●':(promoOn(S.promo)?'%':0)), NI('book',tr('nav.book'),'spark'), (S.rating?.on!==false && (S.rating?.list||[]).length ? NI('rating',tr('rt.h'),'trophy') : null), NI('services',tr('nav.services'),'cards',myServiceCount(),true), NI('market',tr('nav.shop'),'bag'), (S.myBalance? NI('pay',tr('nav.pay'),'coin',owe?'!':0,false) : null)]]]);
   }
 }
@@ -2617,7 +2618,7 @@ function renderMain0(){
   if(S.mode==='teacher' && !(S.loaded.p && S.loaded.f)){ m.innerHTML=`<div class="loading">${tr('load.teacher')}</div>`; return; }
   if(S.mode==='student' && S.myProfile===undefined){ m.innerHTML=`<div class="loading">${tr('load.student')}</div>`; return; }
   const fn = {inbox:vInbox, students:vStudents, student:vStudent, insights:vInsights, prompt:vPrompt, bank:vBank, review:vReview, ledger:vLedger, board:vBoard, bookings:vBookings, market:vMarket, learn:vLearn, book:vBook, rating:()=>S.mode==='teacher'?vRatingT():vRatingS(),
-              home:()=>S.mode==='student'?vHome():vTeacherHome(), write:vWrite, entry:vEntry, mistakes:vMistakes, roadmap:vRoadmap, words:vWords, setup:vSetup, pay:vPay,
+              home:()=>S.mode==='student'?vHome():vTeacherHome(), write:vWrite, entry:vEntry, mistakes:vMistakes, roadmap:vRoadmap, friends:vFriends, words:vWords, setup:vSetup, pay:vPay,
               news:vNews, newsEdit:vNewsEdit, call:vCall, study:vStudy, services:vServices, set:vSet, setEdit:vSetEdit, team:vTeam, me:vMe, centre:vCentre, teachers:vStuTeachers, profile:vProfile, groups:vGroups, homework:vHomework, exams:vExams, exam:vExam, club:vClub, library:vLibrary, speak:vSpeak, game:vGame, chat:vChat}[v];
   if(tgNeeded()){ m.innerHTML=vTgGate(); return; }
   if(S.role==='staff' && S.team?.[S.staffTid] && !S.team[S.staffTid].agreedAt){ m.innerHTML=vAgree(); return; }   // a teacher accepts the agreement once   // everyone (students, teachers, the owner) connects Telegram first
@@ -8689,6 +8690,11 @@ en:{title:'Learning Roadmap',groups:['Needs practice','Good results (80%+)','Not
 };
 
 function roadmapLabel(){return (ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en).title;}
+function vFriends(){
+ const a=S.myReferral||{}, link=location.origin+location.pathname+'?ref='+encodeURIComponent(S.uid);
+ const l=({uz:['Do‘stlaringizni taklif qiling','Takliflar','To‘lov qilganlar','Hisoblangan bonus','Har bir yangi mijozning birinchi tasdiqlangan to‘lovidan 20 000 so‘m. Bonusni ishlatish uchun ustozga murojaat qiling.','Havolani nusxalash'],ru:['Пригласите друзей','Приглашения','Оплатили','Начисленный бонус','20 000 сум за первую подтверждённую оплату нового ученика. Для использования бонуса обратитесь к преподавателю.','Копировать ссылку'],en:['Invite your friends','Invited','Paid','Earned credit','20,000 UZS per new student’s first confirmed payment. Contact your teacher to redeem credit.','Copy link']}[LANG]||[]);
+ return '<div class="page-head"><div><h1>🎁 Lexora Friends</h1><p>'+esc(l[0])+'</p></div></div><section class="card section"><p>'+esc(l[4])+'</p><input class="inp" id="friends-link" readonly value="'+esc(link)+'"><button class="btn primary" data-act="friends-copy">'+esc(l[5])+'</button></section><div class="svc-grid">'+[a.invited||0,a.count||0,som(a.credit||0)].map((v,j)=>'<div class="card"><p>'+esc(l[j+1])+'</p><h2>'+esc(String(v))+'</h2></div>').join('')+'</div>';
+}
 function vRoadmap(){
  const r=ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en;
  const annotations=Object.entries(S.myReviews||{}).filter(([id])=>['reviewed','revise'].includes(S.myFeedback?.reviews?.[id]?.status)).flatMap(([,v])=>v.annotations||[]);
@@ -8762,6 +8768,7 @@ document.addEventListener('click', async ev => {
       if(selected){ const yes=selected.id===+b.dataset.i; S.view.sbMatchResult=yes?'yes':'no'; if(yes){ pack.cards[S.view.sbMatch]=sbNext(selected,false); sbSavePacks(packs,pack); S.view.sbMatch=-1; } sbReadStudy(); renderMain(); } break; }
     case 'sb-pdf': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); if(pack) sbPrintPack(pack); break; }
     case 'sb-start': sbStart(); break;
+    case 'friends-copy': {const el=$('#friends-link');if(el){el.select();try{await navigator.clipboard.writeText(el.value);}catch(e){document.execCommand('copy');}}break;}
     case 'sign-out': if(S.au) S.au.signOut(S.auth); break;
     case 'login-step': S.view={name:'login',step:b.dataset.s,email:($('#login-email')?.value||S.view.email||'').trim()}; renderMain(); break;
     case 'pw-signin': case 'pw-signup': { const email=($('#login-email')?.value||'').trim(), pass=$('#login-pass')?.value||'', name=($('#login-name')?.value||'').trim().replace(/\s+/g,' ');
@@ -8834,7 +8841,7 @@ document.addEventListener('click', async ev => {
     case 'bank-add': { const v=$('#bank-new').value.trim(); if(!v) break; S.prefs=S.prefs||{bank:DEFAULT_BANK.slice()}; S.prefs.bank.unshift(v); await savePrefs(); renderMain(); break; }
     case 'bank-del': S.prefs=S.prefs||{bank:DEFAULT_BANK.slice()}; S.prefs.bank.splice(+b.dataset.i,1); await savePrefs(); renderMain(); break;
     // student
-    case 'setup-save': { const name=$('#setup-name').value.trim(); if(!name){ toast(tr('su.typeName')); break; } const prof={name,level:$('#setup-level').value,joinedAt:Date.now(),updatedAt:Date.now(),index:{},trial:true}; const tch=$('#setup-teacher')?.value; if($('#setup-teacher') && !tch){ toast(tr('su.needT')); break; } prof.teacher=tch||MAIN_TID; const jl=LS.get('join-lead',''); if(jl && prof.teacher===LS.get('want-teacher','')) prof.lead=jl; b.disabled=true; try{ await S.db.doc(`journals/${S.uid}`).set(prof); LS.del('join-lead'); LS.del('want-teacher'); }catch(e){ b.disabled=false; dbErr(e,'journal'); } break; }
+    case 'setup-save': { const name=$('#setup-name').value.trim(); if(!name){ toast(tr('su.typeName')); break; } const prof={name,level:$('#setup-level').value,joinedAt:Date.now(),updatedAt:Date.now(),index:{},trial:true}; const tch=$('#setup-teacher')?.value; if($('#setup-teacher') && !tch){ toast(tr('su.needT')); break; } prof.teacher=tch||MAIN_TID; const friend=LS.get('friends-ref',''); if(friend!==S.uid&&/^[A-Za-z0-9_-]{1,48}$/.test(friend))prof.referrer=friend; const jl=LS.get('join-lead',''); if(jl && prof.teacher===LS.get('want-teacher','')) prof.lead=jl; b.disabled=true; try{ await S.db.doc(`journals/${S.uid}`).set(prof); LS.del('join-lead'); LS.del('want-teacher'); LS.del('friends-ref'); }catch(e){ b.disabled=false; dbErr(e,'journal'); } break; }
     case 'new-entry': startEdit({prompt:!!b.dataset.prompt}); break;
     case 'mood': S.edit.mood = S.edit.mood===b.dataset.k? null : b.dataset.k; document.querySelectorAll('.mood').forEach(m=>m.setAttribute('aria-pressed', m.dataset.k===S.edit.mood)); if(!S.edit.eid&&!S.edit.revisionOf) LS.set(draftKey(),S.edit); break;
     case 'submit-entry': submitEntry(); break;

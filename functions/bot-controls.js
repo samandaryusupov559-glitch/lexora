@@ -9,6 +9,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   for(const [l,v] of Object.entries({uz:'🚦 Faollik nazorati',ru:'🚦 Активность учеников',en:'🚦 Student Risk Alert'})) TEXT[l].risk=v;
   for(const [l,v] of Object.entries({uz:['🎯 Kunlik vazifa','📝 Xatolar banki'],ru:['🎯 Задание дня','📝 Банк ошибок'],en:['🎯 Daily Mission','📝 Mistake Bank']})){[TEXT[l].mission,TEXT[l].mistakes]=v;}
   for(const [l,v] of Object.entries({uz:'🗺 O‘quv yo‘l xaritasi',ru:'🗺 План обучения',en:'🗺 Learning Roadmap'}))TEXT[l].roadmap=v;
+  for(const [l,v] of Object.entries({uz:'🎁 Lexora Friends',ru:'🎁 Lexora Friends',en:'🎁 Lexora Friends'})) TEXT[l].friends=v;
   const tr = l => TEXT[l] || TEXT.uz;
   const VIS_TEXT = {
     uz: {title:'🎛 Bot menyusi',hide:'🙈 Barcha tugmalarni yashirish',show:'✅ Tugmalarni ko‘rsatish',hidden:'Bot menyusi hozir yashirilgan.',visible:'Bot menyusi hozir ko‘rinadi.',updated:'🔄 Bot menyusi yangilandi.',ownerHidden:'🔄 Bot menyusi yashirildi. Qayta ko‘rsatish uchun /buttons yuboring.'},
@@ -41,7 +42,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   }
   function keyboard(lang, owner=false, student=false, hidden=false) {
     if(hidden) return {reply_markup:{remove_keyboard:true}};
-    const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['mission','mistakes'],['roadmap','shop'],['help','more']]
+    const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['mission','mistakes'],['roadmap','shop'],['friends','help'],['more']]
       : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
     if(owner) rows.unshift(['users','report'],['risk']);
     return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:false}};
@@ -227,6 +228,13 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   }
   async function action(chatId,lang,key) {
     const i=await info(chatId,lang), x=tr(i.lang); lang=i.lang;
+    if(key==='friends'){
+      if(!i.linked||i.tg.role!=='student')return send(chatId,x.connect);
+      const a=(await db.doc('referralAccounts/'+i.uid).get()).data()||{};
+      const words={uz:['Takliflar','To‘lov qilganlar','Hisoblangan bonus','Bonusni ishlatish uchun ustozga murojaat qiling.'],ru:['Приглашения','Оплатили','Начисленный бонус','Для использования бонуса обратитесь к преподавателю.'],en:['Invited','Paid','Earned credit','Contact your teacher to redeem credit.']}[i.lang];
+      const link=site()+'?ref='+encodeURIComponent(i.uid);
+      return send(chatId,'🎁 Lexora Friends\n\n'+link+'\n\n'+words[0]+': '+(a.invited||0)+'\n'+words[1]+': '+(a.count||0)+'\n'+words[2]+': '+(a.credit||0)+' UZS\n'+words[3],markup([[{text:'↗ Share',url:'https://t.me/share/url?url='+encodeURIComponent(link)}],[mini(x.open,'friends')]]));
+    }
     if(key==='risk') return risk(chatId,lang);
     if(key==='users') return list(chatId,lang);
     if(key==='placement') return list(chatId,lang,0,'placement');
@@ -252,6 +260,6 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const routes={shop:'market',practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
-  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes','roadmap']) if(x[key]===text) return key; return null; }
+  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes','roadmap','friends']) if(x[key]===text) return key; return null; }
   return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,riskNotify,removed:lang=>tr(lang).removed};
 };
