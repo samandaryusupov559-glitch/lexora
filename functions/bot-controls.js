@@ -8,6 +8,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   for(const [l,v] of Object.entries({uz:'🛍 Do‘kon',ru:'🛍 Магазин',en:'🛍 Shop'})) TEXT[l].shop=v;
   for(const [l,v] of Object.entries({uz:'🚦 Faollik nazorati',ru:'🚦 Активность учеников',en:'🚦 Student Risk Alert'})) TEXT[l].risk=v;
   for(const [l,v] of Object.entries({uz:['🎯 Kunlik vazifa','📝 Xatolar banki'],ru:['🎯 Задание дня','📝 Банк ошибок'],en:['🎯 Daily Mission','📝 Mistake Bank']})){[TEXT[l].mission,TEXT[l].mistakes]=v;}
+  for(const [l,v] of Object.entries({uz:'🗺 O‘quv yo‘l xaritasi',ru:'🗺 План обучения',en:'🗺 Learning Roadmap'}))TEXT[l].roadmap=v;
   const tr = l => TEXT[l] || TEXT.uz;
   const VIS_TEXT = {
     uz: {title:'🎛 Bot menyusi',hide:'🙈 Barcha tugmalarni yashirish',show:'✅ Tugmalarni ko‘rsatish',hidden:'Bot menyusi hozir yashirilgan.',visible:'Bot menyusi hozir ko‘rinadi.',updated:'🔄 Bot menyusi yangilandi.',ownerHidden:'🔄 Bot menyusi yashirildi. Qayta ko‘rsatish uchun /buttons yuboring.'},
@@ -40,7 +41,7 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
   }
   function keyboard(lang, owner=false, student=false, hidden=false) {
     if(hidden) return {reply_markup:{remove_keyboard:true}};
-    const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['mission','mistakes'],['shop','help'],['more']]
+    const x=tr(lang), rows = student ? [['practice','homework'],['schedule','progress'],['mission','mistakes'],['roadmap','shop'],['help','more']]
       : [['practice','homework'],['schedule','payments'],['club','open'],['help','status']];
     if(owner) rows.unshift(['users','report'],['risk']);
     return {reply_markup:{keyboard:rows.map(r=>r.map(k=>({text:x[k]}))),resize_keyboard:true,is_persistent:false}};
@@ -220,6 +221,6 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     const routes={shop:'market',practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
   }
-  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes']) if(x[key]===text) return key; return null; }
+  function keyFor(text) { for(const x of Object.values(TEXT)) for(const key of ['users','report','practice','homework','schedule','progress','more','payments','club','open','help','status','menu','shop','risk','mission','mistakes','roadmap']) if(x[key]===text) return key; return null; }
   return {blocked,observe,isOwner,menu,list,adminAction,action,keyFor,keyboard,refreshMenu,risk,removed:lang=>tr(lang).removed};
 };

@@ -2485,7 +2485,7 @@ function renderNav(){
     document.title = (unseen?`(${unseen}) `:'')+'Lexora · '+tr('title.student');
     const owe = S.myBalance && S.myBalance.left>0;
     n.innerHTML = navCollapseBtn() + navMenu([NI('home',tr('nav.home'),'home',unseen), NI('chat',tr('dm.nav'),'chat',chatUnreadS()), NI('write',tr('nav.write'),'pen'), NI('homework',tr('hw.nav'),'hw',hwOpenCount()), NI('exams',tr('ex.nav'),'cards')],
-      [['learn',tr('nav.gLearn'),[NI('mistakes',tr('nav.mistakes'),'flag'), NI('words',tr('nav.words'),'book',(S.myFeedback?.vocab||[]).length,true), NI('learn',tr('nav.learn'),'bulb',(S.board?.posts||[]).length,true), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark')]],
+      [['learn',tr('nav.gLearn'),[NI('mistakes',tr('nav.mistakes'),'flag'), NI('roadmap',roadmapLabel(),'chart'), NI('words',tr('nav.words'),'book',(S.myFeedback?.vocab||[]).length,true), NI('learn',tr('nav.learn'),'bulb',(S.board?.posts||[]).length,true), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark')]],
        ['services',tr('nav.gServices'),[NI('teachers',tr('c.navTeachers'),'team',Object.values(S.myLiveFor||{}).some(isLive)?'●':(promoOn(S.promo)?'%':0)), NI('book',tr('nav.book'),'spark'), (S.rating?.on!==false && (S.rating?.list||[]).length ? NI('rating',tr('rt.h'),'trophy') : null), NI('services',tr('nav.services'),'cards',myServiceCount(),true), NI('market',tr('nav.shop'),'bag'), (S.myBalance? NI('pay',tr('nav.pay'),'coin',owe?'!':0,false) : null)]]]);
   }
 }
@@ -2617,7 +2617,7 @@ function renderMain0(){
   if(S.mode==='teacher' && !(S.loaded.p && S.loaded.f)){ m.innerHTML=`<div class="loading">${tr('load.teacher')}</div>`; return; }
   if(S.mode==='student' && S.myProfile===undefined){ m.innerHTML=`<div class="loading">${tr('load.student')}</div>`; return; }
   const fn = {inbox:vInbox, students:vStudents, student:vStudent, insights:vInsights, prompt:vPrompt, bank:vBank, review:vReview, ledger:vLedger, board:vBoard, bookings:vBookings, market:vMarket, learn:vLearn, book:vBook, rating:()=>S.mode==='teacher'?vRatingT():vRatingS(),
-              home:()=>S.mode==='student'?vHome():vTeacherHome(), write:vWrite, entry:vEntry, mistakes:vMistakes, words:vWords, setup:vSetup, pay:vPay,
+              home:()=>S.mode==='student'?vHome():vTeacherHome(), write:vWrite, entry:vEntry, mistakes:vMistakes, roadmap:vRoadmap, words:vWords, setup:vSetup, pay:vPay,
               news:vNews, newsEdit:vNewsEdit, call:vCall, study:vStudy, services:vServices, set:vSet, setEdit:vSetEdit, team:vTeam, me:vMe, centre:vCentre, teachers:vStuTeachers, profile:vProfile, groups:vGroups, homework:vHomework, exams:vExams, exam:vExam, club:vClub, library:vLibrary, speak:vSpeak, game:vGame, chat:vChat}[v];
   if(tgNeeded()){ m.innerHTML=vTgGate(); return; }
   if(S.role==='staff' && S.team?.[S.staffTid] && !S.team[S.staffTid].agreedAt){ m.innerHTML=vAgree(); return; }   // a teacher accepts the agreement once   // everyone (students, teachers, the owner) connects Telegram first
@@ -8672,6 +8672,31 @@ after.entry = () => {
   const eid=S.view.eid; const st=S.myFeedback?.reviews?.[eid]?.status;
   if(st==='reviewed'||st==='revise'){ const seen=new Set(LS.get('seen:'+S.uid,[])); if(!seen.has(eid)){ seen.add(eid); LS.set('seen:'+S.uid,[...seen]); renderNav(); } }
 };
+function roadmapSummary(sets,scores,annotations){
+ const groups=[[],[],[]], mistakes={};
+ for(const v of (sets||[]).filter(v=>v.on!==false)){
+  const attempts=Object.entries(scores||{}).filter(([k,r])=>(k===v.id||k.startsWith(v.id+':'))&&+r.n>0&&Number.isFinite(+r.last)).map(([,r])=>Math.max(0,Math.min(100,100*r.last/r.n)));
+  const pct=attempts.length?Math.round(attempts.reduce((a,b)=>a+b,0)/attempts.length):null;
+  groups[pct===null?2:pct>=80?1:0].push({title:String(v.title||v.id),level:String(v.level||''),pct});
+ }
+ for(const v of annotations||[])if(v.type&&v.type!=='good')mistakes[v.type]=(mistakes[v.type]||0)+1;
+ return {groups,mistakes:Object.entries(mistakes).sort((a,b)=>b[1]-a[1])};
+}
+const ROADMAP_TEXT={
+uz:{title:'O‘quv yo‘l xaritasi',groups:['Mustahkamlash kerak','Yaxshi natija (80%+)','Hali baholanmagan'],errors:'Ko‘p uchragan xatolar',next:'Keyingi qadam: zaif mavzularni takrorlang, so‘ng baholanmagan materiallarga o‘ting.',note:'Bu Practice Pack natijalari, rasmiy CEFR bahosi emas. Keyingi daraja uchun ustoz bilan yangi mavzularni belgilang.',types:{gr:'Grammatika',t:'Zamonlar',art:'Artikllar',prep:'Predloglar',ww:'So‘z tanlash',sp:'Imlo',p:'Tinish belgilari',wo:'So‘z tartibi',agr:'Moslashuv',st:'Uslub'}},
+ru:{title:'План обучения',groups:['Нужно закрепить','Хороший результат (80%+)','Пока нет оценки'],errors:'Частые ошибки',next:'Повторите слабые темы, затем выполните новые задания.',note:'Это результаты Practice Pack, а не официальная оценка CEFR. Следующий уровень обсудите с преподавателем.',types:{gr:'Грамматика',t:'Времена',art:'Артикли',prep:'Предлоги',ww:'Выбор слов',sp:'Орфография',p:'Пунктуация',wo:'Порядок слов',agr:'Согласование',st:'Стиль'}},
+en:{title:'Learning Roadmap',groups:['Needs practice','Good results (80%+)','Not assessed yet'],errors:'Frequent mistakes',next:'Review weaker topics, then attempt unassessed materials.',note:'Practice Pack results, not an official CEFR assessment. Plan next-level topics with your teacher.',types:{gr:'Grammar',t:'Tenses',art:'Articles',prep:'Prepositions',ww:'Word choice',sp:'Spelling',p:'Punctuation',wo:'Word order',agr:'Agreement',st:'Style'}}
+};
+
+function roadmapLabel(){return (ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en).title;}
+function vRoadmap(){
+ const r=ROADMAP_TEXT[LANG]||ROADMAP_TEXT.en;
+ const annotations=Object.entries(S.myReviews||{}).filter(([id])=>['reviewed','revise'].includes(S.myFeedback?.reviews?.[id]?.status)).flatMap(([,v])=>v.annotations||[]);
+ const m=roadmapSummary(S.myIdx?.sets,S.myScores?.study,annotations);
+ return '<div class="page-head"><div><h1>'+esc(r.title)+'</h1><p>'+esc(r.note)+'</p></div></div>'+
+ '<div class="svc-grid">'+m.groups.map((g,j)=>'<section class="card section"><h3>'+esc(r.groups[j])+' · '+g.length+'</h3>'+ (g.map(v=>'<p>'+esc(v.title)+(v.level?' · '+esc(v.level):'')+(v.pct===null?'':' · <b>'+v.pct+'%</b>')+'</p>').join('')||'<p>—</p>')+'</section>').join('')+'</div>'+
+ '<section class="card section"><h3>'+esc(r.errors)+'</h3><p>'+ (m.mistakes.map(([k,n])=>esc(r.types[k]||k)+': '+n).join(' · ')||'—')+'</p><p>'+esc(r.next)+'</p><button class="btn primary" data-act="go" data-v="mistakes">'+esc(tr('nav.mistakes'))+'</button> <button class="btn" data-act="go" data-v="study">Practice Pack</button></section>';
+}
 function vMistakes(){
   const items=[]; for(const [eid,rv] of Object.entries(S.myReviews)){ const st=S.myFeedback?.reviews?.[eid]?.status; if(st!=='reviewed'&&st!=='revise') continue; const e=S.myEntries[eid]; for(const a of rv.annotations||[]) items.push({...a,date:e?.date||'',eid}); }
   const bad=items.filter(a=>a.type!=='good'), good=items.filter(a=>a.type==='good');

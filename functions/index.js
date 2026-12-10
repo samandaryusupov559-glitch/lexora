@@ -229,9 +229,9 @@ async function setupMenu() {
   const ref=db.doc('tgSettings/menuVisibility'), state=await ref.get(), migrate=!state.data()?.nativeKeyboardV1, hidden=migrate?false:(state.data()?.hidden ?? false);
   if(migrate) await ref.set({hidden:false,at:Date.now()},{merge:true});
   await configureBotMenu(hidden);
-  if(migrate || !state.data()?.initialized || !state.data()?.adaptiveMenuV1) {
+  if(migrate || !state.data()?.initialized || !state.data()?.roadmapMenuV1) {
     await controls.refreshMenu(hidden);
-    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true},{merge:true});
+    await ref.set({initialized:true,nativeKeyboardV1:true,practiceMenuV1:true,riskMenuV1:true,adaptiveMenuV1:true,roadmapMenuV1:true},{merge:true});
   }
 }
 
@@ -262,7 +262,7 @@ async function onMessage(msg) {
   const button = !msg.reply_to_message && controls.keyFor(text);
   if (button === 'help') return sendHelp(chatId, lang);
   if (button === 'status') return sendStatus(chatId, lang);
-  if(['mission','mistakes'].includes(button))return adaptive.open(chatId,lang,button);
+  if(['mission','mistakes','roadmap'].includes(button))return adaptive.open(chatId,lang,button);
   if (button==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
   if (button) return controls.action(chatId, lang, button);
   const st = text.match(/^\/start(?:\s+(\S+))?/);
@@ -277,7 +277,7 @@ async function onMessage(msg) {
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
-    if(['mission','mistakes'].includes(cmd[1]))return adaptive.open(chatId,lang,cmd[1]);
+    if(['mission','mistakes','roadmap'].includes(cmd[1]))return adaptive.open(chatId,lang,cmd[1]);
     if(cmd[1]==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
     if(cmd[1]==='cancelpractice') return practice.cancel(chatId,lang);
     if (['users','report','menu','buttons','homework','schedule','progress','more','payments','club','placement','shop','risk'].includes(cmd[1])) return controls.action(chatId, lang, cmd[1]);
