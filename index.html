@@ -1847,6 +1847,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="kito.css?v=3">
 <link rel="stylesheet" href="learn-zero.css?v=2">
 <link rel="stylesheet" href="mobile-app.css?v=1">
+<link rel="stylesheet" href="student-home.css?v=1">
 </head>
 <body>
 
@@ -2643,6 +2644,7 @@ function animateEnter(m){
 }
 function renderMain0(){
   const m=$('#main'); const v=S.view.name;
+  m.classList.toggle('student-home',S.mode==='student' && v==='home');
   // a running call is never redrawn (that would drop it); leaving the page ends it
   if(v==='call' && S.callRoom===S.view.room && $('#call-box')) return;
   if(v!=='call' && S.callRoom) callStop();
@@ -8670,23 +8672,30 @@ async function saveProfile(){
 }
 function vHome(){
   const ents=studentEntries(); const p=S.myProfile||{};
-  const mobileHome=matchMedia('(max-width: 860px)').matches;
   const words=ents.reduce((a,e)=>a+(e.words||0),0);
   const pts=ents.filter(e=>e.overall!=null&&(e.status==='reviewed'||e.status==='revise')).map(e=>({v:e.overall,date:e.date})).reverse();
   const first=(p.name||'').split(' ')[0];
   const wroteToday = ents.some(e=>e.date===todayStr());
   const fresh = ents.filter(e=>e.isNew);
   const months={}; ents.forEach(e=>{ const k=cap(dloc(parseDate(e.date),{month:'long',year:'numeric'})); (months[k]=months[k]||[]).push(e); });
+  const weekText={uz:{title:'Bu haftadagi faollik',detail:'kundalik yozilgan kun',today:'Bugun',hint:'Har bir yozgan kuningiz hisoblanadi.'},ru:{title:'Активность за неделю',detail:'дней с записями',today:'Сегодня',hint:'Каждый день с записью учитывается.'},en:{title:'Your week in writing',detail:'days with entries',today:'Today',hint:'Every day you write counts.'}}[LANG];
+  const now=new Date(), monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+  const written=new Set(ents.map(e=>e.date));
+  const week=Array.from({length:7},(_,i)=>{ const d=new Date(monday); d.setDate(monday.getDate()+i); const key=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); return {d,key,done:written.has(key),today:key===todayStr()}; });
+  const activeDays=week.filter(x=>x.done).length;
+  const weekCard=`<section class="week-card section" aria-label="${esc(weekText.title)}"><div class="week-head"><div><span class="label">${esc(weekText.title)}</span><p>${esc(weekText.hint)}</p></div><strong class="week-count num">${activeDays}<span> / 7 ${esc(weekText.detail)}</span></strong></div><div class="week-days">${week.map(x=>`<div class="week-day${x.done?' is-done':''}${x.today?' is-today':''}" aria-label="${esc(dloc(x.d,{weekday:'long',day:'numeric',month:'long'}))}: ${x.done?'✓':'–'}"><span class="week-weekday">${esc(cap(dloc(x.d,{weekday:'short'})))}</span><span class="week-mark" aria-hidden="true">${x.done?'✓':x.d.getDate()}</span>${x.today?`<span class="week-today">${esc(weekText.today)}</span>`:'<span class="week-today" aria-hidden="true">&nbsp;</span>'}</div>`).join('')}</div><div class="week-track" role="img" aria-label="${activeDays} / 7 ${esc(weekText.detail)}"><span style="width:${activeDays/7*100}%"></span></div></section>`;
   return (S.myProfile?.trial?`<div class="notice info sx-note">${tr('sx.note')}</div>`:'')+`${S.canWrite===false?`<div class="notice">${tr('home.viewOnly')}</div>`:''}
-  ${liveBanner()}${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}${mobileHome?'':homeDash()}
+  ${liveBanner()}
   <div class="hero section">
-    <div class="today">${I.nib}<div class="label" style="color:inherit;opacity:.7">${dloc(new Date(),{weekday:'long'})}</div>
+    <div class="today">${I.nib}<div class="home-hero-top"><span class="label">${esc(cap(dloc(new Date(),{weekday:'long'})))}</span><span class="home-streak">${I.spark} ${streak()} ${tr('k.streak')}</span></div>
       <div class="d">${dloc(new Date(),{day:'numeric',month:'long'})}</div>
       <p>${wroteToday?tr('home.wrote',{name:esc(first)}):tr('home.hi',{name:esc(first)})}</p>
       <button class="btn" data-act="new-entry">${I.pen} ${wroteToday?tr('home.another'):tr('home.today')}</button></div>
     <div class="prompt-card"><span class="label">${tr('home.prompt')}</span>${S.prompt?.text?`<q>${esc(S.prompt.text)}</q><button class="btn sm" style="align-self:flex-start;margin-top:auto" data-act="new-entry" data-prompt="1">${tr('home.about')}</button>`:`<p class="muted">${tr('home.noPrompt')}</p>`}</div>
   </div>
-  ${mobileHome?homeDash():''}
+  ${weekCard}
+  ${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}
+  ${homeDash()}
   ${zeroHomeCard()}
   ${pmHome()}
   ${homeBoard()}
