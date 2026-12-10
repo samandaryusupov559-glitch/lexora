@@ -1849,6 +1849,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="mobile-app.css?v=1">
 <link rel="stylesheet" href="student-home.css?v=1">
 <link rel="stylesheet" href="student-sections.css?v=1">
+<link rel="stylesheet" href="student-all.css?v=1">
 </head>
 <body>
 
@@ -2645,6 +2646,10 @@ function animateEnter(m){
 }
 function renderMain0(){
   const m=$('#main'); const v=S.view.name;
+  const studentPage=S.mode==='student' && !['login','verify','landing'].includes(v);
+  m.classList.toggle('student-view',studentPage);
+  if(studentPage) m.dataset.studentView=v; else delete m.dataset.studentView;
+  document.body.classList.toggle('student-shell',studentPage);
   m.classList.toggle('student-home',S.mode==='student' && v==='home');
   for(const name of ['roadmap','friends','market']) m.classList.toggle(name==='market'?'shop-page':name+'-page',S.mode==='student' && v===name);
   // a running call is never redrawn (that would drop it); leaving the page ends it
@@ -2665,6 +2670,11 @@ function renderMain0(){
   if(tgNeeded()){ m.innerHTML=vTgGate(); return; }
   if(S.role==='staff' && S.team?.[S.staffTid] && !S.team[S.staffTid].agreedAt){ m.innerHTML=vAgree(); return; }   // a teacher accepts the agreement once   // everyone (students, teachers, the owner) connects Telegram first
   m.innerHTML = fn ? fn() : '';
+  if(studentPage && !['home','roadmap','friends','market'].includes(v)){
+    const icon={chat:'chat',write:'pen',entry:'paper',homework:'hw',exams:'cards',mistakes:'flag',words:'book',learn:'bulb',club:'mic',library:'book',speak:'mic',game:'spark',teachers:'team',book:'video',bookings:'cards',rating:'trophy',services:'cards',pay:'coin',profile:'people',groups:'people',news:'paper',study:'cards',set:'cards',learnzero:'spark'}[v];
+    const head=m.querySelector('.page-head');
+    if(head && icon) head.insertAdjacentHTML('beforeend',`<span class="student-page-symbol" aria-hidden="true">${I[icon]}</span>`);
+  }
   after[v] && after[v]();
 }
 const after = {
