@@ -7,11 +7,24 @@
 .roadmap-head .roadmap-eyebrow{color:var(--blue)}
 .roadmap-head-art,.shop-head-art{display:grid;place-items:center;flex:none;width:94px;height:94px;border-radius:24px;transform:rotate(-7deg);background:var(--sheet);color:var(--blue);box-shadow:0 12px 24px -22px var(--shadow)}
 .roadmap-head-art svg,.shop-head-art svg{width:44px;height:44px}
+.roadmap-stages,.roadmap-plan{padding:24px 28px;border-radius:18px!important}
+.roadmap-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.roadmap-section-head h2{font:650 24px/1.2 var(--f-display)}
+.roadmap-levels{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:18px 0}
+.roadmap-level{border:1px solid var(--line);border-radius:12px;background:var(--sheet-2);padding:10px 3px;text-align:center;font-weight:750;color:var(--ink-2)}
+.roadmap-level.active{background:var(--blue);color:var(--on-hero);border-color:var(--blue)}
+.roadmap-plan .goal{margin-bottom:16px}
+.roadmap-plan-list{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+.roadmap-plan-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--sheet-2);overflow-wrap:anywhere}
+.roadmap-plan-list svg{flex:none;width:18px;height:18px;color:var(--blue)}
 .roadmap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .roadmap-card{display:flex;flex-direction:column;min-width:0;min-height:205px;padding:22px 22px 24px;border-radius:18px!important}
 .roadmap-card:nth-child(1){--roadmap-accent:var(--pen);--roadmap-soft:var(--pen-soft)}
 .roadmap-card:nth-child(2){--roadmap-accent:var(--ok);--roadmap-soft:var(--ok-soft)}
 .roadmap-card:nth-child(3){--roadmap-accent:var(--blue);--roadmap-soft:var(--blue-soft)}
+.roadmap-card:nth-child(4){--roadmap-accent:var(--ok);--roadmap-soft:var(--ok-soft)}
+.roadmap-card:nth-child(5){--roadmap-accent:var(--blue);--roadmap-soft:var(--blue-soft)}
+.roadmap-card .btn{align-self:flex-start;margin-top:auto}
 .roadmap-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .roadmap-card-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:var(--roadmap-soft);color:var(--roadmap-accent)}
 .roadmap-card-icon svg{width:22px;height:22px}
@@ -91,5 +104,6 @@
 .shop-page .mk-body .svc-foot{gap:12px;flex-wrap:wrap}
 @media(max-width:900px){.roadmap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.roadmap-card:last-child{grid-column:1/-1}}
 @media(max-width:650px){.roadmap-page .page-head,.friends-page .page-head,.shop-page .page-head{padding:23px 20px}.roadmap-head-art,.shop-head-art,.friends-gift{display:none}.roadmap-grid,.friends-stats{grid-template-columns:1fr}.roadmap-card:last-child{grid-column:auto}.roadmap-card{min-height:0}.roadmap-empty{margin-top:8px}.roadmap-next,.friends-invite,.shop-promo{padding:20px}.friends-link-row{flex-direction:column}.friends-link-row .btn{align-self:flex-start}.shop-trial{flex-wrap:wrap;padding:20px}.shop-trial>.btn{margin-left:70px}.shop-page .pm-card{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.roadmap-stages,.roadmap-plan{padding:20px}.roadmap-levels{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:420px){.shop-trial-mark{width:44px;height:44px}.shop-trial>.btn{margin-left:0;width:100%}.shop-promo-form .btn{flex:1 1 120px}.shop-page .mk-body .svc-foot .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.friends-gift{animation:none}.shop-page .pm-card:hover,.shop-page .mk-card:hover{transform:none}}
