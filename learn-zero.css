@@ -1,6 +1,7 @@
 .zero-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 22px}
 .zero-head h1{font-family:var(--f-display);font-size:clamp(32px,5vw,52px);font-weight:500}
 .zero-head p{color:var(--ink-2)}
+.zero-controls{display:flex;gap:8px;flex-wrap:wrap}
 .zero-track{height:10px;background:var(--sheet-3);border-radius:20px;overflow:hidden;margin:14px 0 24px}
 .zero-track span{display:block;height:100%;background:var(--ok);transition:width .3s}
 .zero-list{display:grid;gap:12px;max-width:740px}
