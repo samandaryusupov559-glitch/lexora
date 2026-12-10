@@ -131,7 +131,7 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   sent.length = 0; await call(tgMsg(33, '/help')); ok('/help for the owner mentions all requests', /Barcha yangi/.test(last().text));
   sent.length = 0; await call(tgMsg(11, '/status')); ok('/status shows role and teacher', /talaba/.test(last().text) && /Dilso‘z/.test(last().text));
   sent.length = 0; await call(tgMsg(99, '/status')); ok('/status for someone not linked says so', /ulanmagan/.test(last().text));
-  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows six student actions', flat(last()).length === 6 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
+  sent.length = 0; await call(tgMsg(11, '/menu')); ok('/menu shows seven student actions', flat(last()).length === 7 && last().reply_markup.is_persistent === false && flat(last()).some(b=>/Natijalarim/.test(b.text)) && flat(last()).some(b=>/Boshqa/.test(b.text)));
   store.set('journals/s1',{...store.get('journals/s1'),index:{e1:{title:'My weekend',words:120},e2:{title:'Monday',words:85}}});
   store.set('feedback/s1',{reviews:{e1:{status:'reviewed'},e2:{status:'submitted'}}});
   store.set('hwFor/s1',{items:{h1:{title:'Grammar'},h2:{title:'Reading'}},done:{h1:{at:1}}});
@@ -480,7 +480,10 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   ok('moving an account removes the old chat mapping',!store.has('tgChats/111') && store.get('tg/s1').chatId===112);
   store.set('tgChats/111',{uid:'s1'}); await call(tgMsg(111,'/status'));
   ok('a stale reverse mapping does not grant account access',/ulanmagan/.test(last().text)); store.delete('tgChats/111');
-  await call(tgMsg(112,'🧠 Practice Packs')); ok('practice button opens supported study route',last().reply_markup.inline_keyboard[0][0].url.endsWith('#study'));
+  await call(tgMsg(112,'🧠 Practice Packs')); ok('practice button requires an active pass',last().reply_markup.inline_keyboard.flat().some(b=>b.url?.endsWith('#market')));
+  store.set('passes/s1',{study:{until:Date.now()+86400000}}); store.set('studyIndex/s1',{sets:[{id:'native-pack',title:'Native pack',kind:'quiz',on:true}]}); store.set('study/native-pack',{uid:'s1',title:'Native pack',kind:'quiz',qs:[{q:'Choose',o:['yes','no'],a:0}]});
+  await call(tgMsg(112,'/practice')); await callback(112,controlButtons()[0].callback_data); await callback(112,controlButtons()[0].callback_data); const nativeAnswer=controlButtons()[0].callback_data; await callback(112,nativeAnswer); ok('native quiz saves result',store.get('passScores/s1')?.study?.['native-pack']?.last===1); await callback(112,nativeAnswer); ok('stale callback cannot count twice',store.get('passScores/s1')?.study?.['native-pack']?.tries===1);
+  await call(tgMsg(112,'/shop')); ok('shop opens normal web link',last().reply_markup.inline_keyboard[0][0].url.endsWith('#market'));
   await call(tgMsg(112,'📚 Домашнее задание')); ok('old-language buttons still open homework',last().reply_markup.inline_keyboard[0][0].url.endsWith('#homework'));
   store.set('lessons/s1',{links:{a:{date:'2099-12-01',from:'18:30'},b:{date:'2000-01-01',from:'10:00'}}}); await call(tgMsg(112,'/schedule'));
   ok('schedule shows only the student’s upcoming bookings in Tashkent time',/2099-12-01/.test(last().text)&&/18:30/.test(last().text)&&!/2000-01-01/.test(last().text));
