@@ -64,14 +64,23 @@ service cloud.firestore {
       allow read: if isMe(uid) || isTeacher() || (isStaff() && resource.data.teacher == staffTid());
       // a new journal always names its teacher, so nobody lands with the owner by default
       allow create: if isTeacher() || (isMe(uid) && request.resource.data.get('teacher', '') is string && request.resource.data.get('teacher', '').size() > 0
-        && request.resource.data.get('trial', true) == true && profileTextOk(request.resource.data));
+        && request.resource.data.get('trial', true) == true && profileTextOk(request.resource.data)
+        && !request.resource.data.keys().hasAny(['levelSource', 'levelAssignedAt']));
       // the student leaves, or their teacher removes them: they start again by choosing a teacher
       allow delete: if isMe(uid) || isTeacher() || teachesJournal(uid);
-      // a student edits their own profile text and photo but never the trial flag; a staff teacher may only accept a trial student
+      // A teacher's level classification stays authoritative when a student edits their profile or journal.
       allow update: if isTeacher()
         || (isMe(uid) && request.resource.data.get('teacher', 'main') == resource.data.get('teacher', 'main')
-            && request.resource.data.get('trial', false) == resource.data.get('trial', false) && profileTextOk(request.resource.data))
-        || (teachesJournal(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trial', 'acceptedAt']));
+            && request.resource.data.get('trial', false) == resource.data.get('trial', false) && profileTextOk(request.resource.data)
+            && request.resource.data.get('levelSource', '') == resource.data.get('levelSource', '')
+            && request.resource.data.get('levelAssignedAt', 0) == resource.data.get('levelAssignedAt', 0)
+            && (resource.data.get('levelSource', '') != 'teacher' || request.resource.data.get('level', '') == resource.data.get('level', '')))
+        || (teachesJournal(uid) && (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trial', 'acceptedAt'])
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['level', 'levelSource', 'levelAssignedAt'])
+                && request.resource.data.level in ['0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+                && request.resource.data.levelSource == 'teacher'
+                && request.resource.data.levelAssignedAt is int)));
       match /entries/{eid} {
         allow read: if isMe(uid) || isTeacher() || teachesJournal(uid);
         allow write: if isMe(uid) || isTeacher();
