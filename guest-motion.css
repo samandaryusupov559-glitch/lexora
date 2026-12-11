@@ -1,0 +1,71 @@
+/* Guest landing: a short welcome sequence and motion that follows exploration. */
+#main:has(.ed-stage).enter .lx-hero > div:first-child > *{animation:guest-rise .58s cubic-bezier(.2,.75,.2,1) both}
+#main:has(.ed-stage).enter .lx-hero > div:first-child > :nth-child(2){animation-delay:.08s}
+#main:has(.ed-stage).enter .lx-hero > div:first-child > :nth-child(3){animation-delay:.16s}
+#main:has(.ed-stage).enter .lx-hero > div:first-child > :nth-child(4){animation-delay:.23s}
+#main:has(.ed-stage).enter .lx-hero > div:first-child > :nth-child(5){animation-delay:.3s}
+#main:has(.ed-stage).enter .ed-stage{animation:guest-stage .7s .12s cubic-bezier(.2,.75,.2,1) both}
+#main:has(.ed-stage).enter .lx-stage-head{animation:guest-fade .65s .45s ease both}
+#main:has(.ed-stage).enter .lx-proof{animation:guest-proof .75s .35s cubic-bezier(.2,.75,.2,1) both}
+#main:has(.ed-stage).enter .lx-card{animation:guest-card .68s .65s cubic-bezier(.2,.75,.2,1) both}
+@keyframes guest-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes guest-stage{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes guest-proof{from{opacity:0;transform:translateY(28px) rotate(-7deg)}to{opacity:1;transform:rotate(-2deg)}}
+@keyframes guest-card{from{opacity:0;transform:translateY(32px) rotate(8deg) scale(.96)}to{opacity:1;transform:rotate(2deg)}}
+@keyframes guest-fade{from{opacity:0}to{opacity:1}}
+#main:has(.ed-stage) .ed-stage::after{content:"";display:block;position:absolute;inset:auto -22% -55% 22%;width:80%;height:75%;border-radius:50%;background:radial-gradient(circle,#C9D7FF29,transparent 68%);pointer-events:none;z-index:0}
+#main:has(.ed-stage) .lx-proof{z-index:1}
+#main:has(.ed-stage) .lx-proof,#main:has(.ed-stage) .lx-card{transition:transform .4s cubic-bezier(.2,.75,.2,1),box-shadow .3s}
+#main:has(.ed-stage) .ed-stage:hover .lx-proof{transform:translateY(-4px) rotate(-2.5deg)}
+#main:has(.ed-stage) .ed-stage:hover .lx-card{transform:translateY(-5px) rotate(1deg);box-shadow:0 26px 46px #12256867}
+#main:has(.ed-stage) .lx-ctas .lx-btn,#main:has(.ed-stage) .lx-top-start{transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+#main:has(.ed-stage) .lx-ctas .lx-btn:hover{transform:translateY(-3px)}
+#main:has(.ed-stage) .lx-ctas .lx-btn:active{transform:translateY(0)}
+#main:has(.ed-stage) .lx-fmt button{transition:background-color .22s,border-color .22s,transform .22s}
+#main:has(.ed-stage) .lx-fmt button:hover{transform:translateY(-2px)}
+#main:has(.ed-stage) .lx-out{transition:background-color .22s,transform .22s,box-shadow .22s}
+#main:has(.ed-stage) .lx-out:hover{transform:translateY(-2px);box-shadow:0 12px 24px -18px #304A8070}
+#main:has(.ed-stage) .lx-out > span{animation:guest-fade .3s ease both}
+#main:has(.ed-stage) .lx-nav a{position:relative}
+#main:has(.ed-stage) .lx-nav a::after{content:"";position:absolute;left:0;right:100%;bottom:-5px;height:2px;background:#2850DF;transition:right .22s ease}
+#main:has(.ed-stage) .lx-nav a:hover::after,#main:has(.ed-stage) .lx-nav a:focus-visible::after{right:0}
+/* Give the decision path and product previews a more legible rhythm. */
+#main:has(.ed-stage) .lx-journey > div{position:relative;min-height:225px;padding:27px 29px 25px}
+#main:has(.ed-stage) .lx-journey > div::after{content:"";position:absolute;right:21px;top:20px;width:31px;height:31px;border:1px solid #DFE7FA;border-radius:50%;background:#EFF4FF;pointer-events:none}
+#main:has(.ed-stage) .lx-journey h2{max-width:18ch}
+#main:has(.ed-stage) .lx-journey p{font-size:15px;line-height:1.6}
+#main:has(.ed-stage) .lx-aud{box-shadow:0 20px 42px -38px #253B6D}
+#main:has(.ed-stage) .lx-aud-c p{line-height:1.65}
+#main:has(.ed-stage) .lx-preview figcaption{min-height:158px}
+#main:has(.ed-stage) .lx-preview h3{font-size:clamp(23px,2.3vw,27px)}
+#main:has(.ed-stage) .lx-preview p{font-size:15px;line-height:1.6}
+#main:has(.ed-stage) .lx-faq .lx-acc details[open]{background:color-mix(in srgb,#DFE8FF 24%,transparent)}
+#main:has(.ed-stage) .lx-faq .lx-acc details[open] summary{padding-inline:14px}
+#main:has(.ed-stage) .lx-faq .lx-acc details[open] p{padding-left:14px}
+#main:has(.ed-stage) .lx-end .lx-btn{transition:transform .2s ease,box-shadow .2s ease}
+#main:has(.ed-stage) .lx-end .lx-btn:hover{transform:translateY(-3px);box-shadow:0 15px 25px -18px #2949A0}
+/* Scroll reveals are enabled only by the observer; content stays visible without JavaScript. */
+#main:has(.ed-stage) .lx-journey > div{transition:transform .25s,border-color .25s,box-shadow .25s}
+#main:has(.ed-stage) .lx-journey > div:hover{transform:translateY(-4px);border-color:#AFC1ED;box-shadow:0 18px 32px -26px #263B6B}
+#main:has(.ed-stage) .lx-journey :is(a,button){transition:color .2s,transform .2s}
+#main:has(.ed-stage) .lx-journey :is(a,button):hover{transform:translateX(3px)}
+#main:has(.ed-stage) .lx-prev:not([hidden]) .lx-pcard{animation:guest-audience .48s cubic-bezier(.2,.75,.2,1) both}
+@keyframes guest-audience{from{opacity:.2;transform:translateY(14px) rotate(1deg)}to{opacity:1;transform:rotate(4deg)}}
+#main:has(.ed-stage) .lx-f{transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+#main:has(.ed-stage) .lx-f:hover{transform:translateY(-5px);border-color:#B3C3ED;box-shadow:0 21px 42px -28px #233E83}
+#main:has(.ed-stage) .lx-f.main:hover{border-color:#2347C2}
+#main:has(.ed-stage) .lx-preview{overflow:hidden;transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+#main:has(.ed-stage) .lx-preview img{transition:transform .55s cubic-bezier(.2,.75,.2,1)}
+#main:has(.ed-stage) .lx-preview:hover{transform:translateY(-4px);border-color:#B3C3ED;box-shadow:0 24px 40px -28px #233E83}
+#main:has(.ed-stage) .lx-preview:hover img{transform:scale(1.025)}
+#main:has(.ed-stage) .tcard{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+#main:has(.ed-stage) .tcard:hover{transform:translateY(-4px)}
+#main:has(.ed-stage) .lx-step b{transition:transform .3s ease}
+#main:has(.ed-stage) .lx-step:hover b{transform:translateY(-3px)}
+#main:has(.ed-stage) .lx-acc details[open] p{animation:guest-faq .25s ease both}
+@keyframes guest-faq{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+#main:has(.ed-stage) :is(.lx-btn,.lx-chip,.lx-go,.lx-seg button,.lx-acc summary,.tcard):focus-visible{outline:3px solid #2850DF;outline-offset:3px}
+#main:has(.ed-stage) .guest-reveal-target{transition:opacity .65s ease,transform .65s cubic-bezier(.2,.75,.2,1),border-color .25s,box-shadow .25s}
+#main:has(.ed-stage) .guest-reveal-ready{opacity:0;transform:translateY(22px)}
+@media(max-width:740px){#main:has(.ed-stage) .lx-preview:hover,#main:has(.ed-stage) .lx-f:hover,#main:has(.ed-stage) .tcard:hover{transform:none}#main:has(.ed-stage) .lx-journey > div{min-height:0;padding:22px 24px}#main:has(.ed-stage) .lx-preview figcaption{min-height:0}}
+@media(prefers-reduced-motion:reduce){#main:has(.ed-stage).enter .lx-hero > div:first-child > *,#main:has(.ed-stage).enter .ed-stage,#main:has(.ed-stage).enter .lx-stage-head,#main:has(.ed-stage).enter .lx-proof,#main:has(.ed-stage).enter .lx-card,#main:has(.ed-stage) .lx-prev:not([hidden]) .lx-pcard,#main:has(.ed-stage) .lx-acc details[open] p,#main:has(.ed-stage) .lx-out > span{animation:none!important}#main:has(.ed-stage) .guest-reveal-target{opacity:1;transform:none;transition:none!important}#main:has(.ed-stage) .ed-stage:hover .lx-proof,#main:has(.ed-stage) .ed-stage:hover .lx-card,#main:has(.ed-stage) .lx-journey > div:hover,#main:has(.ed-stage) .lx-journey :is(a,button):hover,#main:has(.ed-stage) .lx-preview:hover img,#main:has(.ed-stage) .lx-step:hover b{transform:none}}

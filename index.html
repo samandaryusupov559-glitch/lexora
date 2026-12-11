@@ -1843,6 +1843,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
 <link rel="stylesheet" href="guest-refresh.css?v=1">
+<link rel="stylesheet" href="guest-motion.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=3">
 <link rel="stylesheet" href="learn-zero.css?v=2">
@@ -2647,6 +2648,7 @@ function animateEnter(m){
 }
 function renderMain0(){
   const m=$('#main'); const v=S.view.name;
+  if(v!=='landing') guestMotionObserver?.disconnect();
   const studentPage=S.mode==='student' && !['login','verify','landing'].includes(v);
   m.classList.toggle('student-view',studentPage);
   if(studentPage) m.dataset.studentView=v; else delete m.dataset.studentView;
@@ -2660,7 +2662,7 @@ function renderMain0(){
   if(v==='game' && S.view.tab!=='watch' && S.view.tab!=='stats' && $('#hj-frame') && $('#hj-frame').dataset.k===S.view.lang) return;   // a running game is never redrawn
   if(v==='speak' && $('#sb-box elevenlabs-convai') && $('#sb-box').dataset.l===sbCur()) return;   // a running Speaking Buddy chat is never redrawn
   if(v==='login'){ m.innerHTML=vLogin(); setTimeout(()=>$('#login-email')?.focus(),50); return; }
-  if(v==='landing'){ m.innerHTML=vLanding(); return; }
+  if(v==='landing'){ m.innerHTML=vLanding(); initGuestMotion(m); return; }
   if(v==='placement'){ m.innerHTML=vPlacement(); $('#pl-contact-form')?.addEventListener('submit', submitPlacement); $('#pl-oxford-form')?.addEventListener('submit', submitOxfordPlacement); return; }
   if(v==='verify'){ m.innerHTML=vVerify(); return; }
   if(S.mode==='teacher' && !(S.loaded.p && S.loaded.f)){ m.innerHTML=`<div class="loading">${tr('load.teacher')}</div>`; return; }
@@ -6387,6 +6389,26 @@ function vLanding(){
     <footer class="lx lx-foot"><div><div class="brand">${brandMark()}</div><p>${tr('lx.footP')}</p>${LX_IG}</div>
       <nav class="lx-flinks" aria-label="Lexora">${lxLinks()}${placementComplete()?'':`<button data-act="c-placement">${tr('pl.start')}</button>`}<button data-act="c-apply">${tr('c.joinBtn')}</button><button data-act="c-signin">${tr('c.signin')}</button></nav></footer>
     <div class="lx lx-copy"><span>© ${new Date().getFullYear()} Lexora · lexoralc.uz</span><span>${tr('lx.made')}</span></div>`;
+}
+let guestMotionObserver=null;
+const guestMotionSeen=new Set();
+function initGuestMotion(root){
+  guestMotionObserver?.disconnect();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const targets=root.querySelectorAll('.lx-journey > div, .lx-sec > .lx-head, .lx-feat > .lx-f, .lx-previews > .lx-preview, #teachers .tgrid > .tcard, .lx-steps > .lx-step, .lx-story > div, .lx-faq-h, .lx-acc > details, .lx-end > div');
+  guestMotionObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries) if(entry.isIntersecting){
+      const el=entry.target; el.classList.remove('guest-reveal-ready'); el.classList.add('guest-reveal-in');
+      guestMotionSeen.add(el.dataset.guestMotionKey); guestMotionObserver?.unobserve(el);
+    }
+  },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+  targets.forEach(el=>{
+    const section=el.closest('section[id]'), parent=el.parentElement;
+    const key=[section?.id||'guest',parent.className||parent.tagName,el.dataset.tid||Array.prototype.indexOf.call(parent.children,el)].join(':');
+    const top=el.getBoundingClientRect().top;
+    if(guestMotionSeen.has(key) || top<innerHeight*.88){ guestMotionSeen.add(key); return; }
+    el.dataset.guestMotionKey=key; el.classList.add('guest-reveal-target','guest-reveal-ready'); guestMotionObserver.observe(el);
+  });
 }
 const LX_IG = `<a class="lx-ig" href="https://www.instagram.com/lexoralc.uz/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @lexoralc.uz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/></svg><span>@lexoralc.uz</span></a>`;
 const LX_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
