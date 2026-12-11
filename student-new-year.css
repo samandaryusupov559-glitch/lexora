@@ -1,0 +1,29 @@
+/* A seasonal invitation for students, shown from December through January 15. */
+body.student-new-year .top{border-bottom:2px solid var(--coral)}
+body.student-new-year .nav button[aria-current="page"]{border-color:color-mix(in srgb,var(--coral) 60%,var(--line))}
+body.student-new-year .mobile-bar{border-top:2px solid var(--coral)}
+body.student-new-year .student-view:not(.student-home) .page-head{border-top:3px solid color-mix(in srgb,var(--coral) 58%,var(--line))}
+.student-new-year .new-year-card{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 168px;align-items:center;gap:10px;min-height:220px;margin:7px 0 22px;padding:37px 30px 28px;overflow:hidden;border:1px solid color-mix(in srgb,var(--coral) 35%,var(--line));border-radius:22px;background:color-mix(in srgb,var(--pen-soft) 48%,var(--sheet));box-shadow:0 14px 30px -25px var(--shadow)}
+.new-year-card::after{content:"";position:absolute;z-index:-1;right:-44px;bottom:-100px;width:300px;height:300px;border-radius:50%;background:color-mix(in srgb,var(--coral) 14%,var(--sheet));pointer-events:none}
+.new-year-copy{position:relative;z-index:1;max-width:58ch}
+.new-year-tag{display:inline-block;margin-bottom:11px;color:var(--pen);font:800 11px/1.2 var(--f-ui);letter-spacing:.11em;text-transform:uppercase}
+.new-year-copy h2{margin:0 0 8px;color:var(--ink);font:600 clamp(28px,3.2vw,38px)/1.12 var(--f-display)}
+.new-year-copy p{max-width:47ch;color:var(--ink-2);font-size:15px;line-height:1.5}
+.new-year-copy .btn{margin-top:17px}
+.new-year-kito{position:relative;align-self:end;height:175px;pointer-events:none}
+.new-year-kito img{position:absolute;right:0;bottom:-33px;width:155px;height:181px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 8px 10px color-mix(in srgb,var(--shadow) 28%,transparent))}
+.new-year-star{position:absolute;color:var(--gold-2);font:800 23px/1 var(--f-ui);pointer-events:none;animation:lexora-star 3s ease-in-out infinite}
+.new-year-star.one{top:4px;left:4px}
+.new-year-star.two{top:34px;right:3px;animation-delay:1.2s}
+.new-year-star.solo{right:28px;top:75px;font-size:38px}
+.new-year-lights{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;max-width:100%;height:22px;overflow:hidden;pointer-events:none}
+.new-year-lights::before{content:"";position:absolute;top:0;left:0;right:0;height:8px;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:0 0 50% 50%}
+.new-year-lights i{position:relative;top:6px;width:7px;height:11px;border-radius:60% 60% 70% 70%;background:var(--coral);box-shadow:0 0 8px color-mix(in srgb,var(--coral) 55%,transparent);animation:lexora-glow 3.4s ease-in-out infinite}
+.new-year-lights i:nth-child(3n+2){background:var(--gold);box-shadow:0 0 8px color-mix(in srgb,var(--gold) 55%,transparent);animation-delay:.8s}
+.new-year-lights i:nth-child(3n){background:var(--blue);box-shadow:0 0 8px color-mix(in srgb,var(--blue) 40%,transparent);animation-delay:1.6s}
+.student-new-year .student-home .today{background-image:radial-gradient(circle at 87% 18%,color-mix(in srgb,var(--on-hero) 45%,transparent) 0 1px,transparent 2px),radial-gradient(circle at 72% 62%,color-mix(in srgb,var(--on-hero) 35%,transparent) 0 1px,transparent 2px),radial-gradient(circle at 96% 76%,color-mix(in srgb,var(--on-hero) 55%,transparent) 0 1.5px,transparent 2.5px)}
+@keyframes lexora-star{50%{opacity:.5;transform:scale(.82) rotate(10deg)}}
+@keyframes lexora-glow{50%{opacity:.45;box-shadow:none}}
+@media(max-width:650px){.student-new-year .new-year-card{grid-template-columns:minmax(0,1fr) 95px;min-height:215px;padding:32px 16px 22px;gap:2px}.new-year-copy h2{font-size:clamp(25px,7vw,32px)}.new-year-copy p{font-size:13px}.new-year-copy .btn{padding:9px 11px;font-size:12px}.new-year-tag{font-size:9px}.new-year-kito{height:152px}.new-year-kito img{right:-11px;bottom:-25px;width:112px;height:152px}.new-year-star.one{top:8px;left:-8px}.new-year-star.two{right:0;top:35px}}
+@media(max-width:375px){.student-new-year .new-year-card{grid-template-columns:minmax(0,1fr) 73px}.new-year-kito img{right:-15px;width:95px}}
+@media(prefers-reduced-motion:reduce){.new-year-lights i,.new-year-star{animation:none!important}}
