@@ -7086,7 +7086,7 @@ function vTgGate(){
     <p class="muted" style="margin-top:10px">${tr(T?'tg.gatePT':'tg.gateP')}</p>
     <ul class="small muted tq-list" style="margin:12px 0">${why.map(k=>`<li>${tr(k)}</li>`).join('')}</ul>
     <ol class="small tq-list" style="margin:14px 0 16px"><li>${tr('tg.s1')}</li><li>${tr('tg.s2')}</li><li>${tr('tg.s3')}</li></ol>
-    <button class="btn pen" data-act="c-tg-link" style="font-size:17px;padding:14px 22px">✈ ${tr(url?'tg.again':'tg.btn')}</button>
+    <button class="btn pen" data-act="c-tg-link" style="font-size:17px;padding:14px 22px;display:inline-flex;align-items:center;gap:8px"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" style="flex:none"><path d="M21.4 4.1 18.2 19.1c-.24 1.06-.87 1.32-1.76.82l-4.87-3.6-2.35 2.27c-.26.26-.48.48-.98.48l.35-5.02 9.15-8.27c.4-.36-.09-.56-.62-.2L5.8 12.74 1.02 11.25c-1.04-.33-1.06-1.04.22-1.54L19.94 2.5c.87-.32 1.63.2 1.46 1.6z"/></svg>${tr(url?'tg.again':'tg.btn')}</button>
     ${url?`<p class="small" style="margin-top:14px">⏳ ${tr('tg.waiting')}</p>
       <p class="small faint" style="margin-top:6px">${tr('tg.noOpen')} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace('https://',''))}</a></p>`
       :`<p class="small faint" style="margin-top:12px">${tr('tg.after',{bot:'@'+esc(S.bot.username)})}</p>`}
