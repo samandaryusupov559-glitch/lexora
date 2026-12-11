@@ -125,6 +125,7 @@ en: {
   "chart.need": "The band trend appears after two marked entries.", "chart.cur": "The band trend appears after two marked entries (current: {v}).",
   "chart.aria": "Band score trend",
   "stu.notFound": "Student not found", "stu.backList": "Back to students", "stu.meta": "Level {l} · joined {d}",
+  "stu.assignLevel": "Student level", "stu.assignLevelP": "Set this learner’s current English level. You can change it as they progress; it will appear in their learning roadmap.", "stu.levelZero": "0 · Starting from zero", "stu.levelSave": "Save level", "stu.levelTeacher": "Set by teacher", "stu.levelSelf": "Chosen by student",
   "stu.trend": "Band trend", "stu.recur": "Recurring mistakes", "stu.entries": "Entries", "stu.noEntries": "No entries yet.",
   "stu.given": "Words you’ve given {name}", "stu.addWords": "Add words to learn while marking an entry.",
 
@@ -1845,6 +1846,7 @@ uz: {
   "chart.need": "Ball grafigi ikkita tekshirilgan yozuvdan keyin chiqadi.", "chart.cur": "Ball grafigi ikkita tekshirilgan yozuvdan keyin chiqadi (hozir: {v}).",
   "chart.aria": "Ball o‘zgarishi",
   "stu.notFound": "Talaba topilmadi", "stu.backList": "Talabalarga qaytish", "stu.meta": "Daraja {l} · qo‘shilgan: {d}",
+  "stu.assignLevel": "O‘quvchi darajasi", "stu.assignLevelP": "Ingliz tili darajasini belgilang. O‘quvchi rivojlangan sari uni o‘zgartirishingiz mumkin; u yo‘l xaritasida ham ko‘rinadi.", "stu.levelZero": "0 · Noldan boshlash", "stu.levelSave": "Darajani saqlash", "stu.levelTeacher": "Ustoz belgilagan", "stu.levelSelf": "O‘quvchi tanlagan",
   "stu.trend": "Ball o‘zgarishi", "stu.recur": "Takroriy xatolar", "stu.entries": "Yozuvlar", "stu.noEntries": "Hali yozuv yo‘q.",
   "stu.given": "{name}ga bergan so‘zlaringiz", "stu.addWords": "Yozuvni tekshirayotganda o‘rganiladigan so‘zlar qo‘shing.",
 
@@ -3563,6 +3565,7 @@ ru: {
   "chart.need": "График баллов появится после двух проверенных записей.", "chart.cur": "График баллов появится после двух проверенных записей (сейчас: {v}).",
   "chart.aria": "Изменение баллов",
   "stu.notFound": "Ученик не найден", "stu.backList": "Назад к ученикам", "stu.meta": "Уровень {l} · с {d}",
+  "stu.assignLevel": "Уровень ученика", "stu.assignLevelP": "Укажите текущий уровень английского. Его можно менять по мере прогресса; он появится в учебном плане.", "stu.levelZero": "0 · С нуля", "stu.levelSave": "Сохранить уровень", "stu.levelTeacher": "Назначен преподавателем", "stu.levelSelf": "Выбран учеником",
   "stu.trend": "Изменение баллов", "stu.recur": "Повторяющиеся ошибки", "stu.entries": "Записи", "stu.noEntries": "Записей пока нет.",
   "stu.given": "Слова для ученика: {name}", "stu.addWords": "Добавляйте слова для изучения во время проверки.",
 
