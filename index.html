@@ -1842,7 +1842,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
-<link rel="stylesheet" href="guest-refresh.css?v=1">
+<link rel="stylesheet" href="guest-refresh.css?v=2">
 <link rel="stylesheet" href="guest-motion.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=3">
@@ -6317,6 +6317,7 @@ function vLanding(){
         <div class="lx-pfoot"><span>${k==='s'?tr('c.trial'):tr('c.joinBtn')}</span><span>↗</span></div></div></div>`;
   const faq = [1,2,3,4,5,6].map(i=>`<details><summary>${tr('lx.q'+i)}</summary><p>${tr('lx.a'+i, i===3?{g:som(lxFrom('group')), i:som(lxFrom('ind'))}:undefined)}</p></details>`).join('');
   return `<div class="lx lx-ann" role="note"><span class="lx-spark" aria-hidden="true">✦</span>${promoOn(S.promo)?`<span><b>${tr('c.promoK')}</b> ${promoText(S.promo)}</span>`:`<span>${tr('lx.ann')}</span>`}<button data-act="c-trial">${tr('c.trial')} ↗</button></div>
+    <nav class="lx lx-mobile-links" aria-label="${tr('lx.navLabel')}">${lxLinks()}</nav>
     <section class="lx lx-hero"><div>
         <span class="lx-tag">${tr('lx.tag')}</span>
         <h1>${tr('lx.h')}</h1>
@@ -6380,7 +6381,7 @@ function vLanding(){
       <div class="lx-steps">${[1,2,3,4].map(i=>`<div class="lx-step"><b>0${i}</b><h3>${tr('c.how'+i+'H')}</h3><p>${tr('c.how'+i+'P')}</p></div>`).join('')}</div></section>
 
     <section class="lx lx-sec section lx-story"><div><span class="lx-k">✦ &nbsp;${tr('lx.storyK')}</span><h2>${tr('lx.storyH')}</h2><p>${tr('lx.storyP')}</p><button class="btn lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button></div>
-      <div class="lx-art" aria-hidden="true"><span class="lx-pspark2">✦</span><div class="lx-orb"><b>L.</b></div><div class="lx-note"><b>${tr('lx.noteH')}</b><small>${tr('lx.noteP')}</small></div></div></section>
+      <div class="lx-art" aria-hidden="true"><span class="lx-pspark2">✦</span><div class="lx-orb"><b>L.</b></div><img class="lx-kito-art" src="assets/kito/happy.png" width="1008" height="1290" loading="lazy" decoding="async" alt=""><div class="lx-note"><b>${tr('lx.noteH')}</b><small>${tr('lx.noteP')}</small></div></div></section>
 
     <section class="lx lx-sec section lx-faq" id="lx-faq"><div class="lx-faq-h"><span class="lx-k">${tr('lx.faqK')}</span><h2>${tr('lx.faqH')}</h2><p>${tr('lx.faqP')}</p></div>
       <div class="lx-acc">${faq}</div></section>

@@ -65,8 +65,10 @@ test('Inline application module parses as JavaScript', () => {
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 
-test('Editorial art is decorative and does not replace app controls', () => {
-  for (const cls of ['ed-arch','ed-hello','ed-stamp']) assert.match(html,new RegExp('class="'+cls+'" aria-hidden="true"'));
+test('Guest preview keeps the format controls and journal example', () => {
+  assert.match(html, /class="lx-stage ed-stage"/);
+  assert.match(html, /class="lx-proof"/);
+  assert.match(html, /src="guest-previews\/journal\.webp"/);
   assert.match(html, /id="lx-out" data-act="c-trial"/);
   assert.match(html, /data-act="lx-fmt" data-f="ind"/);
   assert.match(html, /data-act="lx-fmt" data-f="group"/);
