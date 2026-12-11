@@ -1,0 +1,132 @@
+/* Teacher workspace and public profiles. Keep the student workspace untouched. */
+#main.teacher-view .page-head{gap:20px;margin-bottom:24px}
+#main.teacher-view .page-head h1{line-height:1.08;text-wrap:balance}
+#main.teacher-view .page-head p{max-width:58ch}
+#main.teacher-view .btn:focus-visible,
+#main:has(.lx-teach) .tcard:focus-visible,
+dialog.dlg:has(.tprof) :is(button,a):focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+
+/* Calm first view: a clear greeting, then actions and live workload. */
+#main.teacher-home .th-hero{
+  position:relative;isolation:isolate;overflow:hidden;align-items:center;
+  padding:clamp(24px,3.5vw,42px);border:1px solid color-mix(in srgb,var(--pen) 24%,var(--line));
+  border-radius:24px;background:linear-gradient(120deg,var(--sheet) 40%,color-mix(in srgb,var(--pen-soft) 68%,var(--sheet)));
+  box-shadow:0 20px 48px -42px var(--shadow);
+}
+#main.teacher-home .th-hero::after{
+  content:"";position:absolute;z-index:-1;width:240px;height:240px;right:-88px;top:-108px;
+  border:30px solid color-mix(in srgb,var(--pen) 13%,transparent);border-radius:50%;pointer-events:none;
+}
+#main.teacher-home .th-eyebrow{display:block;color:var(--pen);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+#main.teacher-home .th-hero h1{margin-top:10px;font-size:clamp(34px,4.1vw,52px)}
+#main.teacher-home .th-hero h1::after{content:none}
+#main.teacher-home .th-hero p{font-size:16px;line-height:1.55;margin-top:11px;color:var(--ink-2)}
+#main.teacher-home .th-hero-actions{display:flex;flex-wrap:wrap;gap:9px;align-self:flex-end}
+#main.teacher-home .th-hero-actions .btn{min-height:42px}
+#main.teacher-home .dash-stats{gap:12px;margin:0 0 26px}
+#main.teacher-home .dash-stat{position:relative;min-height:118px;padding:20px;border-radius:18px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 12px 30px -30px var(--shadow)}
+#main.teacher-home .dash-stat:first-child{border-color:color-mix(in srgb,var(--pen) 38%,var(--line));background:color-mix(in srgb,var(--pen-soft) 30%,var(--sheet))}
+#main.teacher-home .dash-stat b{font-size:clamp(29px,3vw,38px);line-height:1.1;color:var(--ink)}
+#main.teacher-home .dash-stat span{font-size:14px;line-height:1.35;color:var(--ink-2)}
+#main.teacher-home .dash-stat:hover{border-color:var(--pen);box-shadow:0 18px 34px -30px var(--shadow)}
+#main.teacher-home .th-priority{padding:24px;border-radius:22px;border:1px solid var(--line);background:var(--sheet)}
+#main.teacher-home .th-section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:15px}
+#main.teacher-home .th-section-head h2{font-size:clamp(23px,2.6vw,30px);margin:5px 0 0;letter-spacing:-.035em}
+#main.teacher-home .th-priority .list{margin:0;gap:8px}
+#main.teacher-home .th-priority .ecard{background:var(--sheet-2);border-color:transparent;border-radius:14px}
+#main.teacher-home .th-priority .ecard:hover{border-color:var(--pen);background:var(--sheet)}
+#main.teacher-home .th-board{gap:14px;align-items:stretch}
+#main.teacher-home .th-tile{padding:22px;border-radius:20px;gap:14px;box-shadow:0 14px 34px -34px var(--shadow)}
+#main.teacher-home .th-tile-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#main.teacher-home .th-tile-head h3{font-size:21px;line-height:1.25}
+#main.teacher-home .th-tile-head .btn{white-space:nowrap}
+#main.teacher-home .th-row{padding:12px 0;border-top:1px solid var(--line);min-width:0}
+#main.teacher-home .th-row:first-of-type{border-top:0}
+#main.teacher-home .th-t{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#main.teacher-home .th-row .btn{flex:none}
+#main.teacher-home .th-empty{margin:auto 0;color:var(--ink-2);font-size:15px;line-height:1.5}
+#main.teacher-home .th-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#main.teacher-home .th-quick .btn{min-width:0;justify-content:flex-start;white-space:normal;text-align:left;min-height:44px;background:var(--sheet-2)}
+#main.teacher-home .th-quick .btn:hover{border-color:var(--pen);background:var(--pen-soft)}
+
+/* Owner teacher directory: three actual content regions, no empty grid track. */
+#main.teacher-view .tlist{display:grid;gap:12px}
+#main.teacher-view .trow{grid-template-columns:minmax(0,1.25fr) minmax(250px,1fr);gap:16px 24px;padding:20px;border-radius:18px}
+#main.teacher-view .trow-who{gap:14px;align-items:flex-start}
+#main.teacher-view .trow-who .tph{width:58px;height:58px;border-radius:15px}
+#main.teacher-view .trow-who b{font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+#main.teacher-view .trow-who .small{margin-top:5px;line-height:1.45;overflow-wrap:anywhere}
+#main.teacher-view .trow .tkv{gap:12px;align-items:start}
+#main.teacher-view .trow .tkv>span{min-width:0;line-height:1.35}
+#main.teacher-view .trow-act{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+#main.teacher-view .trow-act .row{gap:6px!important}
+#main.teacher-view .trow-act .btn{min-height:36px}
+#main.teacher-view .trow-act .btn:has(svg){min-width:36px;justify-content:center}
+#main.teacher-view .tme-lv{border-radius:18px}
+
+/* Public teacher directory: legible cards with a consistent visual rhythm. */
+#main:has(.lx-teach) .lx-teach .tgrid{gap:18px}
+#main:has(.lx-teach) .lx-teach .tcard{min-width:0;overflow:hidden;gap:13px;border:1px solid #DDE2EC;border-radius:20px;background:#FFFDF9;box-shadow:0 20px 40px -38px #233E83;text-align:left}
+#main:has(.lx-teach) .lx-teach .tcard:hover{border-color:#9DB2E8;box-shadow:0 26px 46px -35px #233E83}
+#main:has(.lx-teach) .lx-teach .tcard-ph{margin-bottom:5px;background:#E8EDFA}
+#main:has(.lx-teach) .lx-teach .tcard-ph img{object-position:center 18%}
+#main:has(.lx-teach) .lx-teach .tname{font-size:21px;line-height:1.2;letter-spacing:-.025em;color:#222944;overflow-wrap:anywhere}
+#main:has(.lx-teach) .lx-teach .tcard-hl{font-size:14px;line-height:1.45;color:#596681}
+#main:has(.lx-teach) .lx-teach .tchips{gap:6px}
+#main:has(.lx-teach) .lx-teach .lchip{padding:5px 10px;font-size:13px;background:#E8EEFE;color:#2850A8}
+#main:has(.lx-teach) .lx-teach .lchip.ghost{background:transparent;border:1px solid #DBE0EA;color:#58647A}
+#main:has(.lx-teach) .lx-teach .tcard-bio{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;font-size:14px;line-height:1.55;color:#525F76}
+#main:has(.lx-teach) .lx-teach .tkv{padding-block:10px;border-block:1px solid #E5E8EE}
+#main:has(.lx-teach) .lx-teach .tkv>span{line-height:1.35;font-size:12px;color:#65718A}
+#main:has(.lx-teach) .lx-teach .tcard-price{font-size:15px;color:#263B67}
+#main:has(.lx-teach) .lx-teach .tcard-go{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding-top:3px;color:#2850DF;text-decoration:none;font-size:15px}
+#main:has(.lx-teach) .lx-teach .tcard-go span{font-size:20px;line-height:1}
+
+/* Profile: portrait and relevant facts together, detail in scannable sections. */
+dialog.dlg:has(.tprof){width:min(820px,calc(100% - 24px));border-radius:22px}
+dialog.dlg:has(.tprof) .dlg-head{padding:21px clamp(20px,3vw,30px) 17px;border-bottom:1px solid var(--line)}
+dialog.dlg:has(.tprof) .dlg-head h2{font-size:clamp(26px,3vw,34px);line-height:1.13}
+dialog.dlg:has(.tprof) .dlg-body{gap:22px;padding:22px clamp(20px,3vw,30px) 28px}
+dialog.dlg:has(.tprof) .tprof-intro{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:24px;align-items:start;min-width:0}
+dialog.dlg:has(.tprof) .tprof-intro:not(:has(.tprof-ph)){grid-template-columns:minmax(0,1fr)}
+dialog.dlg:has(.tprof) .tprof-ph{width:100%;max-width:none;aspect-ratio:4/5;margin:0;border-radius:17px}
+dialog.dlg:has(.tprof) .tprof-ph img{object-position:center 16%}
+dialog.dlg:has(.tprof) .tprof-summary{display:flex;flex-direction:column;align-items:flex-start;gap:13px;min-width:0}
+dialog.dlg:has(.tprof) .tprof-headline{font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
+dialog.dlg:has(.tprof) .tprof-summary .tchips{gap:7px}
+dialog.dlg:has(.tprof) .tprof-summary .lchip{padding:5px 11px}
+dialog.dlg:has(.tprof) .tkv.big{width:100%;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin-top:4px}
+dialog.dlg:has(.tprof) .tkv.big>span{min-height:78px;padding:12px;border-radius:12px;background:var(--sheet-2);color:var(--ink-2);line-height:1.35}
+dialog.dlg:has(.tprof) .tkv.big b{font-size:24px;color:var(--ink)}
+dialog.dlg:has(.tprof) .tprof-section{border-top:1px solid var(--line);padding-top:19px}
+dialog.dlg:has(.tprof) .tprof-section .label{color:var(--pen);font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+dialog.dlg:has(.tprof) .tprof-section p{margin-top:9px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+dialog.dlg:has(.tprof) .tach{margin:12px 0 0;padding-left:18px;gap:7px;line-height:1.5}
+dialog.dlg:has(.tprof) .dlg-foot{padding:14px clamp(20px,3vw,30px);border-top:1px solid var(--line);background:var(--sheet)}
+
+@media(max-width:760px){
+  #main.teacher-home .th-hero{align-items:flex-start}
+  #main.teacher-home .th-hero-actions{align-self:auto}
+  #main.teacher-home .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main.teacher-home .dash-stat{min-height:102px;padding:16px}
+  dialog.dlg:has(.tprof) .tprof-intro{grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:18px}
+  #main.teacher-view .trow{grid-template-columns:minmax(0,1fr)}
+  #main.teacher-view .trow-act{grid-column:1}
+}
+@media(max-width:560px){
+  #main.teacher-home .th-hero{padding:22px;border-radius:18px}
+  #main.teacher-home .th-hero-actions{width:100%}
+  #main.teacher-home .th-hero-actions .btn{flex:1 1 130px;justify-content:center}
+  #main.teacher-home .th-priority{padding:17px}
+  #main.teacher-home .th-tile{padding:18px}
+  #main.teacher-home .th-row{align-items:flex-start;flex-wrap:wrap}
+  #main.teacher-view .trow-act{align-items:flex-start;flex-direction:column}
+  dialog.dlg:has(.tprof) .tprof-intro{grid-template-columns:minmax(0,1fr)}
+  dialog.dlg:has(.tprof) .tprof-ph{max-width:100%;aspect-ratio:16/10}
+  dialog.dlg:has(.tprof) .tprof-summary{gap:10px}
+  dialog.dlg:has(.tprof) .dlg-foot .btn{flex:1 1 120px;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  #main.teacher-home .dash-stat{transition:none}
+  #main:has(.lx-teach) .lx-teach .tcard{transition:none}
+}
