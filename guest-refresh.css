@@ -88,3 +88,40 @@ body:has(.ed-stage) .lx-top-start{border-radius:999px;padding-inline:19px}
 @media(prefers-reduced-motion:reduce){
   #main:has(.ed-stage) .lx-hero > div:first-child > *{animation:none}
 }
+
+/* Keep section links within reach when the full header navigation collapses. */
+#main:has(.ed-stage) .lx-mobile-links{display:none}
+@media(max-width:1100px){
+  #main:has(.ed-stage) .lx-mobile-links{
+    display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:14px 2px 5px;
+    scrollbar-width:thin;scrollbar-color:#B4C3EA transparent;
+  }
+  #main:has(.ed-stage) .lx-mobile-links a{
+    flex:none;display:inline-flex;align-items:center;min-height:40px;padding:9px 14px;
+    border:1px solid #D9DFEB;border-radius:999px;background:#FFFDF8;
+    color:#2850A8;font-size:13px;font-weight:750;text-decoration:none;white-space:nowrap;
+  }
+  #main:has(.ed-stage) .lx-mobile-links a:hover{background:#E7EEFF;border-color:#9AB0E9}
+  #main:has(.ed-stage) .lx-mobile-links a:focus-visible{outline:3px solid #2850DF;outline-offset:2px}
+}
+
+/* Put the existing Kito mascot in the welcome story. */
+#main:has(.ed-stage) .lx-art .lx-orb{width:min(330px,80%);height:330px;background:radial-gradient(circle at 30% 30%,#ABC2FF,#5C7DE7 65%,#3155C9);box-shadow:0 28px 54px #0E27744D}
+#main:has(.ed-stage) .lx-art .lx-orb b{display:none}
+#main:has(.ed-stage) .lx-kito-art{
+  position:absolute;z-index:2;bottom:-35px;left:50%;width:min(320px,76%);height:auto;
+  transform:translateX(-54%);filter:drop-shadow(0 24px 18px #0C286447);
+  animation:lx-kito-welcome 5s ease-in-out infinite;
+}
+#main:has(.ed-stage) .lx-art .lx-note{z-index:3;right:0;bottom:5px}
+@keyframes lx-kito-welcome{
+  0%,100%{transform:translateX(-54%) translateY(0)}
+  50%{transform:translateX(-54%) translateY(-8px)}
+}
+@media(max-width:620px){
+  #main:has(.ed-stage) .lx-art{min-height:320px}
+  #main:has(.ed-stage) .lx-art .lx-orb{width:260px;height:260px}
+  #main:has(.ed-stage) .lx-kito-art{width:min(260px,76%);bottom:-24px}
+  #main:has(.ed-stage) .lx-art .lx-note{right:0;bottom:-10px;max-width:155px}
+}
+@media(prefers-reduced-motion:reduce){#main:has(.ed-stage) .lx-kito-art{animation:none}}

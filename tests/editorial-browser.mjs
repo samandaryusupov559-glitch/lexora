@@ -69,11 +69,11 @@ try{
     await check('Editorial visual styles loaded at '+width+'px',async()=>{
       const styles=await page.evaluate(()=>({
         background:getComputedStyle(document.body).backgroundColor,
-        stage:getComputedStyle(document.querySelector('.ed-stage')).backgroundColor,
+        stage:getComputedStyle(document.querySelector('.ed-stage')).backgroundImage,
         display:getComputedStyle(document.querySelector('.ed-stage')).display
       }));
-      if(styles.background!=='rgb(248, 246, 238)')throw Error('Wrong body color: '+JSON.stringify(styles));
-      if(styles.display==='none')throw Error('Hero hidden');
+      if(styles.background!=='rgb(247, 245, 239)')throw Error('Wrong body color: '+JSON.stringify(styles));
+      if(styles.display==='none'||styles.stage==='none')throw Error('Hero artwork hidden: '+JSON.stringify(styles));
     });
     await page.screenshot({path:join(out,'editorial-'+width+'px.png'),fullPage:true,animations:'disabled'});
     await context.close();
