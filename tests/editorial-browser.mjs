@@ -81,6 +81,16 @@ try{
       if(d.scroll>d.client+2 || (width>1120 && d.right>d.stageLeft+2))throw Error(JSON.stringify(d));
     });
     await page.screenshot({path:join(out,'editorial-'+width+'px.png'),fullPage:true,animations:'disabled'});
+    if(width===390){
+      await page.locator('.lx-teach .tcard').first().click();
+      await page.locator('#dlg .tprof-intro').waitFor();
+      await check('Mobile teacher profile fits',async()=>{
+        const d=await page.locator('#lg-dlg').evaluate(el=>({dialog:el.getBoundingClientRect().width,view:innerWidth,body:el.querySelector('.dlg-body').scrollWidth,client:el.querySelector('.dlg-body').clientWidth}));
+        if(d.dialog>d.view+2||d.body>d.client+2)throw Error(JSON.stringify(d));
+      });
+      await page.screenshot({path:join(out,'teacher-profile-390px.png'),animations:'disabled'});
+      await page.locator('#dlg [data-act="dlg-close"]').first().click();
+    }
     await context.close();
   }
   const {page,context}=await open({width:1280,height:900});
@@ -139,6 +149,8 @@ try{
   await check('Teacher profile opens and closes',async()=>{
     await page.locator('.lx-teach .tcard').first().click();
     await page.locator('#dlg .tprof').waitFor();
+    if(await page.locator('#dlg .tprof-intro').count()!==1)throw Error('Teacher profile summary missing');
+    await page.screenshot({path:join(out,'teacher-profile-1280px.png'),animations:'disabled'});
     await page.locator('#dlg [data-act="dlg-close"]').first().click();
     await page.locator('#dlg .tprof').waitFor({state:'hidden'});
   });
@@ -160,6 +172,27 @@ try{
     if(!v.toLowerCase().includes('sign in')&&!v.toLowerCase().includes('login'))throw Error('No login form: '+v.slice(0,160));
   });
   await context.close();
+  for(const width of [390,768,1440]){
+    const {page:teacher,context:teacherContext}=await open({width,height:width>800?950:850});
+    await teacher.locator('[data-act="demo-role"][data-role="teacher"]').click();
+    await teacher.locator('#main.teacher-home .th-hero').waitFor();
+    await check('Teacher workspace fits at '+width+'px',async()=>{
+      const layout=await teacher.evaluate(()=>({scroll:document.documentElement.scrollWidth,view:innerWidth,stats:document.querySelectorAll('.dash-stats .dash-stat').length,hero:!!document.querySelector('.th-hero-actions [data-act="hw-edit"]'),board:document.querySelectorAll('.th-board .th-tile').length}));
+      if(layout.scroll>layout.view+2||layout.stats!==4||!layout.hero||layout.board!==4)throw Error(JSON.stringify(layout));
+    });
+    await teacher.screenshot({path:join(out,'teacher-'+width+'px.png'),fullPage:true,animations:'disabled'});
+    if(width===1440){
+      await check('Owner can preview a teacher from the directory',async()=>{
+        await teacher.locator('#nav [data-nav-group="centre"]').click();
+        await teacher.locator('#nav [data-act="go"][data-v="team"]').click();
+        await teacher.locator('#main .trow').first().waitFor();
+        await teacher.locator('#main .trow [data-act="c-tprof"]').first().click();
+        await teacher.locator('#dlg .tprof-intro').waitFor();
+        await teacher.locator('#dlg [data-act="dlg-close"]').first().click();
+      });
+    }
+    await teacherContext.close();
+  }
   const {page:buddy,context:buddyContext}=await open({width:1280,height:900});
   const buddyErrors=[];
   buddy.on('pageerror',e=>buddyErrors.push(e.message));
