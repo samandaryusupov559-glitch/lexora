@@ -1842,8 +1842,8 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
-<link rel="stylesheet" href="guest-refresh.css?v=3">
-<link rel="stylesheet" href="guest-motion.css?v=1">
+<link rel="stylesheet" href="guest-refresh.css?v=4">
+<link rel="stylesheet" href="guest-motion.css?v=2">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=3">
 <link rel="stylesheet" href="learn-zero.css?v=2">
@@ -6304,21 +6304,36 @@ async function submitPlacement(ev){
     PL.step='result'; playSound('finish'); renderMain();
   }catch(err){ btn.disabled=false; $('#pl-submit-error').textContent=tr('c.sendFail'); }
 }
+// Profiles can contain language names entered in different UI languages.
+const guestLangKey = value => {
+  const raw=String(value||'').trim(), key=raw.toLocaleLowerCase().replace(/[‘’]/g,"'");
+  const aliases={
+    'english':'English','ingliz tili':'English','английский':'English',
+    'russian':'Russian','rus tili':'Russian','русский':'Russian',
+    'uzbek':'Uzbek',"o'zbek tili":'Uzbek','узбекский':'Uzbek',
+    'german':'German','nemis tili':'German','немецкий':'German',
+    'turkish':'Turkish','turk tili':'Turkish','турецкий':'Turkish',
+    'korean':'Korean','koreys tili':'Korean','корейский':'Korean',
+    'chinese':'Chinese','xitoy tili':'Chinese','китайский':'Chinese',
+    'japanese':'Japanese','yapon tili':'Japanese','японский':'Japanese',
+    'spanish':'Spanish','ispan tili':'Spanish','испанский':'Spanish'
+  };
+  return aliases[key]||raw;
+};
 function vLanding(){
   const all=teamList(false), f=S.view.lang||'';
-  const list = f ? all.filter(t=>(t.langs||[]).includes(f)) : all;
-  const langs=[...new Set(all.flatMap(t=>t.langs||[]))];
+  const langs=[...new Set(all.flatMap(t=>(t.langs||[]).map(guestLangKey)))];
+  const list = f ? all.filter(t=>(t.langs||[]).some(l=>guestLangKey(l)===f)) : all;
   const card = t => { const st=t.stats||{};
     return `<button class="tcard" data-act="c-tprof" data-tid="${esc(t.tid)}">
       ${tCardPh(t)}<span class="tcard-top">${t.photo?'':tPhoto(t,t.tid)}<span style="min-width:0"><b class="tname">${esc(t.name||'')}</b>${t.headline?`<span class="small muted tcard-hl">${esc(t.headline)}</span>`:''}</span></span>
       ${levelBadge(st)}
-      <span class="tchips">${(t.langs||[]).map(l=>`<span class="lchip">${esc(l)}</span>`).join('')}${t.levels?`<span class="lchip ghost">${esc(t.levels)}</span>`:''}</span>
+      <span class="tchips">${[...new Set((t.langs||[]).map(guestLangKey))].map(l=>`<span class="lchip">${esc(langName(l))}</span>`).join('')}${t.levels?`<span class="lchip ghost">${esc(t.levels)}</span>`:''}</span>
       ${t.bio?`<span class="small tcard-bio">${esc(t.bio.slice(0,150))}${t.bio.length>150?'…':''}</span>`:''}
       <span class="tkv"><span><b class="num">${st.gain>0?'+'+st.gain:'–'}</b>${tr('c.kGain')}</span>${S.role==='owner'?`<span><b class="num">${+t.years||'–'}</b>${tr('c.kYears')}</span>`:''}${t.lessonLen?`<span><b class="num">${t.lessonLen}</b>${tr('c.kMin')}</span>`:''}</span>
       ${fromPrice(t)?`<span class="tcard-price">${tr('pc.from',{p:som(fromPrice(t))})} <span class="faint">/ ${tr('pc.month')}</span></span>`:''}
       <span class="tcard-go">${tr('c.viewProfile')} →</span></button>`; };
   const loading = !S.teamLoaded, fmt = S.lxFmt==='group' ? 'group' : 'ind', aud = S.lxAud==='t' ? 't' : 's';
-  const names = [...new Set([...CLUB_LANGS, ...langs])].map(langName);
   const panel = (k, on) => { const p = k==='s' ? 's' : 't';
     return `<div class="lx-aud-p" id="lx-aud-${k}" role="tabpanel" aria-labelledby="lx-tab-${k}" ${on?'':'hidden'}>
       <h3>${tr('lx.aud'+p.toUpperCase()+'H')}</h3><p>${tr('lx.aud'+p.toUpperCase()+'P')}</p>
@@ -6335,7 +6350,7 @@ function vLanding(){
         <h1>${tr('lx.h')}</h1>
         <p class="lx-desc">${tr('lx.p')}</p>
         <div class="lx-ctas"><button class="btn primary lx-btn" data-act="c-trial">${tr('c.trial')} ${LX_ARROW}</button>${placementComplete()?'':`<button class="btn lx-btn outline" data-act="c-placement">${tr('pl.start')} <span aria-hidden="true">›</span></button>`}</div>
-        <div class="lx-meta"><div class="lx-stats"><div><b class="num">${all.length||'–'}</b><span>${tr('c.sTeachers')}</span></div><div><b class="num">${names.length}</b><span>${tr('c.sLangs')}</span></div></div>
+        <div class="lx-meta"><div class="lx-stats"><div><b class="num">${all.length||'–'}</b><span>${tr('c.sTeachers')}</span></div><div><b class="num">${langs.length||'–'}</b><span>${tr('c.sLangs')}</span></div></div>
           <div class="lx-links"><button class="lx-chip" data-act="c-gchat">${I.chat} ${tr('dm.guestBtn')}${guestDot()}</button><button class="lx-chip" data-act="c-apply">${I.team} ${tr('c.joinBtn')}</button></div></div>
       </div>
       <div class="lx-stage ed-stage" role="group" aria-label="${tr('lx.space')}">
@@ -6385,7 +6400,7 @@ function vLanding(){
     </section>
 
     <section class="lx lx-sec section lx-teach" id="teachers"><div class="lx-head"><div><span class="lx-k">${tr('lx.teamK')}</span><h2>${tr('c.teachersH')}</h2></div><p>${tr('c.teachersP')}</p></div>
-      ${langs.length>1?`<div class="lp-filter" role="group" aria-label="${tr('c.filter')}"><button data-act="c-lang" data-l="" aria-pressed="${!f}">${tr('c.all')}</button>${langs.map(l=>`<button data-act="c-lang" data-l="${esc(l)}" aria-pressed="${f===l}">${esc(l)}</button>`).join('')}</div>`:''}
+      ${langs.length>1?`<div class="lp-filter" role="group" aria-label="${tr('c.filter')}"><button data-act="c-lang" data-l="" aria-pressed="${!f}">${tr('c.all')}</button>${langs.map(l=>`<button data-act="c-lang" data-l="${esc(l)}" aria-pressed="${f===l}">${esc(langName(l))}</button>`).join('')}</div>`:''}
       ${loading?`<div class="loading">${tr('c.loading')}</div>`: list.length?`<div class="tgrid">${list.map(card).join('')}</div>`:`<div class="empty"><h3>${tr('c.noneH')}</h3><p>${tr('c.noneP')}</p></div>`}
     </section>
 
