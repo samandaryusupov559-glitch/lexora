@@ -46,10 +46,11 @@ async function guest(page){
   await page.locator('.ed-stage').waitFor({timeout:15000});
   await page.locator('.lx-teach .tcard').first().waitFor({timeout:15000});
 }
-async function open({width,height=900,mobile=false}){
+async function open({width,height=900,mobile=false,fixedDate}){
  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,deviceScaleFactor:1,reducedMotion:'reduce'});
  const page=await context.newPage();
  page.on('pageerror',e=>console.error('PAGE ERROR',e.message));
+ if(fixedDate)await page.clock.setFixedTime(new Date(fixedDate));
  await guest(page);
  return {page,context};
 }
@@ -153,6 +154,20 @@ try{
     if(buddyErrors.length)throw Error(buddyErrors.join('; '));
   });
   await buddyContext.close();
+  for(const width of [360,1280]){
+    const {page:student,context:studentContext}=await open({width,height:850,fixedDate:'2026-12-11T12:00:00Z'});
+    await check('New Year welcome appears on student home at '+width+'px',async()=>{
+      await student.locator('[data-act="demo-role"][data-role="student"]').click();
+      await student.locator('.new-year-card').waitFor({timeout:15000});
+      const card=student.locator('.new-year-card');
+      if(!await card.getByRole('heading',{name:/Yangi yil|New year|Новый год/i}).isVisible())throw Error('Greeting missing');
+      if(!await card.locator('[data-act="new-entry"]').isVisible())throw Error('Journal action missing');
+      const size=await student.evaluate(()=>({page:document.documentElement.scrollWidth,view:innerWidth}));
+      if(size.page>size.view+2)throw Error('Horizontal overflow: '+JSON.stringify(size));
+      await student.screenshot({path:join(out,'student-new-year-'+width+'px.png'),fullPage:false,animations:'disabled'});
+    });
+    await studentContext.close();
+  }
 }finally{
  await browser.close();
  await new Promise(r=>server.close(r));
