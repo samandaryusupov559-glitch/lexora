@@ -81,6 +81,16 @@ try{
       if(d.scroll>d.client+2 || (width>1120 && d.right>d.stageLeft+2))throw Error(JSON.stringify(d));
     });
     await page.screenshot({path:join(out,'editorial-'+width+'px.png'),fullPage:true,animations:'disabled'});
+    if(width===390){
+      await page.locator('.lx-teach .tcard').first().click();
+      await page.locator('#dlg .tprof-intro').waitFor();
+      await check('Mobile teacher profile fits',async()=>{
+        const d=await page.locator('#lg-dlg').evaluate(el=>({dialog:el.getBoundingClientRect().width,view:innerWidth,body:el.querySelector('.dlg-body').scrollWidth,client:el.querySelector('.dlg-body').clientWidth}));
+        if(d.dialog>d.view+2||d.body>d.client+2)throw Error(JSON.stringify(d));
+      });
+      await page.screenshot({path:join(out,'teacher-profile-390px.png'),animations:'disabled'});
+      await page.locator('#dlg [data-act="dlg-close"]').first().click();
+    }
     await context.close();
   }
   const {page,context}=await open({width:1280,height:900});
@@ -140,6 +150,7 @@ try{
     await page.locator('.lx-teach .tcard').first().click();
     await page.locator('#dlg .tprof').waitFor();
     if(await page.locator('#dlg .tprof-intro').count()!==1)throw Error('Teacher profile summary missing');
+    await page.screenshot({path:join(out,'teacher-profile-1280px.png'),animations:'disabled'});
     await page.locator('#dlg [data-act="dlg-close"]').first().click();
     await page.locator('#dlg .tprof').waitFor({state:'hidden'});
   });
@@ -172,6 +183,7 @@ try{
     await teacher.screenshot({path:join(out,'teacher-'+width+'px.png'),fullPage:true,animations:'disabled'});
     if(width===1440){
       await check('Owner can preview a teacher from the directory',async()=>{
+        await teacher.locator('#nav [data-nav-group="centre"]').click();
         await teacher.locator('#nav [data-act="go"][data-v="team"]').click();
         await teacher.locator('#main .trow').first().waitFor();
         await teacher.locator('#main .trow [data-act="c-tprof"]').first().click();
