@@ -76,6 +76,10 @@ try{
       if(styles.background!=='rgb(247, 245, 239)')throw Error('Wrong body color: '+JSON.stringify(styles));
       if(styles.display==='none'||styles.stage==='none')throw Error('Hero artwork hidden: '+JSON.stringify(styles));
     });
+    await check('Hero headline fits at '+width+'px',async()=>{
+      const d=await page.locator('.lx-hero h1').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,right:el.getBoundingClientRect().right,stageLeft:document.querySelector('.ed-stage').getBoundingClientRect().left}));
+      if(d.scroll>d.client+2 || (width>1120 && d.right>d.stageLeft+2))throw Error(JSON.stringify(d));
+    });
     await page.screenshot({path:join(out,'editorial-'+width+'px.png'),fullPage:true,animations:'disabled'});
     await context.close();
   }
@@ -85,7 +89,21 @@ try{
       await page.locator('[data-act="lang"][data-l="'+l+'"]').click();
       await page.waitForFunction(x=>document.documentElement.lang===x,l);
       if(await page.locator('h1').count()===0)throw Error('Header disappeared after '+l);
+      const size=await page.locator('.lx-hero h1').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
+      if(size.scroll>size.client+2)throw Error(l+' headline overflows: '+JSON.stringify(size));
     }
+  });
+  await check('Language count matches working teacher filters',async()=>{
+    const filters=page.locator('.lx-teach [data-act="c-lang"][data-l]:not([data-l=""])');
+    const count=await filters.count();
+    const shown=Number(await page.locator('.lx-stats .num').nth(1).textContent());
+    if(count!==shown)throw Error('Statistics show '+shown+' languages, but filters show '+count);
+    for(let i=0;i<count;i++){
+      const lang=await filters.nth(i).getAttribute('data-l');
+      await filters.nth(i).click();
+      if(await page.locator('.lx-teach .tcard').count()===0)throw Error('Empty teacher filter: '+lang);
+    }
+    await page.locator('.lx-teach [data-act="c-lang"][data-l=""]').click();
   });
   await check('Guest feature screenshots load and the refund button opens chat',async()=>{
     const previews=page.locator('.lx-preview img, .lx-library img');

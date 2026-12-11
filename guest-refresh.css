@@ -9,8 +9,8 @@ body:has(.ed-stage) .lx-top-start{border-radius:999px;padding-inline:19px}
 #main:has(.ed-stage) .lx-hero{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:clamp(32px,5vw,76px);padding-top:54px;align-items:center}
 #main:has(.ed-stage) .lx-hero > div:first-child{padding-block:28px}
 #main:has(.ed-stage) .lx-tag{margin-bottom:23px}
-#main:has(.ed-stage) .lx-hero h1{font-size:clamp(54px,5.35vw,82px);line-height:1.04;letter-spacing:-.065em;max-width:670px;text-wrap:balance}
-#main:has(.ed-stage) .lx-hero h1 em{display:inline;color:#2850DF}
+#main:has(.ed-stage) .lx-hero h1{font-size:clamp(54px,5.35vw,82px);line-height:1.04;letter-spacing:-.065em;max-width:670px;min-width:0;text-wrap:balance}
+#main:has(.ed-stage) .lx-hero h1 em{display:inline;color:#2850DF;white-space:normal;overflow-wrap:normal}
 #main:has(.ed-stage) .lx-desc{font-size:18px;line-height:1.72;color:#5B6476;max-width:510px;margin:25px 0 30px}
 #main:has(.ed-stage) .lx-ctas .lx-btn{min-height:54px;padding:15px 23px}
 #main:has(.ed-stage) .lx-meta{border-top:1px solid #DEDCD7;padding-top:25px;margin-top:36px;align-items:center}
@@ -60,6 +60,12 @@ body:has(.ed-stage) .lx-top-start{border-radius:999px;padding-inline:19px}
 #main:has(.ed-stage) .lx-preview h3{font-size:26px}
 #main:has(.ed-stage) .lx-preview p{font-size:14.5px;line-height:1.65;color:#626C7E}
 #main:has(.ed-stage) .lx-refund{background:#F5E7D9}
+#main:has(.ed-stage) .lx-teach .lp-filter{gap:10px;margin-bottom:24px}
+#main:has(.ed-stage) .lx-teach .lp-filter button{padding:9px 16px;border-color:#D7DDEB;background:#FFFDF9;color:#31456E;transition:background-color .2s,border-color .2s,color .2s}
+#main:has(.ed-stage) .lx-teach .lp-filter button:hover{border-color:#2850DF}
+#main:has(.ed-stage) .lx-teach .lp-filter button[aria-pressed="true"]{background:#2850DF;border-color:#2850DF;color:#FFF}
+#main:has(.ed-stage) .lx-teach .lp-filter button:focus-visible{outline:3px solid #2850DF;outline-offset:3px}
+#main:has(.ed-stage) .lx-teach .tcard-ph{aspect-ratio:1/1}
 
 @media(max-width:1120px){
   #main:has(.ed-stage) .lx-hero{grid-template-columns:1fr;gap:18px;padding-top:30px}
