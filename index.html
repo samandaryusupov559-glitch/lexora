@@ -1851,6 +1851,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-home.css?v=1">
 <link rel="stylesheet" href="student-sections.css?v=2">
 <link rel="stylesheet" href="student-all.css?v=1">
+<link rel="stylesheet" href="student-new-year.css?v=1">
 </head>
 <body>
 
@@ -2627,6 +2628,8 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let installEvt=null;
 const IS_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+// The student celebration appears in December and the first half of January.
+const newYearSeason = () => { const d=new Date(); return d.getMonth()===11 || (d.getMonth()===0 && d.getDate()<=15); };
 addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvt=e; try{ renderTop(); }catch(_){} });
 addEventListener('appinstalled', ()=>{ installEvt=null; toast(tr('app.done')); try{ renderTop(); }catch(_){} });
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -2661,6 +2664,7 @@ function renderMain0(){
   m.classList.toggle('student-view',studentPage);
   if(studentPage) m.dataset.studentView=v; else delete m.dataset.studentView;
   document.body.classList.toggle('student-shell',studentPage);
+  document.body.classList.toggle('student-new-year',studentPage && newYearSeason());
   m.classList.toggle('student-home',S.mode==='student' && v==='home');
   for(const name of ['roadmap','friends','market']) m.classList.toggle(name==='market'?'shop-page':name+'-page',S.mode==='student' && v===name);
   // a running call is never redrawn (that would drop it); leaving the page ends it
@@ -8717,6 +8721,19 @@ async function saveProfile(){
   const data={}; for(const [k,max] of Object.entries(SP_FIELDS)) data[k]=String(d[k]||'').trim().slice(0,max); data.name=name;
   try{ await S.db.doc('journals/'+S.uid).update(data); S.spDraft=null; toast(tr('sp.saved')); }catch(e){ dbErr(e,'journal'); }
 }
+function newYearBanner(){
+  if(!newYearSeason()) return '';
+  const year=new Date().getFullYear()+(new Date().getMonth()===11?1:0);
+  const copy={
+    uz:{tag:'Yangi yil kayfiyati',title:'Yangi yil, yangi so‘zlar!',body:'Har bir suhbat va yozgan sahifangiz sizni maqsadingizga yaqinlashtiradi.',action:'Bugun kundalik yozish'},
+    ru:{tag:'Новогоднее настроение',title:'Новый год, новые слова!',body:'Каждый разговор и каждая запись приближают вас к вашей цели.',action:'Написать в дневнике'},
+    en:{tag:'New Year at Lexora',title:'New year, new words!',body:'Every conversation and journal entry brings you closer to your goal.',action:'Write in my journal'}
+  }[LANG] || {tag:'New Year at Lexora',title:'New year, new words!',body:'Every conversation and journal entry brings you closer to your goal.',action:'Write in my journal'};
+  return `<section class="new-year-card section" aria-label="${esc(copy.tag)}"><span class="new-year-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p><button type="button" class="btn primary" data-act="new-entry">${I.pen} ${esc(copy.action)}</button></div>
+    ${kitoOn()?`<div class="new-year-kito" aria-hidden="true"><span class="new-year-star one">✦</span><span class="new-year-star two">✧</span><img src="assets/kito/happy.png" alt="" loading="lazy"></div>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
+  </section>`;
+}
 function vHome(){
   const ents=studentEntries(); const p=S.myProfile||{};
   const words=ents.reduce((a,e)=>a+(e.words||0),0);
@@ -8733,6 +8750,7 @@ function vHome(){
   const weekCard=`<section class="week-card section" aria-label="${esc(weekText.title)}"><div class="week-head"><div><span class="label">${esc(weekText.title)}</span><p>${esc(weekText.hint)}</p></div><strong class="week-count num">${activeDays}<span> / 7 ${esc(weekText.detail)}</span></strong></div><div class="week-days">${week.map(x=>`<div class="week-day${x.done?' is-done':''}${x.today?' is-today':''}" aria-label="${esc(dloc(x.d,{weekday:'long',day:'numeric',month:'long'}))}: ${x.done?'✓':'–'}"><span class="week-weekday">${esc(cap(dloc(x.d,{weekday:'short'})))}</span><span class="week-mark" aria-hidden="true">${x.done?'✓':x.d.getDate()}</span>${x.today?`<span class="week-today">${esc(weekText.today)}</span>`:'<span class="week-today" aria-hidden="true">&nbsp;</span>'}</div>`).join('')}</div><div class="week-track" role="img" aria-label="${activeDays} / 7 ${esc(weekText.detail)}"><span style="width:${activeDays/7*100}%"></span></div></section>`;
   return (S.myProfile?.trial?`<div class="notice info sx-note">${tr('sx.note')}</div>`:'')+`${S.canWrite===false?`<div class="notice">${tr('home.viewOnly')}</div>`:''}
   ${liveBanner()}
+  ${newYearBanner()}
   <div class="hero section">
     <div class="today">${I.nib}<div class="home-hero-top"><span class="label">${esc(cap(dloc(new Date(),{weekday:'long'})))}</span><span class="home-streak">${I.spark} ${streak()} ${tr('k.streak')}</span></div>
       <div class="d">${dloc(new Date(),{day:'numeric',month:'long'})}</div>
