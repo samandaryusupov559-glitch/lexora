@@ -156,8 +156,8 @@ button.who:hover,button.who[aria-expanded="true"]{background:var(--sheet);border
 .who-chev{flex:none;opacity:.6}
 .who-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 30px -12px var(--shadow);padding:6px;z-index:60;display:flex;flex-direction:column}
 .who-menu[hidden]{display:none}
-.who-menu button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}
-.who-menu button:hover{background:var(--paper,rgba(127,127,127,.12))}
+.who-menu :is(button,a){background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink);text-decoration:none}
+.who-menu :is(button,a):hover{background:var(--paper,rgba(127,127,127,.12))}
 .sx-note{margin:14px 0}
 .nav .cnt{margin-left:auto;font-size:13.5px;min-width:22px;text-align:center;padding:1px 7px;border-radius:999px;background:var(--pen);color:var(--on-ink);font-variant-numeric:tabular-nums}
 .nav .cnt.dim{background:var(--sheet-3);color:var(--ink-2)}
@@ -1842,7 +1842,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 .lx-aud-p{display:flex;flex-direction:column}
 </style>
 <link rel="stylesheet" href="editorial-landing.css?v=3">
-<link rel="stylesheet" href="guest-refresh.css?v=2">
+<link rel="stylesheet" href="guest-refresh.css?v=3">
 <link rel="stylesheet" href="guest-motion.css?v=1">
 <link rel="stylesheet" href="placement.css?v=1">
 <link rel="stylesheet" href="kito.css?v=3">
@@ -2352,21 +2352,27 @@ async function completeSignIn(email){
   }catch(e){ toast(authMsg(e)); S.pendingLink=false; history.replaceState(null,'',location.pathname); showLogin(); }
 }
 function showLogin(){
-  teardown(); S.demo=false; S.user=null; S.realOwner=false; S.mode='guest'; S.role='guest'; S.db=S.realDb;
+  teardown(); S.demo=false; S.guestPreview=false; S.user=null; S.realOwner=false; S.mode='guest'; S.role='guest'; S.db=S.realDb;
   S.view = S.pendingLink ? {name:'login', step:'confirm', email: LS.get('signin-email','')||LS.get('last-email','')||''} : S.joinAsk ? {name:'login', step:'signup', email:''} : S.miniUnlinked ? {name:'login',step:'signin'} : {name:'landing'};
   S.joinAsk=false; startCentre('guest');
   renderTop(); renderNav(); renderMain();
   if(placementLinkRequested() && !placementComplete() && S.view.name==='landing') startPlacement();
 }
 function startSignedIn(user){
-  teardown(); S.demo=false; S.user=user; S.db=S.realDb; S.uid=user.uid; S.realUid=user.uid;
+  teardown(); S.demo=false; S.guestPreview=false; S.user=user; S.db=S.realDb; S.uid=user.uid; S.realUid=user.uid;
   const signupName = S.signupName?.email===user.email?.toLowerCase() ? S.signupName?.name : '';
   S.me = {name: user.displayName || signupName || '', email: user.email || ''};
   S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.seenWaiting=null;
   const teacherEmail = !!user.email && user.email.toLowerCase()===S.teacherEmail;
   S.realOwner = teacherEmail && user.emailVerified;
   if(teacherEmail && !user.emailVerified) setTimeout(()=>toast(tr('auth.teacherHint')),400);
-  if(S.realOwner){ startTeacher(); return; }
+  if(S.realOwner){
+    if(new URLSearchParams(location.search).get('guest')==='1'){
+      S.guestPreview=true; S.mode='guest'; S.role='guest'; S.uid=null; S.view={name:'landing'};
+      startCentre('guest'); renderTop(); renderNav(); renderMain(); return;
+    }
+    startTeacher(); return;
+  }
   S.mode='student'; S.role='student'; S.view={name:'login'}; $('#main').innerHTML=`<div class="loading">${tr('load.student')}</div>`;
   staffTidFor(user).then(tid=>{ if(S.user!==user) return;
     if(!tid){ startStudent(); return; }
@@ -2375,7 +2381,7 @@ function startSignedIn(user){
     startStaff(tid); });
 }
 function startDemo(role){
-  teardown(); if(!('_meBak' in S)) S._meBak=S.me; if(role!=='staff') S.me=S._meBak;
+  teardown(); S.guestPreview=false; if(!('_meBak' in S)) S._meBak=S.me; if(role!=='staff') S.me=S._meBak;
   S.demo=true; S.db=new MemDB(); seedDemo(S.db); seedCentre(S.db);
   S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.loaded={}; S.seenWaiting=null;
   if(role==='guest'){ S.uid=null; S.mode='guest'; S.role='guest'; S.view={name:'landing'}; startCentre('guest'); renderTop(); renderNav(); renderMain(); if(placementLinkRequested() && !placementComplete()) startPlacement(); }
@@ -2443,6 +2449,8 @@ function renderTop(){
         <button data-act="demo-role" data-role="staff" aria-pressed="${S.role==='staff'}">${tr('teacher')}</button>
         <button data-act="demo-role" data-role="student" aria-pressed="${S.mode==='student'}">${tr('student')}</button>
       </div>${back}</div>`;
+  } else if(S.guestPreview){
+    right=`<a class="btn sm ghost" href="./">${I.back} ${tr('top.backClass')}</a>`;
   } else if(S.user){
     // top right: the person's own name and what they are (owner · teacher / teacher / student)
     const mail = (S.me?.email||'').split('@')[0];
@@ -2450,7 +2458,7 @@ function renderTop(){
     const status = S.mode==='student' ? tr('student') : S.role==='staff' ? tr('teacher') : tr('c.owner')+' · '+tr('teacher');
     const myPhoto = S.mode==='student' ? (S.myProfile?.photo||'') : (S.role==='staff' ? S.team?.[S.staffTid]?.photo : S.team?.[MAIN_TID]?.photo);
     const meView = S.mode==='student' ? 'profile' : (S.role==='staff' || S.team?.[MAIN_TID] ? 'me' : '');
-    right = `<div class="who-wrap"><button type="button" class="who" data-who aria-haspopup="true" aria-expanded="false">${avatar(nm,S.uid,myPhoto||'')}<span><b style="color:var(--ink)">${esc(nm)}</b><br><span class="faint small">${esc(status)}</span></span><svg class="who-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="who-menu" hidden>${meView?`<button type="button" data-act="go" data-v="${meView}">${tr('who.profile')}</button>`:''}<button type="button" data-act="sign-out">${tr('top.signOut')}</button></div></div>`;
+    right = `<div class="who-wrap"><button type="button" class="who" data-who aria-haspopup="true" aria-expanded="false">${avatar(nm,S.uid,myPhoto||'')}<span><b style="color:var(--ink)">${esc(nm)}</b><br><span class="faint small">${esc(status)}</span></span><svg class="who-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="who-menu" hidden>${S.realOwner?`<a href="?guest=1" target="_blank" rel="noopener">${tr('c.guest')} ↗</a>`:''}${meView?`<button type="button" data-act="go" data-v="${meView}">${tr('who.profile')}</button>`:''}<button type="button" data-act="sign-out">${tr('top.signOut')}</button></div></div>`;
   } else if(S.realDb){
     right = S.view.name==='landing' ? `<button class="btn sm ghost lx-signin" data-act="c-signin">${tr('c.signin')}</button><button class="btn sm primary lx-top-start" data-act="c-trial">${tr('lx.start')} ${LX_ARROW}</button>` : `<button class="btn sm ghost" data-act="c-landing">${I.back} ${tr('c.toCentre')}</button>`;
   }
