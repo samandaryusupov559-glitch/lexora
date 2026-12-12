@@ -150,6 +150,8 @@ try{
     await page.locator('.lx-teach .tcard').first().click();
     await page.locator('#dlg .tprof').waitFor();
     if(await page.locator('#dlg .tprof-intro').count()!==1)throw Error('Teacher profile summary missing');
+    const emptyStats=await page.locator('.lx-teach .tcard .tkv b, #dlg .tprof-summary .tkv b').allTextContents();
+    if(emptyStats.some(x=>x.trim()==='–'))throw Error('Unavailable performance stat shown as a dash');
     await page.screenshot({path:join(out,'teacher-profile-1280px.png'),animations:'disabled'});
     await page.locator('#dlg [data-act="dlg-close"]').first().click();
     await page.locator('#dlg .tprof').waitFor({state:'hidden'});

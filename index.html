@@ -6333,7 +6333,7 @@ function vLanding(){
       ${levelBadge(st)}
       <span class="tchips">${[...new Set((t.langs||[]).map(guestLangKey))].map(l=>`<span class="lchip">${esc(langName(l))}</span>`).join('')}${t.levels?`<span class="lchip ghost">${esc(t.levels)}</span>`:''}</span>
       ${t.bio?`<span class="small tcard-bio">${esc(t.bio.slice(0,150))}${t.bio.length>150?'…':''}</span>`:''}
-      <span class="tkv"><span><b class="num">${st.gain>0?'+'+st.gain:'–'}</b>${tr('c.kGain')}</span>${S.role==='owner'?`<span><b class="num">${+t.years||'–'}</b>${tr('c.kYears')}</span>`:''}${t.lessonLen?`<span><b class="num">${t.lessonLen}</b>${tr('c.kMin')}</span>`:''}</span>
+      ${st.gain>0 || +t.years>0 || t.lessonLen?`<span class="tkv">${st.gain>0?`<span><b class="num">+${st.gain}</b>${tr('c.kGain')}</span>`:''}${+t.years>0?`<span><b class="num">${+t.years}</b>${tr('c.kYears')}</span>`:''}${t.lessonLen?`<span><b class="num">${t.lessonLen}</b>${tr('c.kMin')}</span>`:''}</span>`:''}
       ${fromPrice(t)?`<span class="tcard-price">${tr('pc.from',{p:som(fromPrice(t))})} <span class="faint">/ ${tr('pc.month')}</span></span>`:''}
       <span class="tcard-go">${tr('c.viewProfile')} <span aria-hidden="true">↗</span></span></button>`; };
   const loading = !S.teamLoaded, fmt = S.lxFmt==='group' ? 'group' : 'ind', aud = S.lxAud==='t' ? 't' : 's';
@@ -6481,7 +6481,7 @@ function openTeacherProfile(tid){
         <div class="tprof-summary">${t.photo?'':tPhoto(t,tid,'tph lg')}
           ${t.headline?`<p class="tprof-headline">${esc(t.headline)}</p>`:''}${levelBadge(st)}
           <div class="tchips">${[...new Set((t.langs||[]).map(guestLangKey))].map(l=>`<span class="lchip">${esc(langName(l))}</span>`).join('')}${t.levels?`<span class="lchip ghost">${esc(t.levels)}</span>`:''}</div>
-          <div class="tkv big">${S.mode==='guest'?'':`<span><b class="num">${+st.students||0}</b>${tr('c.kStudents')}</span>`}<span><b class="num">${st.gain>0?'+'+st.gain:'–'}</b>${tr('c.kGain')}</span><span><b class="num">${st.band!=null?fmtBand(st.band):'–'}</b>${tr('c.kBand')}</span>${S.role==='owner'?`<span><b class="num">${+t.years||'–'}</b>${tr('c.kYears')}</span>`:''}${t.lessonLen?`<span><b class="num">${lenText(t.lessonLen)}</b>${tr('c.kLen')}</span>`:''}</div>
+          ${S.mode!=='guest' || st.gain>0 || st.band!=null || +t.years>0 || t.lessonLen?`<div class="tkv big">${S.mode==='guest'?'':`<span><b class="num">${+st.students||0}</b>${tr('c.kStudents')}</span>`}${st.gain>0?`<span><b class="num">+${st.gain}</b>${tr('c.kGain')}</span>`:''}${st.band!=null?`<span><b class="num">${fmtBand(st.band)}</b>${tr('c.kBand')}</span>`:''}${+t.years>0?`<span><b class="num">${+t.years}</b>${tr('c.kYears')}</span>`:''}${t.lessonLen?`<span><b class="num">${lenText(t.lessonLen)}</b>${tr('c.kLen')}</span>`:''}</div>`:''}
         </div>
       </div>
       ${t.bio?`<section class="tprof-section"><span class="label">${tr('c.bio')}</span><p>${esc(t.bio)}</p></section>`:''}
