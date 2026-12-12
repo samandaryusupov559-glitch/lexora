@@ -214,7 +214,11 @@ try{
     await staff.locator('#ts-date').fill('2030-02-01');
     await staff.locator('#ts-time').fill('10:00');
     await staff.locator('[data-act="c-slot-add"]').click();
-    await staff.locator('[data-act="c-slot-remove"]').waitFor();
+    await staff.waitForTimeout(200);
+    if(!await staff.locator('[data-act="c-slot-remove"]').count()){
+      const diagnostic=await staff.evaluate(()=>({date:document.querySelector('#ts-date')?.value,time:document.querySelector('#ts-time')?.value,toast:document.querySelector('#toast')?.textContent,main:document.querySelector('#main')?.innerText.slice(0,500)}));
+      throw Error('Time did not appear: '+JSON.stringify(diagnostic));
+    }
     await staff.locator('.tp-in').first().fill('1200000');
     await staff.locator('#tp-form button[type="submit"], #tp-form button:not([type])').first().click();
     if(await staff.locator('#tp-err').innerText())throw Error('Teacher price was rejected');
