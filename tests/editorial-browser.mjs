@@ -123,7 +123,7 @@ try{
     }
     await page.locator('.lx-teach [data-act="c-lang"][data-l=""]').click();
   });
-  await check('Guest feature screenshots load and the refund button opens chat',async()=>{
+  await check('Guest feature screenshots load and lesson terms button opens chat',async()=>{
     const previews=page.locator('.lx-preview img, .lx-library img');
     if(await previews.count()!==7)throw Error('Expected seven feature screenshots');
     for(const preview of await previews.all()){
@@ -131,9 +131,9 @@ try{
       await page.waitForFunction(img=>img.complete && img.naturalWidth===880,await preview.elementHandle());
       if(!(await preview.getAttribute('alt'))?.trim())throw Error('Screenshot alt text missing');
     }
-    for(const [locale,heading] of Object.entries({uz:'To‘lovni qaytarish kafolati',ru:'Гарантия возврата оплаты',en:'Money-back guarantee'})){
+    for(const [locale,heading] of Object.entries({uz:'Dars shartlari aniq',ru:'Понятные условия урока',en:'Clear lesson terms'})){
       await page.locator('[data-act="lang"][data-l="'+locale+'"]').click();
-      if(await page.locator('#lx-refund-title').textContent()!==heading)throw Error('Refund copy missing for '+locale);
+      if(await page.locator('#lx-refund-title').textContent()!==heading)throw Error('Lesson terms copy missing for '+locale);
     }
     const cityLink=page.getByRole('link',{name:'Play Lexora City'});
     if(await cityLink.getAttribute('href')!=='./lexora-city/')throw Error('Lexora City link missing');
