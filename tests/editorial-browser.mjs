@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/';
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 const results=[];
 let failed=false;
 async function check(label,fn){
@@ -79,6 +79,14 @@ try{
     await check('Hero headline fits at '+width+'px',async()=>{
       const d=await page.locator('.lx-hero h1').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,right:el.getBoundingClientRect().right,stageLeft:document.querySelector('.ed-stage').getBoundingClientRect().left}));
       if(d.scroll>d.client+2 || (width>1120 && d.right>d.stageLeft+2))throw Error(JSON.stringify(d));
+    });
+    await check('Feature gallery fits at '+width+'px',async()=>{
+      const d=await page.locator('#lx-feat').evaluate(el=>({
+        columns:getComputedStyle(el.querySelector('.lx-previews')).gridTemplateColumns.split(' ').length,
+        overflow:[...el.querySelectorAll('.lx-f,.lx-preview,.lx-library img')].some(x=>x.scrollWidth>x.clientWidth+2),
+        view:innerWidth
+      }));
+      if(d.overflow||d.columns!==(width<=620?1:2))throw Error(JSON.stringify(d));
     });
     await page.screenshot({path:join(out,'editorial-'+width+'px.png'),fullPage:true,animations:'disabled'});
     if(width===390){

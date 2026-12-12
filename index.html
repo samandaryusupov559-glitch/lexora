@@ -1853,6 +1853,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-all.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
+<link rel="stylesheet" href="guest-features.css?v=1">
 </head>
 <body>
 
@@ -6380,7 +6381,7 @@ function vLanding(){
 
     <section class="lx lx-sec section" id="lx-feat"><div class="lx-head"><div><span class="lx-k">${tr('lx.featK')}</span><h2>${tr('lx.featH')}</h2></div><p>${tr('lx.featP')}</p></div>
       <div class="lx-feat">
-        <div class="lx-f main"><span class="lx-fk">${tr('lx.f1K')}</span><h3>${tr('lx.f1H')}</h3><p>${tr('lx.f1P')}</p><a class="btn" href="#teachers">${tr('c.meet')} ${LX_ARROW}</a><span class="lx-globe" aria-hidden="true"><i></i><i></i><b>L</b></span></div>
+        <div class="lx-f main"><span class="lx-fk">${tr('lx.f1K')}</span><h3>${tr('lx.f1H')}</h3><p>${tr('lx.f1P')}</p><a class="btn" href="#teachers">${tr('c.meet')} ${LX_ARROW}</a></div>
         <div class="lx-f lime"><span class="lx-fk">${tr('lx.f2K')}</span><h3>${tr('lx.f2H')}</h3><p>${tr('lx.f2P')}</p><span class="lx-sym" aria-hidden="true">✳</span></div>
         <div class="lx-f lilac"><span class="lx-fk">${tr('lx.f3K')}</span><h3>${tr('lx.f3H')}</h3><p>${tr('lx.f3P')}</p><span class="lx-sym" aria-hidden="true">◉</span></div>
         <div class="lx-f wide lx-library">
@@ -6389,9 +6390,9 @@ function vLanding(){
         </div>
       </div>
       <div class="lx-previews">
-        ${['speak','services','city','journal','homework','practice'].map(feature=>`<figure class="lx-preview">
+        ${['speak','services','city','journal','homework','practice'].map((feature,i)=>`<figure class="lx-preview">
           <img src="guest-previews/${feature}.webp" width="880" height="500" loading="lazy" decoding="async" alt="${esc(tr('lx.preview.'+feature+'.alt'))}">
-          <figcaption><h3>${tr('lx.preview.'+feature+'.title')}</h3><p>${tr('lx.preview.'+feature+'.body')}</p>
+          <figcaption><span class="lx-preview-index" aria-hidden="true">${String(i+5).padStart(2,'0')} / 10</span><h3>${tr('lx.preview.'+feature+'.title')}</h3><p>${tr('lx.preview.'+feature+'.body')}</p>
             ${feature==='city'?`<a class="btn sm" href="./lexora-city/">${tr('lx.cityPlay')} ${LX_ARROW}</a>`:''}
           </figcaption>
         </figure>`).join('')}
