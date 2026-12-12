@@ -38,6 +38,9 @@ service cloud.firestore {
     function staffTid() {
       return get(staffPath()).data.tid;
     }
+    function teacherReservation(tid, slot) {
+      return /databases/$(database)/documents/teacherReservations/$(tid + '_' + slot);
+    }
     // A staff teacher who teaches this student: as their journal teacher or for confirmed extra lessons.
     function teachesUid(uid) {
       return isStaff()
@@ -193,13 +196,26 @@ service cloud.firestore {
         && resource.data.status == 'wait'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['ok', 'no']
-        && request.resource.data.updatedAt is int);
+        && request.resource.data.updatedAt is int
+        && (request.resource.data.status == 'no'
+          || getAfter(teacherReservation(resource.data.tid, resource.data.slot)).data.bookingId == id));
       allow update: if signedIn() && resource.data.uid == request.auth.uid
         && resource.data.status == 'wait'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status == 'cancelled'
         && request.resource.data.updatedAt is int;
       allow delete: if isTeacher();
+    }
+    // One confirmed booking per teacher and time, claimed atomically with the confirmation.
+    match /teacherReservations/{id} {
+      allow create: if (isTeacher() || (isStaff() && staffTid() == request.resource.data.tid))
+        && request.resource.data.keys().hasOnly(['tid', 'slot', 'bookingId', 'at'])
+        && request.resource.data.tid is string && request.resource.data.slot is string
+        && request.resource.data.bookingId is string && request.resource.data.at is int
+        && id == request.resource.data.tid + '_' + request.resource.data.slot
+        && exists(/databases/$(database)/documents/teachers/$(request.resource.data.tid))
+        && request.resource.data.slot in get(/databases/$(database)/documents/teachers/$(request.resource.data.tid)).data.get('slots', []);
+      allow get: if isTeacher() || (isStaff() && id.matches('^' + staffTid() + '_.*'));
     }
     // "I paid" reports. A student may write only their own list; it changes nothing by itself.
     // The teacher checks their Click/Payme/bank app and only then adds the real payment to the ledger.
@@ -627,7 +643,9 @@ service cloud.firestore {
       allow update: if isStaff() && resource.data.tid == staffTid()
         && ('slot' in resource.data) && !('booking' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['booking'])
-        && request.resource.data.booking in ['ok', 'no'];
+        && request.resource.data.booking in ['ok', 'no']
+        && (request.resource.data.booking == 'no'
+          || getAfter(teacherReservation(resource.data.tid, resource.data.slot)).data.bookingId == 'lead:' + id);
     }
     // ---------- chats ----------
     function chatLast() {
