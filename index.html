@@ -6329,7 +6329,7 @@ function vLanding(){
   const list = f ? all.filter(t=>(t.langs||[]).some(l=>guestLangKey(l)===f)) : all;
   const card = t => { const st=t.stats||{};
     return `<button class="tcard" data-act="c-tprof" data-tid="${esc(t.tid)}" aria-label="${esc(tr('c.viewProfile'))}: ${esc(t.name||'')}">
-      ${tCardPh(t)}<span class="tcard-top">${t.photo?'':tPhoto(t,t.tid)}<span style="min-width:0"><b class="tname">${esc(t.name||'')}</b>${t.headline?`<span class="small muted tcard-hl">${esc(t.headline)}</span>`:''}</span></span>
+      ${t.photo?tCardPh(t):`<span class="tcard-ph tcard-placeholder" aria-hidden="true">${tPhoto(t,t.tid,'tcard-fallback')}</span>`}<span class="tcard-top"><span style="min-width:0"><b class="tname">${esc(t.name||'')}</b>${t.headline?`<span class="small muted tcard-hl">${esc(t.headline)}</span>`:''}</span></span>
       ${levelBadge(st)}
       <span class="tchips">${[...new Set((t.langs||[]).map(guestLangKey))].map(l=>`<span class="lchip">${esc(langName(l))}</span>`).join('')}${t.levels?`<span class="lchip ghost">${esc(t.levels)}</span>`:''}</span>
       ${t.bio?`<span class="small tcard-bio">${esc(t.bio.slice(0,150))}${t.bio.length>150?'…':''}</span>`:''}
