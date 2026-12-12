@@ -175,6 +175,32 @@ service cloud.firestore {
             && request.resource.data.items is list
             && request.resource.data.items.size() <= 50);
     }
+    // Direct lesson requests for teachers on the platform.
+    match /teacherBookings/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'tid', 'slot', 'name', 'at', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tid is string && request.resource.data.tid.size() <= 40
+        && request.resource.data.slot is string && request.resource.data.slot.size() == 24
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.at is int && request.resource.data.status == 'wait'
+        && exists(/databases/$(database)/documents/teachers/$(request.resource.data.tid))
+        && get(/databases/$(database)/documents/teachers/$(request.resource.data.tid)).data.visible == true
+        && request.resource.data.slot in get(/databases/$(database)/documents/teachers/$(request.resource.data.tid)).data.get('slots', []);
+      allow read: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid)
+        || (isStaff() && resource.data.tid == staffTid());
+      allow update: if isTeacher() || (isStaff() && resource.data.tid == staffTid()
+        && resource.data.status == 'wait'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['ok', 'no']
+        && request.resource.data.updatedAt is int);
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && resource.data.status == 'wait'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.updatedAt is int;
+      allow delete: if isTeacher();
+    }
     // "I paid" reports. A student may write only their own list; it changes nothing by itself.
     // The teacher checks their Click/Payme/bank app and only then adds the real payment to the ledger.
     match /payClaims/{uid} {
@@ -303,15 +329,16 @@ service cloud.firestore {
 
     // ---------- Teaching centre ----------
     // Public teacher profiles. Guests see the ones marked visible; signed-in users see all.
-    // A staff teacher may edit their own profile text and course prices, never their level, stats or visibility.
-    // Price ranges come from site/pricing by teacher level; only the owner sets a teacher's level (plevel).
+    // Each teacher manages their own public profile, prices and lesson times.
     match /teachers/{tid} {
       allow read: if resource.data.visible == true || signedIn();
       allow write: if isTeacher();
       allow update: if isStaff() && staffTid() == tid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'photo', 'headline', 'langs', 'levels', 'years', 'bio', 'achievements', 'lessonLen', 'services', 'lastSeen', 'prices', 'agreedAt'])
-        && request.resource.data.get('prices', {}) is map && request.resource.data.get('prices', {}).size() <= 20;
+             .hasOnly(['name', 'photo', 'headline', 'langs', 'levels', 'years', 'bio', 'achievements', 'lessonLen', 'services', 'lastSeen', 'prices', 'agreedAt', 'agreementVersion', 'slots'])
+        && request.resource.data.get('prices', {}) is map && request.resource.data.get('prices', {}).size() <= 20
+        && request.resource.data.get('slots', []) is list && request.resource.data.get('slots', []).size() <= 30
+        && request.resource.data.get('agreementVersion', 2) == 2;
     }
     // A teacher's gallery (extra photos + video links), kept apart from the profile so the landing page stays light.
     // Guests read the gallery of visible teachers; the owner writes any, a staff teacher only their own.
@@ -543,7 +570,7 @@ service cloud.firestore {
     }
     // Trial-lesson requests from visitors. Anyone may send one; only the owner and the chosen teacher read it.
     match /leads/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['name', 'contact', 'lang', 'level', 'tid', 'msg', 'at', 'fmt', 'quote', 'placement'])
+      allow create: if request.resource.data.keys().hasOnly(['name', 'contact', 'lang', 'level', 'tid', 'msg', 'at', 'fmt', 'quote', 'placement', 'slot'])
         && request.resource.data.get('fmt', '') in ['', 'group', 'ind']
         && request.resource.data.get('quote', '') is string && request.resource.data.get('quote', '').size() <= 80
         && request.resource.data.keys().hasAll(['name', 'contact', 'at'])
@@ -554,6 +581,10 @@ service cloud.firestore {
         && request.resource.data.get('tid', '') is string && request.resource.data.get('tid', '').size() <= 40
         && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 500
         && request.resource.data.at is int
+        && (!('slot' in request.resource.data) || (request.resource.data.slot is string
+          && request.resource.data.slot.size() == 24 && request.resource.data.tid != ''
+          && exists(/databases/$(database)/documents/teachers/$(request.resource.data.tid))
+          && request.resource.data.slot in get(/databases/$(database)/documents/teachers/$(request.resource.data.tid)).data.get('slots', [])))
         && (!('placement' in request.resource.data) || (
           request.resource.data.lang == 'English'
           && request.resource.data.placement is map
@@ -593,6 +624,10 @@ service cloud.firestore {
         ));
       allow read: if isTeacher() || (isStaff() && resource.data.tid == staffTid());
       allow update, delete: if isTeacher();
+      allow update: if isStaff() && resource.data.tid == staffTid()
+        && ('slot' in resource.data) && !('booking' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['booking'])
+        && request.resource.data.booking in ['ok', 'no'];
     }
     // ---------- chats ----------
     function chatLast() {
