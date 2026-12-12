@@ -1873,7 +1873,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 
 <script src="lexora-city/bridge.js"></script>
 <script type="module">
-import { LANGS, DICT } from './i18n.js?v=2026.12.12-teacher-platform-2';
+import { LANGS, DICT } from './i18n.js?v=2026.12.12-teacher-platform-3';
 import { scheduleCard, dueCardIndices, nextCardDue } from './spaced-repetition.js';
 import { PLACEMENT_ITEMS, PLACEMENT_LEVELS, PLACEMENT_SKILLS, scorePlacement } from './placement.js?v=2';
 import { OXFORD_TESTS, OXFORD_LEVELS, scoreOxford } from './oxford-placement.js?v=1';
@@ -6372,7 +6372,7 @@ function vLanding(){
       <div class="lx-pcard"><div class="lx-phead"><span class="lx-pav">${k==='s'?'✺':'✎'}</span><span><b>${tr('lx.'+k+'CardH')}</b><small>${tr('lx.'+k+'CardP')}</small></span></div>
         ${[1,2,3].map(i=>`<div class="lx-prow"><i>✓</i><span>${tr('lx.'+k+'R'+i)}</span></div>`).join('')}
         <div class="lx-pfoot"><span>${k==='s'?tr('c.trial'):tr('c.joinBtn')}</span><span>↗</span></div></div></div>`;
-  const faq = [1,2,3,4,5,6].map(i=>`<details><summary>${tr('lx.q'+i)}</summary><p>${tr('lx.a'+i, i===3?{g:som(lxFrom('group')), i:som(lxFrom('ind'))}:undefined)}</p></details>`).join('');
+  const faq = [1,2,3,4,5,6].map(i=>`<details><summary>${tr('lx.q'+i)}</summary><p>${tr('lx.a'+i)}</p></details>`).join('');
   return `<div class="lx lx-ann" role="note"><span class="lx-spark" aria-hidden="true">✦</span>${promoOn(S.promo)?`<span><b>${tr('c.promoK')}</b> ${promoText(S.promo)}</span>`:`<span>${tr('lx.ann')}</span>`}<button data-act="c-trial">${tr('c.trial')} ↗</button></div>
     <nav class="lx lx-mobile-links" aria-label="${tr('lx.navLabel')}">${lxLinks()}</nav>
     <section class="lx lx-hero"><div>
@@ -6474,12 +6474,7 @@ const LX_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const LX_LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#2850DF"/><path d="M14 18a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H30l-9 8v-8h1a8 8 0 0 1-8-8z" fill="#fff"/><path d="M26 17h5.5v15H40v5H26z" fill="#222944"/><circle cx="41" cy="19" r="3.6" fill="#FF8553" stroke="#222944" stroke-width="1.4"/></svg>';
 const brandMark = () => `<span class="mark" aria-hidden="true">${LX_LOGO}</span><span class="logo">lexora</span>`;
 const lxLinks = () => [['lx-who','lx.navWho'],['lx-feat','lx.navFeat'],['teachers','lx.navTeachers'],['lx-how','lx.navHow'],['lx-faq','lx.navFaq']].map(([id,k])=>`<a href="#${id}">${tr(k)}</a>`).join('');
-// the lowest monthly price for a format: the junior floor across the centre's languages
-function lxFrom(fmt){
-  const L=[...new Set(teamList(false).flatMap(t=>t.langs||[]))];
-  return Math.min(...(L.length?L:['English']).map(l=>priceRange(l, fmt, 'junior').lo));
-}
-const lxOut = fmt => `<span class="lx-out-ic" aria-hidden="true">${fmt==='ind'?'✦':'✻'}</span><span><b>${tr(fmt==='ind'?'lx.indT':'lx.grpT')}</b><span>${tr('pc.from',{p:som(lxFrom(fmt))})} / ${tr('pc.month')}</span><span class="lx-split">${tr('lx.split',{p:som(lxFrom(fmt)/4)})}</span></span><span class="lx-out-go" aria-hidden="true">→</span>`;
+const lxOut = fmt => `<span class="lx-out-ic" aria-hidden="true">${fmt==='ind'?'✦':'✻'}</span><span><b>${tr(fmt==='ind'?'lx.indT':'lx.grpT')}</b><span>${tr('lx.teacherPrice')}</span><span class="lx-split">${tr('lx.requestLesson')}</span></span><span class="lx-out-go" aria-hidden="true">→</span>`;
 // landing-page switches change the page in place, so nothing jumps
 document.addEventListener('click', ev => {
   const b=ev.target.closest('[data-act^="lx-"]'); if(!b) return;
@@ -6523,20 +6518,18 @@ function openTeacherProfile(tid){
     <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('close')}</button>${S.mode==='guest'?`<button type="button" class="btn" data-act="c-gchat" data-tid="${esc(tid)}">${tr('dm.guestBtn')}</button><button type="button" class="btn pen" data-act="c-trial" data-tid="${esc(tid)}">${tr('c.trialWith',{name:esc((t.name||'').split(' ')[0])})}</button>`:''}</div></div>`, {type:'tprof', id:tid});
   loadTeacherMedia(tid).then(m=>{ const el=document.querySelector('#tprof-media'); if(el && el.dataset.tid===tid) el.innerHTML=mediaHtml(m); }).catch(()=>{});
 }
-// what a visitor will pay: the chosen teacher's price, or the range of the teachers of that language
+// Show only prices that teachers have actually set; a lesson request does not settle payment terms.
 function trialQuote(lang, tid, fmt){
   fmt = PFORMATS.includes(fmt) ? fmt : 'group';
   const t = tid && S.team?.[tid], teachers = t ? [t] : teamList(false).filter(x=>(x.langs||[]).includes(lang));
-  let lo, hi, len = t ? +t.lessonLen||0 : 0;
-  if(teachers.length){ const r=teachers.map(x=>{ const p=teacherPrice(x, lang, fmt); return p.v ? [p.v,p.v] : [p.lo,p.hi]; }); lo=Math.min(...r.map(x=>x[0])); hi=Math.max(...r.map(x=>x[1])); }
-  else { lo=priceRange(lang, fmt, 'junior').lo; hi=priceRange(lang, fmt, 'senior').hi; }
-  const plain = (lo===hi ? som(lo) : som(lo).replace(' '+tr('lg.som'),'')+' – '+som(hi)) + ' / ' + tr('pc.month');
-  const lesson = lo===hi ? som(r1000(lo/12)) : som(r1000(lo/12)).replace(' '+tr('lg.som'),'')+' – '+som(r1000(hi/12));
-  const note = t ? (teacherPrice(t,lang,fmt).v ? tr('c.qExact',{name:esc(t.name||'')}) : tr('c.qRangeT',{name:esc(t.name||'')}))
+  const setPrices=teachers.map(x=>teacherPrice(x,lang,fmt).v).filter(v=>v>0);
+  const lo=setPrices.length?Math.min(...setPrices):0, hi=setPrices.length?Math.max(...setPrices):0;
+  const plain = setPrices.length ? (lo===hi ? som(lo) : som(lo).replace(' '+tr('lg.som'),'')+' – '+som(hi)) + ' / ' + tr('pc.month') : tr('lx.priceAsk');
+  const note = t ? (setPrices.length ? tr('c.qExact',{name:esc(t.name||'')}) : tr('c.qRangeT',{name:esc(t.name||'')}))
     : teachers.length ? tr('c.qRangeAny',{n:teachers.length}) : tr('c.qNoT');
   const html = `<div class="row" style="justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="label">${tr('c.qH')} · ${esc(langName(lang))} · ${tr('pc.'+fmt)}</span></div>
     <b class="tq-price num">${esc(plain)}</b>
-    <ul class="tq-list small"><li>${tr('c.qPer',{v:esc(lesson)})}${len?' · '+tr('c.qLen',{len:lenText(len)}):''}</li><li>${tr('c.qFmt.'+fmt)}</li><li>${tr('lx.splitQ',{v: lo===hi ? som(lo/4) : som(lo/4).replace(' '+tr('lg.som'),'')+' – '+som(hi/4)})}</li><li>${note}</li><li><b>${tr('c.qFree')}</b></li>${promoOn(S.promo)?`<li>${promoText(S.promo)}</li>`:''}</ul>`;
+    <ul class="tq-list small"><li>${tr('c.qFmt.'+fmt)}</li><li>${note}</li><li>${tr('lx.paymentTerms')}</li><li><b>${tr('c.qFree')}</b></li></ul>`;
   return {lo, hi, plain, html};
 }
 function openTrial(tid, fmt0, slot0=''){
