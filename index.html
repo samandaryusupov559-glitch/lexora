@@ -2299,6 +2299,27 @@ function leadSendBtns(l){
   return out.join('');
 }
 const joinUrl = (tid, leadId) => siteUrl()+'#join='+tid+(leadId?'.'+leadId:'');
+const profileUrl = tid => siteUrl()+'?teacher='+encodeURIComponent(tid);
+const MARKET_COPY = {
+  en:{share:'Share your profile',invite:'Invite your students',shareHint:'Students can view your profile and request a lesson. Your invite link takes new students straight to your class.',availability:'Lesson availability',availabilityHint:'Offer times in your local timezone. Requests need your confirmation.',date:'Date',time:'Time',add:'Add time',remove:'Remove',request:'Request this lesson',booking:'Booking requests',pending:'Awaiting your reply',confirmed:'Confirmed',declined:'Declined',cancelled:'Cancelled',confirm:'Confirm',decline:'Decline',booked:'Request sent to the teacher',badSlot:'Choose a future date and time.',slotTaken:'This time has already been confirmed.',badPrice:'Enter a price between 1,000 and 200,000,000 UZS.',myPrices:'Set your own monthly prices for each course.',noSlots:'No times published yet. Ask this teacher about availability.',requestTime:'Request a time',loginToBook:'Sign in or create a student account to request this time.'},
+  uz:{share:'Profilni ulashish',invite:'O‘quvchilaringizni taklif qilish',shareHint:'O‘quvchilar profilingizni ko‘rib, dars so‘rashi mumkin. Taklif havolasi yangi o‘quvchini bevosita sizga olib keladi.',availability:'Dars vaqtlari',availabilityHint:'O‘z vaqt mintaqangizdagi bo‘sh vaqtlarni belgilang. So‘rovni siz tasdiqlaysiz.',date:'Sana',time:'Vaqt',add:'Vaqt qo‘shish',remove:'O‘chirish',request:'Dars so‘rash',booking:'Dars so‘rovlari',pending:'Javobingiz kutilmoqda',confirmed:'Tasdiqlandi',declined:'Rad etildi',cancelled:'Bekor qilindi',confirm:'Tasdiqlash',decline:'Rad etish',booked:'So‘rov o‘qituvchiga yuborildi',badSlot:'Kelajakdagi sana va vaqtni tanlang.',slotTaken:'Bu vaqt allaqachon tasdiqlangan.',badPrice:'1 000 dan 200 000 000 so‘mgacha narx kiriting.',myPrices:'Har bir kurs uchun oylik narxni o‘zingiz belgilang.',noSlots:'Hozircha vaqt belgilanmagan. O‘qituvchidan so‘rang.',requestTime:'Vaqt so‘rash',loginToBook:'Bu vaqtni so‘rash uchun o‘quvchi hisobiga kiring.'},
+  ru:{share:'Поделиться профилем',invite:'Пригласить своих учеников',shareHint:'Ученики могут посмотреть профиль и запросить урок. Приглашение приведёт нового ученика прямо к вам.',availability:'Время для уроков',availabilityHint:'Укажите свободное время в своём часовом поясе. Вы подтверждаете запрос.',date:'Дата',time:'Время',add:'Добавить время',remove:'Удалить',request:'Запросить урок',booking:'Запросы на урок',pending:'Ожидает ответа',confirmed:'Подтверждено',declined:'Отклонено',cancelled:'Отменено',confirm:'Подтвердить',decline:'Отклонить',booked:'Запрос отправлен преподавателю',badSlot:'Выберите будущую дату и время.',slotTaken:'Это время уже подтверждено.',badPrice:'Введите цену от 1 000 до 200 000 000 сум.',myPrices:'Установите свою месячную цену для каждого курса.',noSlots:'Свободное время пока не указано. Спросите преподавателя.',requestTime:'Запросить время',loginToBook:'Войдите как ученик, чтобы запросить это время.'}
+};
+const tm = key => (MARKET_COPY[LANG]||MARKET_COPY.en)[key];
+const validSlot = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(s) && Number.isFinite(new Date(s).getTime()) && new Date(s).getTime()>Date.now();
+const openSlots = t => (Array.isArray(t?.slots)?t.slots:[]).filter(validSlot).sort();
+const slotLabel = s => new Date(s).toLocaleString(LANG==='uz'?'uz-UZ':LANG==='ru'?'ru-RU':'en-GB',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
+async function copyTeacherUrl(url){ try{ await navigator.clipboard.writeText(url); toast(tr('pl.linkCopied')); }catch(e){ prompt(tm('share'),url); } }
+async function confirmTeacherBooking(tid,slot,bookingId,path,field){
+  const db=S.db, res=db.doc('teacherReservations/'+tid+'_'+slot), booking=db.doc(path), data={tid,slot,bookingId,at:Date.now()};
+  if(S.demo){ const old=await res.get(); if(old.exists) throw Error('slot-taken'); await res.set(data); await booking.update({[field]:'ok',...(field==='status'?{updatedAt:Date.now()}:{})}); return; }
+  await db.api.runTransaction(db.fs,async tx=>{
+    const [reservation,current]=await Promise.all([tx.get(res.ref),tx.get(booking.ref)]);
+    if(reservation.exists() || !current.exists() || current.data().tid!==tid || current.data().slot!==slot || (field==='status'?current.data().status!=='wait':!!current.data().booking)) throw Error('slot-taken');
+    tx.set(res.ref,data);
+    tx.update(booking.ref,{[field]:'ok',...(field==='status'?{updatedAt:Date.now()}:{})});
+  });
+}
 async function boot(){
   S.joinAsk = readJoin(); readOpen();
   let cfg=null;
@@ -2687,7 +2708,7 @@ function renderMain0(){
               home:()=>S.mode==='student'?vHome():vTeacherHome(), write:vWrite, entry:vEntry, mistakes:vMistakes, roadmap:vRoadmap, learnzero:vLearnZero, friends:vFriends, words:vWords, setup:vSetup, pay:vPay,
               news:vNews, newsEdit:vNewsEdit, call:vCall, study:vStudy, services:vServices, set:vSet, setEdit:vSetEdit, team:vTeam, me:vMe, centre:vCentre, teachers:vStuTeachers, profile:vProfile, groups:vGroups, homework:vHomework, exams:vExams, exam:vExam, club:vClub, library:vLibrary, speak:vSpeak, game:vGame, chat:vChat}[v];
   if(tgNeeded()){ m.innerHTML=vTgGate(); return; }
-  if(S.role==='staff' && S.team?.[S.staffTid] && !S.team[S.staffTid].agreedAt){ m.innerHTML=vAgree(); return; }   // a teacher accepts the agreement once   // everyone (students, teachers, the owner) connects Telegram first
+  if(S.role==='staff' && S.team?.[S.staffTid] && S.team[S.staffTid].agreementVersion!==2){ m.innerHTML=vAgree(); return; }
   m.innerHTML = fn ? fn() : '';
   if(studentPage && !['home','roadmap','friends','market'].includes(v)){
     const icon={chat:'chat',write:'pen',entry:'paper',homework:'hw',exams:'cards',mistakes:'flag',words:'book',learn:'bulb',club:'mic',library:'book',speak:'mic',game:'spark',teachers:'team',book:'video',bookings:'cards',rating:'trophy',services:'cards',pay:'coin',profile:'people',groups:'people',news:'paper',study:'cards',set:'cards',learnzero:'spark'}[v];
@@ -6053,7 +6074,7 @@ function priceRange(lang, fmt, level){
 }
 function teacherPrice(t, lang, fmt){
   const r=priceRange(lang, fmt, tPLevel(t)), v=+t?.prices?.[lang]?.[fmt]||0;
-  return {...r, own:v, v: v ? Math.min(r.hi, Math.max(r.lo, v)) : 0, out: !!v && (v<r.lo || v>r.hi)};
+  return {...r, own:v, v: v>0 ? v : 0, out:false};
 }
 const fromPrice = t => { const v=(t?.langs||[]).flatMap(l=>PFORMATS.map(f=>teacherPrice(t,l,f).v)).filter(x=>x>0); return v.length?Math.min(...v):0; };
 const perMonth = v => `${som(v)} <span class="faint">/ ${tr('pc.month')}</span>`;
@@ -6070,12 +6091,11 @@ function priceEditor(tid){
   const tt=pTeacher(t,tid), lv=tPLevel(tt), langs=t.langs||[], A=pricing().auto;
   const next = lv==='junior' ? tr('pc.toTeacher',{y:A.teacher.y, n:A.teacher.n}) : lv==='teacher' ? tr('pc.toSenior',{y:A.senior.y, n:A.senior.n}) : '';
   return `<form id="tp-form" class="card section" style="padding:20px" novalidate><h2 style="margin:0">${tr('pc.myH')}</h2>
-    <p class="muted small" style="margin-top:4px">${tr('pc.myP',{lv:`<b>${plName(lv)}</b>`, y:+t.years||0, n:+tt.stats.students||0})} ${PLEVELS.includes(t.plevel)?tr('pc.placed'):next}</p>
+    <p class="muted small" style="margin-top:4px">${tm('myPrices')}</p>
     ${langs.length?`<div class="pc-ed">${langs.map(l=>PFORMATS.map(f=>{ const r=teacherPrice(tt,l,f);
-      return `<label class="field"><span><b>${esc(l)}</b> · ${tr('pc.'+f)}</span><input class="inp num tp-in" type="number" step="1000" min="${r.lo}" max="${r.hi}" data-l="${esc(l)}" data-f="${f}" value="${r.own||''}" placeholder="${r.lo}">
-        <span class="small faint">${tr('pc.allowed',{lo:som(r.lo), hi:som(r.hi)})}</span>${r.out?`<span class="small" style="color:var(--pen)">${tr('pc.outNow')}</span>`:''}</label>`; }).join('')).join('')}</div>
+      return `<label class="field"><span><b>${esc(l)}</b> · ${tr('pc.'+f)}</span><input class="inp num tp-in" type="number" step="1000" min="1000" max="200000000" data-l="${esc(l)}" data-f="${f}" value="${r.own||''}" placeholder="${r.lo}"></label>`; }).join('')).join('')}</div>
       <p class="lg-err" id="tp-err" role="alert"></p><button class="btn primary">${tr('save')}</button>`:`<p class="faint small">${tr('pc.noLangs')}</p>`}
-    <details class="small muted" style="margin-top:12px"><summary>${tr('pc.howH')}</summary>${pcHow()}</details></form>`;
+    </form>`;
 }
 function pcHow(){ const P=pricing(), A=P.auto, L=Object.entries(P.langs).filter(([,v])=>+v&&+v!==100);
   return `<table class="pc-tbl"><thead><tr><th>${tr('pc.level')}</th><th>${tr('pc.group')}</th><th>${tr('pc.ind')}</th></tr></thead><tbody>${PLEVELS.map(l=>`<tr><th>${plName(l)}</th>${PFORMATS.map(f=>`<td class="num">${money(P.lv[l][f][0])} – ${money(P.lv[l][f][1])}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -6084,7 +6104,7 @@ function pcHow(){ const P=pricing(), A=P.auto, L=Object.entries(P.langs).filter(
 after.me2 = () => { const f=$('#tp-form'); if(!f) return; f.addEventListener('submit', async e=>{ e.preventDefault();
   const tid=myTid(), tt=pTeacher(S.team[tid],tid), prices={}; let bad='';
   document.querySelectorAll('.tp-in').forEach(inp=>{ const v=Math.round(+inp.value||0); if(!v) return; const r=teacherPrice(tt, inp.dataset.l, inp.dataset.f);
-    if(v<r.lo || v>r.hi){ bad=tr('pc.bad',{l:inp.dataset.l, f:tr('pc.'+inp.dataset.f), lo:som(r.lo), hi:som(r.hi)}); return; }
+    if(!Number.isSafeInteger(v) || v<1000 || v>200000000){ bad=tm('badPrice'); return; }
     (prices[inp.dataset.l]=prices[inp.dataset.l]||{})[inp.dataset.f]=v; });
   if(bad){ $('#tp-err').textContent=bad; return; }
   try{ await S.db.doc('teachers/'+tid).update({prices}); toast(tr('c.saved')); }catch(err){ $('#tp-err').textContent=lgErrText(err); } }); };
@@ -6153,10 +6173,13 @@ async function centreSync(){
 
 /* ---------- live data ---------- */
 function startCentre(role){
-  S.team={}; S.teamLoaded=false; S.leads={}; S.offers={items:[]}; S.sreq={}; S.staffMap={}; S.tpriv={}; S.meetSlots={};
+  S.team={}; S.teamLoaded=false; S.leads={}; S.teacherBookings={}; S.offers={items:[]}; S.sreq={}; S.staffMap={}; S.tpriv={}; S.meetSlots={};
   S.myLessons=null; S.myTPriv=null; S._tprivKey=null; S._tprivUn=null;
   const quiet=()=>{};
-  const teamFrom = q => { const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.team=o; S.teamLoaded=true; if(S.user) renderTop(); };
+  const teamFrom = q => { const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.team=o; S.teamLoaded=true; if(S.user) renderTop();
+    const linked=new URLSearchParams(location.search).get('teacher');
+    if(linked && o[linked]?.visible && S.profileLinkShown!==linked){ S.profileLinkShown=linked; queueMicrotask(()=>openTeacherProfile(linked)); }
+  };
   S.promo=null; S.pricing=null; S._w={}; S.unsubs.push(stopWatches);
   S.dms={}; S.gchats={}; S.myDms={}; S.asgCfg={}; S._chRead=null; chatUnwatch(); S._gDocUn=null; S.gchat=undefined; S.unsubs.push(chatUnwatch);
   if(role==='guest'){
@@ -6172,6 +6195,7 @@ function startCentre(role){
   const where1 = (path, f, v, key) => S.unsubs.push(S.db.collection(path).where(f,v).onSnapshot(q=>{ const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S[key]=o; refreshAny(); }, quiet));
   one('site/pricing','pricing',null); one('site/bot','bot',null); one('site/call','callCfg',null); S.myTg=undefined; S.tgLinkUrl=''; one('tg/'+S.uid,'myTg',null, ()=>{ if(S.myTg && S.tgLinkUrl){ S.tgLinkUrl=''; toast(tr('tg.done')); } });
   if(role==='owner'){
+    col('teacherBookings','teacherBookings');
     col('privContact','privC');
     col('leads','leads', asgSoon); col('leaves','leaves', ()=>setTimeout(finishLeaves, 1500)); col('dm','dms'); col('gchat','gchats', asgSoon); one('centre/assign','asgCfg',{}, asgSoon); col('staffReq','sreq'); col('teacherPriv','tpriv'); col('applications','apps');
     col('enroll','enrolls'); col('enrollStatus','enrollSt'); col('roster','rosters'); col('live','lives'); col('torders','torders'); one('site/promo','promo',{});
@@ -6183,12 +6207,14 @@ function startCentre(role){
   }
   if(role==='staff'){
     const t=S.staffTid;
+    where1('teacherBookings','tid',t,'teacherBookings');
     where1('dm','tid',t,'dms'); where1('gchat','tid',t,'gchats');
     one('centre/offers','offers',{items:[]}); one('staffReq/'+t,'mySreq',null); one('teacherPriv/'+t,'myTPriv',null);
     one('roster/'+t,'myRoster',null); one('live/'+t,'myLive',null); where1('torders','tid',t,'torders'); one('groups/'+t,'myGroups',null); where1('homework','tid',t,'hw'); col('hwFor','hwFor'); where1('exams','tid',t,'exams'); one('examList/main','examList',{items:{}}); col('examRuns','exRuns'); col('stCrit','stCrit'); startClub(); startLib(); one('centre/upload','upCfg',null);
     S.unsubs.push(S.db.collection('leads').where('tid',t).onSnapshot(q=>{ const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.leads=o; refreshAny(); }, quiet));
   }
   if(role==='student'){
+    where1('teacherBookings','uid',S.uid,'teacherBookings');
     where1('promoClaims','uid',S.uid,'myPromoClaims');
     one('lessons/'+S.uid,'myLessons',null); one('site/promo','promo',null); one('hwFor/'+S.uid,'myHw',null); one('examList/main','examList',{items:{}}); one('examAccess/'+S.uid,'myExAcc',null); one('examOrders/'+S.uid,'myExOrd',null); where1('examRuns','uid',S.uid,'myRuns'); one('board/exams','exBoard',null); one('stCrit/'+S.uid,'myStCrit',null); one('tCrit/'+S.uid,'myTCrit',null);
     one('liveFor/'+S.uid,'myLiveFor',null); startClub(); startLib();
@@ -6489,6 +6515,9 @@ function openTeacherProfile(tid){
       ${(t.achievements||[]).length?`<section class="tprof-section"><span class="label">${tr('c.ach')}</span><ul class="tach">${t.achievements.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></section>`:''}
       <div id="tprof-media" data-tid="${esc(tid)}"></div>
       ${tPriceList(t)}
+      <section class="tprof-section"><span class="label">${tm('availability')}</span>
+        ${openSlots(t).length?`<div class="tchips">${openSlots(t).slice(0,12).map(s=>`<button type="button" class="btn ghost sm" data-act="c-book-time" data-tid="${esc(tid)}" data-slot="${esc(s)}">${esc(slotLabel(s))} ↗</button>`).join('')}</div>`:`<p class="small muted">${tm('noSlots')}</p>`}</section>
+      ${S.mode==='student'?Object.values(S.teacherBookings||{}).filter(r=>r.tid===tid).map(r=>`<p class="small muted">${esc(slotLabel(r.slot))} · ${tm(r.status==='ok'?'confirmed':r.status==='no'?'declined':r.status==='cancelled'?'cancelled':'pending')}</p>`).join(''):''}
       ${tsvcList(t, tid)}
     </div>
     <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('close')}</button>${S.mode==='guest'?`<button type="button" class="btn" data-act="c-gchat" data-tid="${esc(tid)}">${tr('dm.guestBtn')}</button><button type="button" class="btn pen" data-act="c-trial" data-tid="${esc(tid)}">${tr('c.trialWith',{name:esc((t.name||'').split(' ')[0])})}</button>`:''}</div></div>`, {type:'tprof', id:tid});
@@ -6510,18 +6539,18 @@ function trialQuote(lang, tid, fmt){
     <ul class="tq-list small"><li>${tr('c.qPer',{v:esc(lesson)})}${len?' · '+tr('c.qLen',{len:lenText(len)}):''}</li><li>${tr('c.qFmt.'+fmt)}</li><li>${tr('lx.splitQ',{v: lo===hi ? som(lo/4) : som(lo/4).replace(' '+tr('lg.som'),'')+' – '+som(hi/4)})}</li><li>${note}</li><li><b>${tr('c.qFree')}</b></li>${promoOn(S.promo)?`<li>${promoText(S.promo)}</li>`:''}</ul>`;
   return {lo, hi, plain, html};
 }
-function openTrial(tid, fmt0){
+function openTrial(tid, fmt0, slot0=''){
   const all=teamList(false), langs=[...new Set([...CLUB_LANGS, ...all.flatMap(t=>t.langs||[])])];
   const placed = S.view.name==='placement' && PL?.step==='result' && PL.result;
   const pre = placed ? 'English' : tid && S.team[tid] ? (S.team[tid].langs||[])[0] : '';
   showDlg(`<form id="tr-form" novalidate>${dlgHead(tr('c.trialK'), tr('c.trialH'))}
-    <div class="dlg-body"><p class="muted">${tr('c.trialP')}</p>${placed?`<div class="notice info" id="tr-placement-note">${tr('pl.attached',{level:placed.level})}</div>`:''}
+    <div class="dlg-body"><p class="muted">${tr('c.trialP')}</p>${slot0?`<div class="notice info">${tm('requestTime')}: ${esc(slotLabel(slot0))}</div>`:''}${placed?`<div class="notice info" id="tr-placement-note">${tr('pl.attached',{level:placed.level})}</div>`:''}
       <label class="field"><span>${tr('c.fName')}</span><input class="inp" id="tr-name" maxlength="80" autocomplete="name" required></label>
       <label class="field"><span>${tr('c.fContact')}</span><input class="inp" id="tr-contact" maxlength="120" placeholder="+998 90 123 45 67 / @telegram" required></label>
       <div class="grid2" style="gap:12px"><label class="field"><span>${tr('c.fLang')}</span><select class="inp" id="tr-lang">${langOpts(langs, pre)}</select></label>
         <label class="field"><span>${tr('c.fLevel')}</span><select class="inp" id="tr-level"><option value="">${tr('c.notSure')}</option><option value="0">${tr('c.beginner')}</option>${LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></label></div>
       <div class="field"><span>${tr('c.fFormat')}</span><div class="seg tq-fmt" role="radiogroup">${PFORMATS.map(f=>`<label class="lchip pick"><input type="radio" name="tr-fmt" value="${f}" ${f===(PFORMATS.includes(fmt0)?fmt0:'group')?'checked':''}> ${tr('pc.'+f)}</label>`).join('')}</div></div>
-      <label class="field"><span>${tr('c.fTeacher')}</span><select class="inp" id="tr-tid"><option value="">${tr('c.anyTeacher')}</option>${all.map(t=>`<option value="${esc(t.tid)}" ${t.tid===tid?'selected':''}>${esc(t.name||'')}</option>`).join('')}</select></label>
+      <label class="field"><span>${tr('c.fTeacher')}</span><select class="inp" id="tr-tid" ${slot0?'disabled':''}><option value="">${tr('c.anyTeacher')}</option>${all.map(t=>`<option value="${esc(t.tid)}" ${t.tid===tid?'selected':''}>${esc(t.name||'')}</option>`).join('')}</select></label>
       <div class="tq card" id="tr-quote" aria-live="polite"></div>
       <label class="field"><span>${tr('c.fMsg')} <span class="faint">${tr('optional')}</span></span><textarea class="inp" id="tr-msg" rows="3" maxlength="500" placeholder="${tr('c.fMsgPh')}"></textarea></label>
       <p class="lg-err" id="tr-err" role="alert"></p></div>
@@ -6538,6 +6567,7 @@ function openTrial(tid, fmt0){
     e.preventDefault(); const name=$('#tr-name').value.trim(), contact=$('#tr-contact').value.trim();
     if(!name){ $('#tr-err').textContent=tr('c.needName'); return; } if(contact.length<3){ $('#tr-err').textContent=tr('c.needContact'); return; }
     const lv=$('#tr-level').value, d={name, contact, lang:$('#tr-lang').value, level: lv==='0'?'beginner':lv, tid:$('#tr-tid').value, msg:$('#tr-msg').value.trim(), at:Date.now(), fmt:fmtNow(), quote:drawQ().plain.slice(0,80)};
+    if(slot0 && d.tid===tid && openSlots(S.team[tid]).includes(slot0)) d.slot=slot0;
     if(placed && d.lang==='English') d.placement={level:placed.level, scores:PLACEMENT_LEVELS.map(k=>placed.scores[k].correct), writing:PL.writing.slice(0,400), version:1};
     const btn=$('#tr-go'); btn.disabled=true;
     if(d.tid) LS.set('want-teacher', d.tid);
@@ -6739,7 +6769,7 @@ function vTeam(){
   const act=centreActivity(25);
   const row = t => { const st=teacherStats(t.tid), L=tLevel(st.score), la=lastActive(t.tid), em=t.tid===MAIN_TID?S.me?.email:S.staffMap?.[t.tid];
     return `<div class="trow card">
-      <div class="trow-who">${tPhoto(t,t.tid)}<div style="min-width:0"><b>${esc(t.name||'')}</b>${t.tid===MAIN_TID?` <span class="pill">${tr('c.you')}</span>`:''}${t.visible===false?` <span class="pill st-inreview">${tr('c.hidden')}</span>`:''}${t.tid!==MAIN_TID?(t.agreedAt?` <span class="pill bk-ok">${tr('agr.signed')}</span>`:` <span class="pill bk-wait">${tr('agr.notSigned')}</span>`):''}
+      <div class="trow-who">${tPhoto(t,t.tid)}<div style="min-width:0"><b>${esc(t.name||'')}</b>${t.tid===MAIN_TID?` <span class="pill">${tr('c.you')}</span>`:''}${t.visible===false?` <span class="pill st-inreview">${tr('c.hidden')}</span>`:''}${t.tid!==MAIN_TID?(t.agreementVersion===2?` <span class="pill bk-ok">${tr('agr.signed')}</span>`:` <span class="pill bk-wait">${tr('agr.notSigned')}</span>`):''}
         <div class="small muted">${(t.langs||[]).map(esc).join(' · ')||'–'}</div>
         <div class="small faint">${em?tr('c.signsIn',{email:esc(em)}):tr('c.noLogin')}</div></div></div>
       <div class="tkv"><span><b class="num">${st.students}</b>${tr('c.kStudents')}</span><span><b class="num">${st.active}</b>${tr('c.kActive')}</span><span><b class="num">${st.reviews}</b>${tr('c.kMarked')}</span><span><b class="num">${st.gain>0?'+'+st.gain:'–'}</b>${tr('c.kGain')}</span></div>
@@ -6781,11 +6811,21 @@ function openOffer(id){
 }
 
 /* ---------- staff teacher: My profile + From the centre ---------- */
+function teacherBookingPanel(tid,t){
+  const requests=Object.entries(S.teacherBookings||{}).filter(([,r])=>r.tid===tid).map(([id,r])=>({id,...r})).sort((a,b)=>(a.status==='wait'?0:1)-(b.status==='wait'?0:1) || b.at-a.at);
+  return `<div class="card section" style="padding:20px"><h2 style="margin:0 0 6px">${tm('availability')}</h2><p class="small muted">${tm('availabilityHint')}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label class="field"><span>${tm('date')}</span><input id="ts-date" class="inp" type="date"></label><label class="field"><span>${tm('time')}</span><input id="ts-time" class="inp" type="time"></label><button class="btn primary" data-act="c-slot-add">+ ${tm('add')}</button></div>
+    <div class="tchips" style="margin-top:12px">${openSlots(t).map(s=>`<span class="lchip ghost">${esc(slotLabel(s))} <button class="btn ghost sm" data-act="c-slot-remove" data-slot="${esc(s)}" aria-label="${tm('remove')}">×</button></span>`).join('')||`<span class="small muted">${tm('noSlots')}</span>`}</div>
+    <h3 style="margin:18px 0 8px">${tm('booking')}</h3><div class="list">${requests.map(r=>`<div class="req ${r.status==='ok'?'ok':'wait'}"><div><b>${esc(r.name||'')}</b><div class="small muted">${esc(slotLabel(r.slot))}</div></div><div class="req-act"><span class="pill bk-${r.status==='ok'?'ok':r.status==='no'?'no':'wait'}">${tm(r.status==='ok'?'confirmed':r.status==='no'?'declined':r.status==='cancelled'?'cancelled':'pending')}</span>${r.status==='wait'?`<button class="btn sm ghost" data-act="c-book-set" data-id="${esc(r.id)}" data-st="no">${tm('decline')}</button><button class="btn sm primary" data-act="c-book-set" data-id="${esc(r.id)}" data-st="ok">${tm('confirm')}</button>`:''}</div></div>`).join('')||`<p class="small muted">${tm('pending')}</p>`}</div></div>`;
+}
 function vMe(){
   const tid=myTid(), t=S.team[tid];
   if(!t) return `<div class="page-head"><div><h1>${tr('c.meH')}</h1></div></div><div class="empty"><h3>${tr('c.meMissing')}</h3></div>`;
   const st=S.role==='staff'?(t.stats||{}):teacherStats(tid), L=tLevel(st.score);
   return `<div class="page-head"><div><h1>${tr('c.meH')}</h1><p>${tr('c.meP')}</p></div><button class="btn" data-act="c-tprof" data-tid="${esc(tid)}">${tr('c.preview')}</button></div>
+    <div class="card section" style="padding:20px;margin-top:0"><h2 style="margin:0 0 8px">${tm('share')}</h2><p class="small muted">${tm('shareHint')}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="c-profile-copy" data-tid="${esc(tid)}">${I.copy} ${tm('share')}</button><button class="btn" data-act="c-invite-copy" data-tid="${esc(tid)}">${I.copy} ${tm('invite')}</button></div></div>
+    ${teacherBookingPanel(tid,t)}
     <div class="card section tme-lv" style="margin-top:0;grid-template-columns:1fr">
       <div class="tkv"><span><b class="num">${+st.students||0}</b>${tr('c.kStudents')}</span><span><b class="num">${+st.reviews||0}</b>${tr('c.kMarked')}</span><span><b class="num">${st.gain>0?'+'+st.gain:'–'}</b>${tr('c.kGain')}</span><span><b class="num">${+st.score||0}</b>${tr('c.kPts')}</span></div></div>
     ${priceEditor(tid)}
@@ -6804,7 +6844,7 @@ function vCentre(){
       return `<div class="req ${s}"><div style="min-width:0"><b>${esc(o?.title||r.title||'–')}</b><div class="small muted">${ago(r.at)}</div>${r.note?`<div class="small req-note">“${esc(r.note)}”</div>`:''}</div><div class="req-act"><span class="pill bk-${s}">${tr('bk.st.'+s)}</span></div></div>`; }).join('')}</div></div>`:''}
     ${tordersSection(true)}
     ${Object.keys(S.myRoster?.students||{}).length?`<div class="section"><h2>${tr('c.myExtra')}</h2><div class="tchips">${Object.entries(S.myRoster.students).map(([uid,x])=>`<span class="lchip ghost">${esc(x.name||'')}${x.lang?' · '+esc(x.lang):''}</span>`).join('')}</div></div>`:''}
-    <div class="section"><h2>${tr('c.myLeads')}</h2><p class="small muted" style="margin:-6px 0 12px">${tr('c.joinP')}</p>${leads.length?`<div class="list">${leads.map(l=>`<div class="req ${l.st?'ok':'wait'}">${avatar(l.name,l.id)}<div style="min-width:0"><b>${esc(l.name)}</b> · <span class="num">${leadContact(l)?contactHtml(leadContact(l)):lockedContact()}</span><div class="small muted">${[l.lang, l.level==='beginner'?tr('c.beginner'):l.level, l.fmt?tr('pc.'+l.fmt):'', l.quote||''].filter(Boolean).join(' · ')} · ${ago(l.at)}</div>${placementLeadHtml(l)}${l.msg?`<div class="small req-note">“${esc(l.msg)}”</div>`:''}</div><div class="req-act">${leadSendBtns(l)}${l.st==='joined'?`<span class="pill bk-ok">${tr('c.joined')}</span>`:`<button class="btn sm" data-act="c-join-copy" data-tid="${esc(l.tid)}" data-id="${esc(l.id)}">${I.copy} ${tr('c.joinLink')}</button>`}</div></div>`).join('')}</div>`:`<p class="faint">${tr('c.noLeads')}</p>`}</div>`;
+    <div class="section"><h2>${tr('c.myLeads')}</h2><p class="small muted" style="margin:-6px 0 12px">${tr('c.joinP')}</p>${leads.length?`<div class="list">${leads.map(l=>`<div class="req ${l.st?'ok':'wait'}">${avatar(l.name,l.id)}<div style="min-width:0"><b>${esc(l.name)}</b> · <span class="num">${leadContact(l)?contactHtml(leadContact(l)):lockedContact()}</span><div class="small muted">${[l.lang, l.level==='beginner'?tr('c.beginner'):l.level, l.fmt?tr('pc.'+l.fmt):'', l.quote||''].filter(Boolean).join(' · ')} · ${ago(l.at)}</div>${l.slot?`<div class="small"><b>${tm('requestTime')}: ${esc(slotLabel(l.slot))}</b></div>`:''}${placementLeadHtml(l)}${l.msg?`<div class="small req-note">“${esc(l.msg)}”</div>`:''}</div><div class="req-act">${l.slot?`<span class="pill bk-${l.booking==='ok'?'ok':l.booking==='no'?'no':'wait'}">${tm(l.booking==='ok'?'confirmed':l.booking==='no'?'declined':'pending')}</span>${!l.booking?`<button class="btn sm" data-act="c-lead-book" data-id="${esc(l.id)}" data-st="no">${tm('decline')}</button><button class="btn sm primary" data-act="c-lead-book" data-id="${esc(l.id)}" data-st="ok">${tm('confirm')}</button>`:''}`:''}${leadSendBtns(l)}${l.st==='joined'?`<span class="pill bk-ok">${tr('c.joined')}</span>`:`<button class="btn sm" data-act="c-join-copy" data-tid="${esc(l.tid)}" data-id="${esc(l.id)}">${I.copy} ${tr('c.joinLink')}</button>`}</div></div>`).join('')}</div>`:`<p class="faint">${tr('c.noLeads')}</p>`}</div>`;
 }
 function openOfferAsk(offerId){
   const o=(S.offers?.items||[]).find(x=>x.id===offerId); if(!o) return;
@@ -6926,13 +6966,13 @@ function openApply(){
       <label class="small row" style="gap:8px;cursor:pointer;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" id="ap-agree" style="margin-top:4px"> <span>${tr('agr.check')}</span></label>
       <p class="lg-err" id="ap-err" role="alert"></p></div>
     <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button class="btn pen" id="ap-go">${tr('c.apSend')}</button></div></form>`, {type:'apply'});
-  // course prices: one box per language and format, inside the range of the level the experience gives
+  // Each applicant chooses their own course prices.
   const apLangs = () => { const l=[...document.querySelectorAll('.ap-lang:checked')].map(x=>x.value); $('#ap-lang-x').value.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{ const v=x[0].toUpperCase()+x.slice(1); if(!l.includes(v)) l.push(v); }); return l; };
   const apLvl = () => autoLevel(Math.max(0,Math.round(+$('#ap-years').value||0)), 0);
   const drawPr = () => { const keep={}; document.querySelectorAll('.ap-pin').forEach(i=>{ if(i.value) keep[i.dataset.l+'|'+i.dataset.f]=i.value; });
-    const L=apLangs(), lvl=apLvl(); $('#ap-pr-p').innerHTML=tr('c.apPrP',{lv:`<b>${plName(lvl)}</b>`});
+    const L=apLangs(), lvl=apLvl(); $('#ap-pr-p').textContent=tm('myPrices');
     $('#ap-pr').innerHTML = L.length ? L.map(l=>PFORMATS.map(f=>{ const r=priceRange(l,f,lvl);
-      return `<label class="field"><span><b>${esc(langName(l))}</b> · ${tr('pc.'+f)}</span><input class="inp num ap-pin" type="number" step="1000" min="${r.lo}" max="${r.hi}" data-l="${esc(l)}" data-f="${f}" value="${esc(keep[l+'|'+f]||'')}" placeholder="${r.lo}"><span class="small faint">${tr('pc.allowed',{lo:som(r.lo), hi:som(r.hi)})}</span></label>`; }).join('')).join('')
+      return `<label class="field"><span><b>${esc(langName(l))}</b> · ${tr('pc.'+f)}</span><input class="inp num ap-pin" type="number" step="1000" min="1000" max="200000000" data-l="${esc(l)}" data-f="${f}" value="${esc(keep[l+'|'+f]||'')}" placeholder="${r.lo}"></label>`; }).join('')).join('')
       : `<p class="faint small" style="margin:0">${tr('c.apPrNoLang')}</p>`; };
   document.querySelectorAll('.ap-lang').forEach(x=>x.addEventListener('change', drawPr)); $('#ap-lang-x').addEventListener('change', drawPr); $('#ap-years').addEventListener('input', drawPr); drawPr();
   $('#ap-file').addEventListener('change', async e=>{ const f=e.target.files[0]; if(!f) return;
@@ -6946,7 +6986,7 @@ function openApply(){
     if(!langs.length){ err.textContent=tr('c.needLang'); return; }
     const prices={}, lvl=apLvl(); let pbad='';
     document.querySelectorAll('.ap-pin').forEach(i=>{ const v=Math.round(+i.value||0); if(!v) return; const r=priceRange(i.dataset.l, i.dataset.f, lvl);
-      if(v<r.lo || v>r.hi){ pbad=pbad||tr('pc.bad',{l:langName(i.dataset.l), f:tr('pc.'+i.dataset.f), lo:som(r.lo), hi:som(r.hi)}); return; } (prices[i.dataset.l]=prices[i.dataset.l]||{})[i.dataset.f]=v; });
+      if(!Number.isSafeInteger(v) || v<1000 || v>200000000){ pbad=pbad||tm('badPrice'); return; } (prices[i.dataset.l]=prices[i.dataset.l]||{})[i.dataset.f]=v; });
     if(pbad){ err.textContent=pbad; return; }
     const noPr=langs.find(l=>!prices[l]); if(noPr){ err.textContent=tr('c.apPrNeed',{l:langName(noPr)}); return; }
     const bio=$('#ap-bio').value.trim(); if(bio.length<20){ err.textContent=tr('c.needBio'); return; }
@@ -6977,7 +7017,7 @@ function appsSection(){
 }
 async function acceptApp(id){
   const a=S.apps?.[id]; if(!a) return; const tid='t-'+newId();
-  const t={...(a.agree?{agreedAt:a.agree}:{}), name:a.name, photo:a.photo||'', headline:'', langs:a.langs||[], levels:a.levels||'', years:+a.years||0, lessonLen:+a.lessonLen||60, bio:a.bio||'', achievements:a.achievements||[], prices:a.prices||{},
+  const t={...(a.agree?{agreedAt:a.agree, agreementVersion:2}:{}), name:a.name, photo:a.photo||'', headline:'', langs:a.langs||[], levels:a.levels||'', years:+a.years||0, lessonLen:+a.lessonLen||60, bio:a.bio||'', achievements:a.achievements||[], prices:a.prices||{},
     visible:true, order:Date.now(), stats:{students:0,active:0,reviews:0,gain:0,band:null,score:expPts(a.years)}};
   await S.db.doc('teachers/'+tid).set(t);
   await S.db.doc('teacherPriv/'+tid).set({meet:''});
@@ -7019,6 +7059,7 @@ const isLive = l => !!(l && l.on && (l.until||0)>Date.now());
 
 function vStuTeachers(){
   const mine=myTids(), all=teamList(false), st=S.myEnrollSt||{}, req=(S.myEnroll?.items||[]);
+  const lessonRequests=Object.entries(S.teacherBookings||{}).map(([id,r])=>({id,...r})).sort((a,b)=>b.at-a.at);
   const mineCards = mine.map(tid=>{ const t=S.team[tid]; if(!t) return ''; const lf=S.myLiveFor?.[tid], live=isLive(lf), meet=(live&&lf.url)||(callOn()?'':meetOf(tid));
     return `<div class="card tmine2">${tPhoto(t,tid)}<div style="min-width:0;flex:1"><b>${esc(t.name||'')}</b> ${live?`<span class="livedot">${tr('c.liveNow')}</span>`:''}
       <div class="small muted">${(t.langs||[]).map(esc).join(' · ')}${t.lessonLen?' · '+lenText(t.lessonLen):''}</div>${levelBadge(t.stats)}</div>
@@ -7033,6 +7074,7 @@ function vStuTeachers(){
       ${t.bio?`<span class="small tcard-bio">${esc(t.bio.slice(0,140))}${t.bio.length>140?'…':''}</span>`:''}
       <span class="row" style="gap:6px;margin-top:auto;flex-wrap:wrap;align-items:center"><button class="btn ghost sm" data-act="c-tprof" data-tid="${esc(t.tid)}">${tr('c.viewProfile')}</button>${btn}</span></article>`; };
   return `<div class="page-head"><div><h1>${tr('c.stuTH')}</h1><p>${tr('c.stuTP')}</p></div></div>${promoBanner('student')}
+    ${lessonRequests.length?`<div class="section card" style="padding:20px;margin-top:0"><h2>${tm('booking')}</h2><div class="list">${lessonRequests.map(r=>`<div class="req ${r.status==='ok'?'ok':'wait'}"><div><b>${esc(S.team[r.tid]?.name||'')}</b><div class="small muted">${esc(slotLabel(r.slot))}</div></div><div class="req-act"><span class="pill bk-${r.status==='ok'?'ok':r.status==='no'?'no':'wait'}">${tm(r.status==='ok'?'confirmed':r.status==='no'?'declined':r.status==='cancelled'?'cancelled':'pending')}</span>${r.status==='wait'?`<button class="btn ghost sm" data-act="c-book-cancel" data-id="${esc(r.id)}">${tr('cancel')}</button>`:''}</div></div>`).join('')}</div></div>`:''}
     <div class="section" style="margin-top:0"><h2>${tr('c.myTeachers')}</h2><div class="stack" style="gap:10px">${mineCards||`<p class="faint">–</p>`}</div></div>
     ${myOrdersSection()}
     <div class="section"><h2>${tr('c.otherTeachers')}</h2>${others.length?`<div class="tgrid">${others.map(card).join('')}</div>`:`<p class="faint">${tr('c.noOthers')}</p>`}</div>
@@ -7447,7 +7489,7 @@ function leaveCall(endLesson=false){
 // lesson links to a Lexora room open here, not in a new tab
 document.addEventListener('click', e=>{ const room=callRoomOf(e.target.closest?.('a[href*="#call="]')?.getAttribute('href')); if(!room) return; e.preventDefault(); e.stopPropagation(); go('call',{room}); }, true);
 
-/* ---------- the teacher agreement (no taking students outside Lexora) ---------- */
+/* ---------- independent teacher principles ---------- */
 const agrList = () => `<ol class="agr">${[1,2,3,4,5,6].map(i=>`<li>${tr('agr.'+i)}</li>`).join('')}</ol>`;
 function vAgree(){
   return `<div class="paper" style="max-width:760px"><h1 class="login-h" style="font-size:clamp(30px,5vw,42px)">${tr('agr.h')}</h1><p class="muted" style="margin:12px 0 6px">${tr('agr.p')}</p>${agrList()}
@@ -9321,6 +9363,34 @@ document.addEventListener('click', async ev => {
     case 'c-landing': PL=null; S.view={name:'landing'}; renderTop(); renderNav(); renderMain(); break;
     case 'c-lang': S.view.lang=b.dataset.l; renderMain(); break;
     case 'c-tprof': openTeacherProfile(b.dataset.tid); break;
+    case 'c-profile-copy': if((S.role==='staff'&&b.dataset.tid===S.staffTid)||S.role==='owner') await copyTeacherUrl(profileUrl(b.dataset.tid)); break;
+    case 'c-invite-copy': if((S.role==='staff'&&b.dataset.tid===S.staffTid)||S.role==='owner') await copyTeacherUrl(joinUrl(b.dataset.tid)); break;
+    case 'c-slot-add': { if(S.mode!=='teacher') break; const date=$('#ts-date')?.value,time=$('#ts-time')?.value;
+      const local=date&&time?new Date(`${date}T${time}`):null, slot=local&&Number.isFinite(local.getTime())?local.toISOString().replace(/:\d\d\.\d{3}Z$/,':00.000Z'):'';
+      if(!validSlot(slot)){ toast(tm('badSlot')); break; }
+      const tid=myTid(), slots=openSlots(S.team[tid]); if(slots.includes(slot)) break; if(slots.length>=30){ toast(tm('badSlot')); break; }
+      b.disabled=true; try{ await S.db.doc('teachers/'+tid).update({slots:[...slots,slot].sort()}); S.team[tid]={...S.team[tid],slots:[...slots,slot].sort()}; renderMain(); }catch(e){ dbErr(e,'svc'); b.disabled=false; } break; }
+    case 'c-slot-remove': { if(S.mode!=='teacher') break; const tid=myTid(), slots=openSlots(S.team[tid]).filter(s=>s!==b.dataset.slot);
+      b.disabled=true; try{ await S.db.doc('teachers/'+tid).update({slots}); S.team[tid]={...S.team[tid],slots}; renderMain(); }catch(e){ dbErr(e,'svc'); b.disabled=false; } break; }
+    case 'c-book-time': { const tid=b.dataset.tid, slot=b.dataset.slot, t=S.team[tid]; if(!t?.visible || !openSlots(t).includes(slot)) break;
+      if(S.mode==='guest'){ closeDlg(); openTrial(tid,'ind',slot); break; }
+      if(S.mode!=='student'){ break; }
+      const existing=Object.values(S.teacherBookings||{}).some(r=>r.tid===tid&&r.slot===slot&&r.status!=='no'&&r.status!=='cancelled');
+      if(existing){ toast(tm('pending')); break; }
+      b.disabled=true; try{ await S.db.collection('teacherBookings').doc().set({uid:S.uid,tid,slot,name:(S.myProfile?.name||S.me?.name||'').slice(0,80),at:Date.now(),status:'wait'}); closeDlg(); toast(tm('booked')); }
+      catch(e){ b.disabled=false; dbErr(e,'svc'); } break; }
+    case 'c-book-set': { if(S.mode!=='teacher') break; const r=S.teacherBookings?.[b.dataset.id], tid=myTid(); if(!r||r.tid!==tid||r.status!=='wait') break;
+      if(b.dataset.st==='ok' && (!openSlots(S.team[tid]).includes(r.slot) || Object.values(S.teacherBookings).some(x=>x!==r&&x.tid===tid&&x.slot===r.slot&&x.status==='ok') || Object.values(S.leads||{}).some(x=>x.tid===tid&&x.slot===r.slot&&x.booking==='ok'))){ toast(tm('slotTaken')); break; }
+      b.disabled=true; try{ if(b.dataset.st==='ok') await confirmTeacherBooking(tid,r.slot,r.id,'teacherBookings/'+r.id,'status');
+        else await S.db.doc('teacherBookings/'+r.id).update({status:'no',updatedAt:Date.now()}); }
+      catch(e){ b.disabled=false; e.message==='slot-taken'?toast(tm('slotTaken')):dbErr(e,'svc'); } break; }
+    case 'c-book-cancel': { const r=S.teacherBookings?.[b.dataset.id]; if(S.mode!=='student'||!r||r.uid!==S.uid||r.status!=='wait') break;
+      b.disabled=true; try{ await S.db.doc('teacherBookings/'+b.dataset.id).update({status:'cancelled',updatedAt:Date.now()}); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break; }
+    case 'c-lead-book': { if(S.mode!=='teacher') break; const r=S.leads?.[b.dataset.id],tid=myTid(); if(!r||r.tid!==tid||!r.slot||r.booking) break;
+      if(b.dataset.st==='ok' && (!openSlots(S.team[tid]).includes(r.slot) || Object.values(S.teacherBookings||{}).some(x=>x.tid===tid&&x.slot===r.slot&&x.status==='ok') || Object.values(S.leads).some(x=>x!==r&&x.tid===tid&&x.slot===r.slot&&x.booking==='ok'))){ toast(tm('slotTaken')); break; }
+      b.disabled=true; try{ if(b.dataset.st==='ok') await confirmTeacherBooking(tid,r.slot,'lead:'+r.id,'leads/'+r.id,'booking');
+        else await S.db.doc('leads/'+r.id).update({booking:'no'}); }
+      catch(e){ b.disabled=false; e.message==='slot-taken'?toast(tm('slotTaken')):dbErr(e,'svc'); } break; }
     case 'c-zoom': { const src=b.querySelector('img')?.src; if(!src) break;
       // its own modal <dialog>, so it opens above the profile window; Esc or a click closes only the photo
       const z=document.createElement('dialog'); z.className='ph-zoom'; z.innerHTML=`<img src="${esc(src)}" alt="">`;
@@ -9381,7 +9451,7 @@ document.addEventListener('click', async ev => {
     case 'c-en-set': b.disabled=true; try{ await setEnroll(b.dataset.uid, b.dataset.tid, b.dataset.st); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break;
     case 'c-live': openStart(); break;
     case 'c-agr-ok': { if(!$('#agr-c')?.checked){ $('#agr-err').textContent=tr('agr.need'); break; } b.disabled=true;
-      try{ const at=Date.now(); await S.db.doc('teachers/'+S.staffTid).update({agreedAt:at}); S.team[S.staffTid]={...S.team[S.staffTid], agreedAt:at}; renderMain(); }catch(e){ b.disabled=false; $('#agr-err').textContent=lgErrText(e); } break; }
+      try{ const at=Date.now(); await S.db.doc('teachers/'+S.staffTid).update({agreedAt:at,agreementVersion:2}); S.team[S.staffTid]={...S.team[S.staffTid], agreedAt:at,agreementVersion:2}; renderMain(); }catch(e){ b.disabled=false; $('#agr-err').textContent=lgErrText(e); } break; }
     case 'c-call-leave': callStop(); go('home'); break;
     case 'c-live-end': b.disabled=true; try{ await endLive(); kitoReact('happy','kito.teacherLesson'); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break;
     case 'c-grp': openGroup(b.dataset.id||null); break;
