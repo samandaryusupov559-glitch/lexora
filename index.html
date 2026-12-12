@@ -2310,6 +2310,16 @@ const validSlot = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00
 const openSlots = t => (Array.isArray(t?.slots)?t.slots:[]).filter(validSlot).sort();
 const slotLabel = s => new Date(s).toLocaleString(LANG==='uz'?'uz-UZ':LANG==='ru'?'ru-RU':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZoneName:'short'});
 async function copyTeacherUrl(url){ try{ await navigator.clipboard.writeText(url); toast(tr('pl.linkCopied')); }catch(e){ prompt(tm('share'),url); } }
+async function confirmTeacherBooking(tid,slot,bookingId,path,field){
+  const db=S.db, res=db.doc('teacherReservations/'+tid+'_'+slot), booking=db.doc(path), data={tid,slot,bookingId,at:Date.now()};
+  if(S.demo){ const old=await res.get(); if(old.exists) throw Error('slot-taken'); await res.set(data); await booking.update({[field]:'ok',...(field==='status'?{updatedAt:Date.now()}:{})}); return; }
+  await db.api.runTransaction(db.fs,async tx=>{
+    const [reservation,current]=await Promise.all([tx.get(res.ref),tx.get(booking.ref)]);
+    if(reservation.exists() || !current.exists() || current.data().tid!==tid || current.data().slot!==slot || (field==='status'?current.data().status!=='wait':!!current.data().booking)) throw Error('slot-taken');
+    tx.set(res.ref,data);
+    tx.update(booking.ref,{[field]:'ok',...(field==='status'?{updatedAt:Date.now()}:{})});
+  });
+}
 async function boot(){
   S.joinAsk = readJoin(); readOpen();
   let cfg=null;
@@ -9359,9 +9369,9 @@ document.addEventListener('click', async ev => {
       const local=date&&time?new Date(`${date}T${time}`):null, slot=local&&Number.isFinite(local.getTime())?local.toISOString().replace(/:\d\d\.\d{3}Z$/,':00.000Z'):'';
       if(!validSlot(slot)){ toast(tm('badSlot')); break; }
       const tid=myTid(), slots=openSlots(S.team[tid]); if(slots.includes(slot)) break; if(slots.length>=30){ toast(tm('badSlot')); break; }
-      b.disabled=true; try{ await S.db.doc('teachers/'+tid).update({slots:[...slots,slot].sort()}); }catch(e){ dbErr(e,'svc'); b.disabled=false; } break; }
+      b.disabled=true; try{ await S.db.doc('teachers/'+tid).update({slots:[...slots,slot].sort()}); S.team[tid]={...S.team[tid],slots:[...slots,slot].sort()}; renderMain(); }catch(e){ dbErr(e,'svc'); b.disabled=false; } break; }
     case 'c-slot-remove': { if(S.mode!=='teacher') break; const tid=myTid(), slots=openSlots(S.team[tid]).filter(s=>s!==b.dataset.slot);
-      b.disabled=true; try{ await S.db.doc('teachers/'+tid).update({slots}); }catch(e){ dbErr(e,'svc'); b.disabled=false; } break; }
+      b.disabled=true; try{ await S.db.doc('teachers/'+tid).update({slots}); S.team[tid]={...S.team[tid],slots}; renderMain(); }catch(e){ dbErr(e,'svc'); b.disabled=false; } break; }
     case 'c-book-time': { const tid=b.dataset.tid, slot=b.dataset.slot, t=S.team[tid]; if(!t?.visible || !openSlots(t).includes(slot)) break;
       if(S.mode==='guest'){ closeDlg(); openTrial(tid,'ind',slot); break; }
       if(S.mode!=='student'){ break; }
@@ -9371,12 +9381,16 @@ document.addEventListener('click', async ev => {
       catch(e){ b.disabled=false; dbErr(e,'svc'); } break; }
     case 'c-book-set': { if(S.mode!=='teacher') break; const r=S.teacherBookings?.[b.dataset.id], tid=myTid(); if(!r||r.tid!==tid||r.status!=='wait') break;
       if(b.dataset.st==='ok' && (!openSlots(S.team[tid]).includes(r.slot) || Object.values(S.teacherBookings).some(x=>x!==r&&x.tid===tid&&x.slot===r.slot&&x.status==='ok') || Object.values(S.leads||{}).some(x=>x.tid===tid&&x.slot===r.slot&&x.booking==='ok'))){ toast(tm('slotTaken')); break; }
-      b.disabled=true; try{ await S.db.doc('teacherBookings/'+b.dataset.id).update({status:b.dataset.st,updatedAt:Date.now()}); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break; }
+      b.disabled=true; try{ if(b.dataset.st==='ok') await confirmTeacherBooking(tid,r.slot,r.id,'teacherBookings/'+r.id,'status');
+        else await S.db.doc('teacherBookings/'+r.id).update({status:'no',updatedAt:Date.now()}); }
+      catch(e){ b.disabled=false; e.message==='slot-taken'?toast(tm('slotTaken')):dbErr(e,'svc'); } break; }
     case 'c-book-cancel': { const r=S.teacherBookings?.[b.dataset.id]; if(S.mode!=='student'||!r||r.uid!==S.uid||r.status!=='wait') break;
       b.disabled=true; try{ await S.db.doc('teacherBookings/'+b.dataset.id).update({status:'cancelled',updatedAt:Date.now()}); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break; }
     case 'c-lead-book': { if(S.mode!=='teacher') break; const r=S.leads?.[b.dataset.id],tid=myTid(); if(!r||r.tid!==tid||!r.slot||r.booking) break;
       if(b.dataset.st==='ok' && (!openSlots(S.team[tid]).includes(r.slot) || Object.values(S.teacherBookings||{}).some(x=>x.tid===tid&&x.slot===r.slot&&x.status==='ok') || Object.values(S.leads).some(x=>x!==r&&x.tid===tid&&x.slot===r.slot&&x.booking==='ok'))){ toast(tm('slotTaken')); break; }
-      b.disabled=true; try{ await S.db.doc('leads/'+b.dataset.id).update({booking:b.dataset.st}); }catch(e){ b.disabled=false; dbErr(e,'svc'); } break; }
+      b.disabled=true; try{ if(b.dataset.st==='ok') await confirmTeacherBooking(tid,r.slot,'lead:'+r.id,'leads/'+r.id,'booking');
+        else await S.db.doc('leads/'+r.id).update({booking:'no'}); }
+      catch(e){ b.disabled=false; e.message==='slot-taken'?toast(tm('slotTaken')):dbErr(e,'svc'); } break; }
     case 'c-zoom': { const src=b.querySelector('img')?.src; if(!src) break;
       // its own modal <dialog>, so it opens above the profile window; Esc or a click closes only the photo
       const z=document.createElement('dialog'); z.className='ph-zoom'; z.innerHTML=`<img src="${esc(src)}" alt="">`;
