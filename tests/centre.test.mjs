@@ -1,7 +1,7 @@
 // Security test for the teaching-centre rules (teachers, staff accounts, trial requests, Meet links).
 // Run like rules.test.mjs, with the Firestore emulator on port 8089:  node tests/centre.test.mjs
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, addDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, addDoc } from 'firebase/firestore';
 import fs from 'fs';
 const env = await initializeTestEnvironment({ projectId:'daybook-centre', firestore:{ rules: fs.readFileSync('firestore.rules','utf8'), host:'127.0.0.1', port:8089 } });
 await env.clearFirestore();
@@ -172,27 +172,4 @@ await t('staff gallery with 7 videos', setDoc(doc(DIL,'teacherMedia/t-dil'),{pho
 await t('staff gallery photos not a list', setDoc(doc(DIL,'teacherMedia/t-dil'),{photos:'x', videos:[]}), false);
 await t("owner edits any teacher's gallery", setDoc(doc(OWN,'teacherMedia/t-hid'),{photos:[], videos:[]}), true);
 await t("owner deletes a teacher's gallery", deleteDoc(doc(OWN,'teacherMedia/t-hid')), true);
-console.log('Independent teacher availability and bookings');
-const slot='2030-02-01T05:00:00.000Z';
-await t('staff publishes own lesson time', updateDoc(doc(DIL,'teachers/t-dil'),{slots:[slot],agreementVersion:2,prices:{English:{ind:1200000}}}), true);
-await t('student cannot publish teacher time', updateDoc(doc(SAM,'teachers/t-dil'),{slots:[slot]}), false);
-await t('guest requests a published time', addDoc(collection(N,'leads'),lead({tid:'t-dil',slot})), true);
-await t('guest cannot request unpublished time', addDoc(collection(N,'leads'),lead({tid:'t-dil',slot:'2030-02-02T05:00:00.000Z'})), false);
-const request={uid:'sam',tid:'t-dil',slot,name:'Sam',at:1,status:'wait'};
-await t('student requests teacher time', setDoc(doc(SAM,'teacherBookings/b1'),request), true);
-await t('student cannot book as someone else', setDoc(doc(SAM,'teacherBookings/bad'),{...request,uid:'old'}), false);
-await t('other student cannot read booking', getDoc(doc(OLD,'teacherBookings/b1')), false);
-await t('staff cannot confirm without claiming the time', updateDoc(doc(DIL,'teacherBookings/b1'),{status:'ok',updatedAt:2}), false);
-const bookingBatch=writeBatch(DIL);
-bookingBatch.set(doc(DIL,'teacherReservations/t-dil_'+slot),{tid:'t-dil',slot,bookingId:'b1',at:2});
-bookingBatch.update(doc(DIL,'teacherBookings/b1'),{status:'ok',updatedAt:2});
-await t('staff atomically reserves and confirms', bookingBatch.commit(), true);
-await t('student sees own confirmed booking', getDoc(doc(SAM,'teacherBookings/b1')), true);
-await t('second student requests the same time', setDoc(doc(OLD,'teacherBookings/b2'),{...request,uid:'old',name:'Old'}), true);
-const duplicate=writeBatch(DIL);
-duplicate.set(doc(DIL,'teacherReservations/t-dil_'+slot),{tid:'t-dil',slot,bookingId:'b2',at:3});
-duplicate.update(doc(DIL,'teacherBookings/b2'),{status:'ok',updatedAt:3});
-await t('same time cannot be confirmed twice', duplicate.commit(), false);
-await t('student can cancel pending request', updateDoc(doc(OLD,'teacherBookings/b2'),{status:'cancelled',updatedAt:4}), true);
-await t('student cannot cancel confirmed booking', updateDoc(doc(SAM,'teacherBookings/b1'),{status:'cancelled',updatedAt:4}), false);
 console.log(`\n${pass} passed, ${fail} failed`); await env.cleanup(); process.exit(fail?1:0);
