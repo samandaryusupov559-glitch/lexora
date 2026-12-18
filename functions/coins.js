@@ -20,10 +20,10 @@ const DEFAULTS = {
   word: 2, wordsPerDay: 10,             // a flashcard that reached a 2+ day interval after a review on an earlier day
   dailyCap: 40,                         // the most coins one student can earn in a day from sources the browser reports
   streak7: 20, streak30: 100,           // bonus on the 7th day of a streak, and on every 30th
-  speakCoinsPerMin: 25, speakMonthMins: 10,   // Speaking Buddy minutes bought with coins; the monthly limit protects the real cost
+  speakCoinsPerMin: 60, speakMonthMins: 5,     // Speaking Buddy minutes bought with coins; the monthly limit protects the real cost
   vouchers: {
-    shop10: { applies: 'shop', percent: 10, cost: 60, days: 60 },       // 10% off a Shop pack (newspaper, practice pack, bundle)
-    lesson10: { applies: 'lesson', percent: 10, cost: 400, days: 60 },  // 10% off the next monthly course payment
+    shop10: { applies: 'shop', percent: 10, cost: 150, days: 60 },       // 10% off a Shop pack (newspaper, practice pack, bundle)
+    lesson10: { applies: 'lesson', percent: 10, cost: 1200, days: 60 },  // 10% off the next monthly course payment
   },
 };
 

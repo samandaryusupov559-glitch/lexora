@@ -131,13 +131,13 @@ test('a 7-day streak earns a bonus and a missed day restarts it', async () => {
 
 test('spending Speaking Buddy minutes adds seconds to the pass and obeys the monthly limit', async () => {
   const { db, store } = database({ 'journals/u1': { name: 'Aziza' }, 'coins/u1': { ...coins.fresh({ balance: 500 }, NOW) }, 'passes/u1': { speak: { quota: 600, until: NOW + 99 * DAY, hist: [] } } });
-  const r = await coins.spend(db, 'u1', { what: 'speak', mins: 4 }, NOW);
-  assert.equal(r.code, 200); assert.equal(r.body.balance, 400);
-  assert.equal(store.get('passes/u1').speak.quota, 600 + 240);
+  const r = await coins.spend(db, 'u1', { what: 'speak', mins: 2 }, NOW);
+  assert.equal(r.code, 200); assert.equal(r.body.balance, 380);
+  assert.equal(store.get('passes/u1').speak.quota, 600 + 120);
   assert.equal(store.get('passes/u1').speak.hist.at(-1).amount, 0);             // this is not money, so it must never count as a payment
-  assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 7 }, NOW)).body.error, 'limit');
-  assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 6 }, NOW)).code, 200);
-  assert.equal(acc(store, 'u1').month.speak, 10);
+  assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 4 }, NOW)).body.error, 'limit');
+  assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 3 }, NOW)).code, 200);
+  assert.equal(acc(store, 'u1').month.speak, 5);
   assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 1 }, NOW)).body.error, 'limit');
   assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 1 }, NOW + 40 * DAY)).code, 200);   // a new month
   assert.equal((await coins.spend(db, 'u1', { what: 'speak', mins: 0 }, NOW)).code, 400);
@@ -153,14 +153,14 @@ test('spending needs enough coins and an accepted student', async () => {
 });
 
 test('a voucher costs coins, expires, and only one of a kind can be open', async () => {
-  const { db, store } = database({ 'journals/u1': { name: 'Aziza' }, 'coins/u1': coins.fresh({ balance: 130 }, NOW) });
+  const { db, store } = database({ 'journals/u1': { name: 'Aziza' }, 'coins/u1': coins.fresh({ balance: 250 }, NOW) });
   const r = await coins.spend(db, 'u1', { what: 'voucher', kind: 'shop10' }, NOW);
-  assert.equal(r.code, 200); assert.equal(r.body.balance, 70);
+  assert.equal(r.code, 200); assert.equal(r.body.balance, 100);
   const v = store.get('coinVouchers/' + r.body.voucher);
   assert.equal(v.uid, 'u1'); assert.equal(v.percent, 10); assert.equal(v.applies, 'shop'); assert.equal(v.used, false); assert.equal(v.until, NOW + 60 * DAY);
   assert.equal((await coins.spend(db, 'u1', { what: 'voucher', kind: 'shop10' }, NOW + 1000)).body.error, 'have');
   assert.equal((await coins.spend(db, 'u1', { what: 'voucher', kind: 'nope' }, NOW)).code, 400);
-  assert.equal(acc(store, 'u1').spent, 60);
+  assert.equal(acc(store, 'u1').spent, 150);
 });
 
 test('teacher summary: on-time checks, active students and the traffic light', () => {

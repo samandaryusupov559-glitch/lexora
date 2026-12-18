@@ -8957,8 +8957,8 @@ function newYearBanner(teacher){
    coins/{uid} {balance, earned, spent, xp, streak, day, month, recent}, coinVouchers/{id}, coinConfig/main, teacherStats/{tid}.
    Only the server (functions/coins.js) changes coins; this page reads them and asks the coinSpend function to spend.
    COIN_DEF repeats the server's DEFAULTS: keep the two in step. */
-const COIN_DEF = {entryMinWords:30, entry:5, review:10, homework:8, homeworkPerDay:3, quiz:8, quizPass:.7, quizMin:5, newsQuiz:4, word:2, wordsPerDay:10, dailyCap:40, streak7:20, streak30:100, speakCoinsPerMin:25, speakMonthMins:10,
-  vouchers:{shop10:{applies:'shop', percent:10, cost:60, days:60}, lesson10:{applies:'lesson', percent:10, cost:400, days:60}}};
+const COIN_DEF = {entryMinWords:30, entry:5, review:10, homework:8, homeworkPerDay:3, quiz:8, quizPass:.7, quizMin:5, newsQuiz:4, word:2, wordsPerDay:10, dailyCap:40, streak7:20, streak30:100, speakCoinsPerMin:60, speakMonthMins:5,
+  vouchers:{shop10:{applies:'shop', percent:10, cost:150, days:60}, lesson10:{applies:'lesson', percent:10, cost:1200, days:60}}};
 function coinCfg(){
   const o=S.coinCfg||{}, c={...COIN_DEF};
   for(const k of Object.keys(COIN_DEF)) if(k!=='vouchers' && typeof o[k]==='number' && o[k]>=0) c[k]=o[k];
