@@ -5022,6 +5022,19 @@ function stStudents(){
   return [...ids].filter(u=>S.profiles[u]||S.passes[u]).map(uid=>({uid, name:S.profiles[uid]?.name||S.passes[uid]?.name||'?', level:S.profiles[uid]?.level||'', until:studyUntil(S.passes[uid]), pend:pend.has(uid), sets:S.stIdx[uid]?.sets||[]}))
     .sort((a,b)=>(b.until>now)-(a.until>now) || a.name.localeCompare(b.name));
 }
+// teacher view: a student can have dozens of sets, so show the newest few, let the teacher search, and expand on demand
+const stQ = () => (S.view.q||'').trim().toLowerCase();
+function stGridT(r){
+  const q=stQ(), LIM=6, all=[...r.sets].sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0));
+  const hit=q?all.filter(x=>[x.title,x.desc,x.level].join(' ').toLowerCase().includes(q)):all;
+  const open=!!q || !!S.view.more?.[r.uid], shown=open?hit:hit.slice(0,LIM);
+  return `<div class="st-grid">${shown.map(x=>stCard(x,true,r.uid)).join('')}</div>`
+    + (!q && hit.length>LIM ? `<p style="margin:12px 0 0"><button class="btn ghost sm" data-act="st-more" data-uid="${esc(r.uid)}">${open?tr('st.less'):tr('st.showAll',{n:hit.length})}</button></p>` : '');
+}
+document.addEventListener('input', e=>{
+  const i=e.target.closest?.('#st-q'); if(!i) return; S.view.q=i.value; clearTimeout(S._stq);
+  S._stq=setTimeout(()=>{ const pos=i.selectionStart; renderMain(); const n=$('#st-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } }, 250);
+});
 function vStudyT(){
   const P=pmInfo(), now=Date.now(), ym=curYM(), list=stStudents();
   const active=list.filter(r=>r.until>now), need=active.filter(r=>!r.sets.length).length, nSets=list.reduce((a,r)=>a+r.sets.length,0);
@@ -5036,13 +5049,15 @@ function vStudyT(){
       <div class="stat"><b>${nSets}</b><span>${tr('st.k.sets')}</span></div><div class="stat"><b>${bn?Math.round(bs/bn*100)+'%':'–'}</b><span>${tr('st.k.score')}</span></div></div>
     ${need?`<div class="notice info section">${tr('st.needN',{n:need})}</div>`:''}
     ${(()=>{ const n=active.filter(r=>r.sets.length && stIdle(stStats(S.pScores[r.uid],r.sets).last, r.until)).length; return n?`<div class="notice section">${tr('st.idleN',{n})}</div>`:''; })()}
-    ${list.length?list.map(r=>{ const sc=S.pScores[r.uid]||{}, cards=Object.values(sc.cards||{}).reduce((a,b)=>a+Object.values(b||{}).filter(v=>v && typeof v==='object' ? +v.interval>=1 : v>=3).length,0);
+    ${nSets>6||stQ()?`<div class="section" style="margin-top:0"><input class="inp" id="st-q" type="search" autocomplete="off" placeholder="${esc(tr('st.search'))}" aria-label="${esc(tr('st.search'))}" value="${esc(S.view.q||'')}" style="max-width:420px"></div>`:''}
+    ${stQ()&&!list.some(r=>r.sets.some(x=>[x.title,x.desc,x.level].join(' ').toLowerCase().includes(stQ())))?`<div class="empty section"><h3>${tr('st.noMatch')}</h3></div>`:''}
+    ${list.length?list.filter(r=>!stQ()||r.sets.some(x=>[x.title,x.desc,x.level].join(' ').toLowerCase().includes(stQ()))).map(r=>{ const sc=S.pScores[r.uid]||{}, cards=Object.values(sc.cards||{}).reduce((a,b)=>a+Object.values(b||{}).filter(v=>v && typeof v==='object' ? +v.interval>=1 : v>=3).length,0);
       const state = r.until>now ? tr('st.activeTill',{d:esc(dayMonth(r.until))}) : r.pend ? tr('pm.st.wait') : r.until ? tr('st.ended',{d:esc(dayMonth(r.until))}) : '';
       return `<div class="section st-stu"><div class="st-stu-h">${avatar(r.name,r.uid)}<div style="min-width:0"><h3>${esc(r.name)} ${r.level?`<span class="pill">${esc(r.level)}</span>`:''} ${langPill(S.passes[r.uid]?.study?.lang)} ${r.until>now&&!r.sets.length?`<span class="pill nw-st-hidden">${tr('st.needOne')}</span>`:''}${r.sets.length&&stIdle(stStats(sc,r.sets).last,r.until)?`<span class="pill nw-st-hidden">${tr('st.idle')}</span>`:''}</h3>
           <div class="small muted">${state}${r.sets.length?' · '+tr('st.stuLine',{t:Object.keys(sc.study||{}).length,c:cards}):''}${r.sets.length?(()=>{ const q=stStats(sc,r.sets); return ' · '+tr('st.stuStat',{p:q.pct==null?'–':q.pct+'%',d:esc(stAgo(q.last)),n:q.due}); })():''}</div></div>
           <button class="btn primary sm" data-act="st-new" data-uid="${esc(r.uid)}">+ ${tr('st.newFor',{name:esc(r.name.split(' ')[0])})}</button>
           <button class="btn ghost sm del-btn" data-act="pr-del" data-k="study" data-uid="${esc(r.uid)}" title="${esc(tr('pm.removeP'))}">${I.trash} <span>${tr('pm.remove')}</span></button></div>
-        ${r.sets.length?`<div class="st-grid">${r.sets.map(x=>stCard(x,true,r.uid)).join('')}</div>`:`<p class="faint small">${tr('st.noSetsYet')}</p>`}</div>`; }).join('')
+        ${r.sets.length?stGridT(r):`<p class="faint small">${tr('st.noSetsYet')}</p>`}</div>`; }).join('')
     :`<div class="empty section"><h3>${tr('st.noActive')}</h3><p>${tr('st.noActiveP')}</p></div>`}`;
 }
 /* open one set: flashcards / quiz / test */
@@ -9424,6 +9439,7 @@ document.addEventListener('click', async ev => {
     case 'st-new': openSetEdit(null, b.dataset.uid); break;
     case 'st-edit': openSetEdit(b.dataset.id, b.dataset.uid); break;
     case 'st-remind': stRemind(b); break;
+    case 'st-more': { const m=(S.view.more ||= {}); m[b.dataset.uid]=!m[b.dataset.uid]; renderMain(); break; }
     case 'st-open': S.fc=null; S.quiz=null; S.test=null; go('set',{id:b.dataset.id, uid:b.dataset.uid}); break;
     case 'st-f': S.view.f=b.dataset.k; renderMain(); break;
     case 'st-leave': { if(S.test?.start && !S.test.done && !b.dataset.armed){ b.dataset.armed='1'; b.innerHTML=`${I.back} ${tr('st.leaveSure')}`; break; } clearInterval(S.tsInt); S.test=null; S.quiz=null; go('study'); break; }
