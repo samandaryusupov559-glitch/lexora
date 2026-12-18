@@ -1852,6 +1852,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-home.css?v=1">
 <link rel="stylesheet" href="student-sections.css?v=2">
 <link rel="stylesheet" href="student-all.css?v=1">
+<link rel="stylesheet" href="coins.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=2">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
@@ -2441,7 +2442,7 @@ function startTeacher(){
   S.unsubs.push(S.db.collection('feedback').onSnapshot(s=>{ const f={}; s.docs.forEach(d=>{ if(d.exists) f[d.id]=d.data(); }); S.feedback=f; S.loaded.f=true; checkNewEntries(); refresh(); }, onErr));
   S.unsubs.push(S.db.doc('settings/prompt').onSnapshot(s=>{ S.prompt = s.exists? s.data(): null; refresh(); }, onErr));
   S.db.doc('teacher/prefs').get().then(s=>{ S.prefs = s.exists? s.data(): {bank:DEFAULT_BANK.slice()}; }).catch(()=>{ S.prefs={bank:DEFAULT_BANK.slice()}; });
-  startLedger(); startBoard('teacher'); startMarket('teacher'); startMail('teacher'); startPremium('teacher'); startCentre('owner');
+  startLedger(); startBoard('teacher'); startMarket('teacher'); startMail('teacher'); startPremium('teacher'); startCoins('owner'); startCentre('owner');
   refresh(); renderMain();
   if(placementLinkRequested()) startPlacement(true);
 }
@@ -2455,7 +2456,7 @@ function startStudent(){
   S.unsubs.push(S.db.doc(`feedback/${u}`).onSnapshot(s=>{ S.myFeedback = s.exists? s.data(): null; refreshStudent(); }, onErr));
   S.unsubs.push(S.db.collection(`feedback/${u}/reviews`).onSnapshot(s=>{ const r={}; s.docs.forEach(d=>{ if(d.exists) r[d.id]=d.data(); }); S.myReviews=r; refreshStudent(); }, onErr));
   S.unsubs.push(S.db.doc('settings/prompt').onSnapshot(s=>{ S.prompt = s.exists? s.data(): null; refreshStudent(); }, onErr));
-  startBoard('student'); startMarket('student'); startMail('student'); startPremium('student'); startCentre('student');
+  startBoard('student'); startMarket('student'); startMail('student'); startPremium('student'); startCoins('student'); startCentre('student');
   refresh(); renderMain();
 }
 function refreshStudent(){
@@ -2554,7 +2555,7 @@ function renderNav(){
     const waiting = allEntries().filter(e=>e.status==='submitted').length;
     document.title = (waiting?`(${waiting}) `:'')+'Lexora · '+tr('title.teacher');
     n.innerHTML = navCollapseBtn() + navMenu([NI('home',tr('nav.home'),'home'), NI('chat',tr('dm.nav'),'chat',chatUnreadT()), STUDENTS_NAV(), NI('me',tr('c.meH'),'team'), NI('groups',tr('c.grpH'),'people'), NI('homework',tr('hw.nav'),'hw',waiting)],
-      [['lessons',tr('nav.gLessons'),[NI('exams',tr('ex.nav'),'cards'), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('bank',tr('nav.bank'),'bank')]],
+      [['lessons',tr('nav.gLessons'),[NI('activity',tr('ac.nav'),'chart'), NI('exams',tr('ex.nav'),'cards'), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('bank',tr('nav.bank'),'bank')]],
        ['centre',tr('nav.gCentre'),[NI('centre',tr('c.centreH'),'spark',Object.values(S.leads||{}).filter(l=>!l.st).length+pendingTorders())]]]) + `<div class="nav-foot">${tr('c.navFootStaff')}</div>`;
     return;
   }
@@ -2562,7 +2563,7 @@ function renderNav(){
     const waiting = allEntries().filter(e=>e.status==='submitted').length;
     document.title = (waiting?`(${waiting}) `:'')+'Lexora · '+tr('title.teacher');
     n.innerHTML = navCollapseBtn() + navMenu([NI('home',tr('nav.home'),'home'), NI('chat',tr('dm.nav'),'chat',chatUnreadT()), STUDENTS_NAV(), NI('groups',tr('c.grpH'),'people'), NI('homework',tr('hw.nav'),'hw',waiting)],
-      [['lessons',tr('nav.gLessons'),[NI('exams',tr('ex.nav'),'cards',S.role==='owner'?exOrderRows().length:0), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark'), NI('bank',tr('nav.bank'),'bank'), NI('prompt',tr('nav.prompt'),'bulb')]],
+      [['lessons',tr('nav.gLessons'),[NI('activity',tr('ac.nav'),'chart'), NI('exams',tr('ex.nav'),'cards',S.role==='owner'?exOrderRows().length:0), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark'), NI('bank',tr('nav.bank'),'bank'), NI('prompt',tr('nav.prompt'),'bulb')]],
        ['centre',tr('nav.gCentre'),[NI('business',businessText().title,'chart'), NI('team',tr('c.teamH'),'team',newLeads()+pendingStaffReq()+pendingApps()+pendingEnrolls()+pendingTorders()), (S.team?.[MAIN_TID]?NI('me',tr('c.meH'),'pen'):null), NI('ledger',tr('nav.ledger'),'coin',pendingClaims()||lgOwing(),!pendingClaims()), NI('bookings',tr('nav.book'),'spark',pendingRequests()), NI('market',tr('nav.shop'),'bag',pendingOrders()+pendingPasses()), NI('rating',tr('rt.h'),'trophy'), NI('board',tr('nav.board'),'flag'), NI('insights',tr('nav.insights'),'chart')]]]) +
       `<div class="nav-foot">${tr('nav.foot')}</div>`;
   } else {
@@ -2570,7 +2571,7 @@ function renderNav(){
     document.title = (unseen?`(${unseen}) `:'')+'Lexora · '+tr('title.student');
     const owe = S.myBalance && S.myBalance.left>0;
     n.innerHTML = navCollapseBtn() + navMenu([NI('home',tr('nav.home'),'home',unseen), NI('chat',tr('dm.nav'),'chat',chatUnreadS()), NI('write',tr('nav.write'),'pen'), NI('homework',tr('hw.nav'),'hw',hwOpenCount()), NI('exams',tr('ex.nav'),'cards')],
-      [['learn',tr('nav.gLearn'),[NI('learnzero','Lexora Learn · 0','spark'), NI('mistakes',tr('nav.mistakes'),'flag'), NI('roadmap',roadmapLabel(),'chart'), NI('friends','Lexora Friends','people'), NI('words',tr('nav.words'),'book',(S.myFeedback?.vocab||[]).length,true), NI('learn',tr('nav.learn'),'bulb',(S.board?.posts||[]).length,true), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark')]],
+      [['learn',tr('nav.gLearn'),[NI('learnzero','Lexora Learn · 0','spark'), NI('mistakes',tr('nav.mistakes'),'flag'), NI('roadmap',roadmapLabel(),'chart'), NI('coins',tr('co.nav'),'coin'), NI('friends','Lexora Friends','people'), NI('words',tr('nav.words'),'book',(S.myFeedback?.vocab||[]).length,true), NI('learn',tr('nav.learn'),'bulb',(S.board?.posts||[]).length,true), NI('club',tr('c.clubNav'),'bulb',clubVideoOn()?'●':0), NI('library',tr('c.libNav'),'book'), NI('speak',tr('sb.nav'),'mic'), NI('game',tr('nav.game'),'spark')]],
        ['services',tr('nav.gServices'),[NI('teachers',tr('c.navTeachers'),'team',Object.values(S.myLiveFor||{}).some(isLive)?'●':(promoOn(S.promo)?'%':0)), NI('book',tr('nav.book'),'spark'), (S.rating?.on!==false && (S.rating?.list||[]).length ? NI('rating',tr('rt.h'),'trophy') : null), NI('services',tr('nav.services'),'cards',myServiceCount(),true), NI('market',tr('nav.shop'),'bag'), (S.myBalance? NI('pay',tr('nav.pay'),'coin',owe?'!':0,false) : null)]]]);
   }
 }
@@ -2715,7 +2716,7 @@ function renderMain0(){
   if(S.mode==='student' && S.myProfile===undefined){ m.innerHTML=`<div class="loading">${tr('load.student')}</div>`; return; }
   const fn = {inbox:vInbox, students:vStudents, student:vStudent, insights:vInsights, business:vBusiness, prompt:vPrompt, bank:vBank, review:vReview, ledger:vLedger, board:vBoard, bookings:vBookings, market:vMarket, learn:vLearn, book:vBook, rating:()=>S.mode==='teacher'?vRatingT():vRatingS(),
               home:()=>S.mode==='student'?vHome():vTeacherHome(), write:vWrite, entry:vEntry, mistakes:vMistakes, roadmap:vRoadmap, learnzero:vLearnZero, friends:vFriends, words:vWords, setup:vSetup, pay:vPay,
-              news:vNews, newsEdit:vNewsEdit, call:vCall, study:vStudy, services:vServices, set:vSet, setEdit:vSetEdit, team:vTeam, me:vMe, centre:vCentre, teachers:vStuTeachers, profile:vProfile, groups:vGroups, homework:vHomework, exams:vExams, exam:vExam, club:vClub, library:vLibrary, speak:vSpeak, game:vGame, chat:vChat}[v];
+              news:vNews, newsEdit:vNewsEdit, call:vCall, study:vStudy, services:vServices, set:vSet, setEdit:vSetEdit, team:vTeam, me:vMe, centre:vCentre, teachers:vStuTeachers, profile:vProfile, groups:vGroups, homework:vHomework, exams:vExams, exam:vExam, club:vClub, library:vLibrary, speak:vSpeak, game:vGame, chat:vChat, coins:vCoins, activity:vActivity}[v];
   if(tgNeeded()){ m.innerHTML=vTgGate(); return; }
   if(S.role==='staff' && S.team?.[S.staffTid] && S.team[S.staffTid].agreementVersion!==2){ m.innerHTML=vAgree(); return; }
   m.innerHTML = fn ? fn() : '';
@@ -3012,10 +3013,11 @@ async function unlinkStudent(sid){
 }
 async function deleteStudent(sid, lgs, keepJournal){
   const db=S.db;
-  for(const sub of [`journals/${sid}/entries`, `feedback/${sid}/reviews`]){ const q=await db.collection(sub).get(); for(const d of q.docs) await db.doc(sub+'/'+d.id).delete(); }
+  for(const sub of [`journals/${sid}/entries`, `feedback/${sid}/reviews`, `coinTx/${sid}/tx`]){ const q=await db.collection(sub).get(); for(const d of q.docs) await db.doc(sub+'/'+d.id).delete(); }
   for(const d of (await db.collection('newsDays').where('uid',sid).get()).docs) await db.doc('newsDays/'+d.id).delete();
+  for(const d of (await db.collection('coinVouchers').where('uid',sid).get()).docs) await db.doc('coinVouchers/'+d.id).delete();
   for(const x of (S.stIdx?.[sid]?.sets||[])) await db.doc('study/'+x.id).delete();
-  for(const col of ['plans','bookings','bookingStatus','payClaims','payClaimStatus','orders','orderStatus','contacts','balances','feedback','passes','passOrders','passScores','studyIndex']) await db.doc(col+'/'+sid).delete();
+  for(const col of ['plans','bookings','bookingStatus','payClaims','payClaimStatus','orders','orderStatus','contacts','balances','feedback','passes','passOrders','passScores','studyIndex','coins']) await db.doc(col+'/'+sid).delete();
   if(lgs){ for(const pay of S.lg.payments.filter(x=>x.studentId===lgs.id)) await db.doc('ledger/main/payments/'+pay.id).delete(); await db.doc('ledger/main/students/'+lgs.id).delete(); }
   else { const l=S.lg.students.find(x=>x.journalId===sid); if(l){ const {id, ...rest}=l; await db.doc('ledger/main/students/'+id).set({...rest, journalId:''}); } }
   await unlinkStudent(sid);
@@ -6406,6 +6408,7 @@ function startStaff(tid){
   }, onErr));
   S.unsubs.push(()=>Object.values(fbUn).forEach(u=>{ try{ u(); }catch(e){} }));
   S.unsubs.push(S.db.doc('settings/prompt').onSnapshot(s=>{ S.prompt = s.exists? s.data(): null; refresh(); }, ()=>{}));
+  startCoins('staff');
   S.db.doc(prefsPath()).get().then(s=>{ S.prefs = s.exists? s.data(): {bank:DEFAULT_BANK.slice()}; }).catch(()=>{ S.prefs={bank:DEFAULT_BANK.slice()}; });
   startCentre('staff');
   S.db.doc('teachers/'+tid).update({lastSeen:Date.now()}).catch(()=>{});
@@ -8950,6 +8953,115 @@ function newYearBanner(teacher){
     ${kitoOn()?`<div class="new-year-kito" aria-hidden="true"><span class="new-year-star one">✦</span><span class="new-year-star two">✧</span><img src="assets/kito/happy.png" alt="" loading="lazy"></div>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
   </section>`;
 }
+/* ---------------- Lexora Coins ----------------
+   coins/{uid} {balance, earned, spent, xp, streak, day, month, recent}, coinVouchers/{id}, coinConfig/main, teacherStats/{tid}.
+   Only the server (functions/coins.js) changes coins; this page reads them and asks the coinSpend function to spend.
+   COIN_DEF repeats the server's DEFAULTS: keep the two in step. */
+const COIN_DEF = {entryMinWords:30, entry:5, review:10, homework:8, homeworkPerDay:3, quiz:8, quizPass:.7, quizMin:5, newsQuiz:4, word:2, wordsPerDay:10, dailyCap:40, streak7:20, streak30:100, speakCoinsPerMin:25, speakMonthMins:10,
+  vouchers:{shop10:{applies:'shop', percent:10, cost:60, days:60}, lesson10:{applies:'lesson', percent:10, cost:400, days:60}}};
+function coinCfg(){
+  const o=S.coinCfg||{}, c={...COIN_DEF};
+  for(const k of Object.keys(COIN_DEF)) if(k!=='vouchers' && typeof o[k]==='number' && o[k]>=0) c[k]=o[k];
+  c.vouchers={}; for(const [k,v] of Object.entries(COIN_DEF.vouchers)){ const cost=+o.vouchers?.[k]?.cost; c.vouchers[k]={...v, cost:cost>0?cost:v.cost}; }
+  return c;
+}
+const coinDayKey = ms => new Date(ms+5*3600e3).toISOString().slice(0,10);   // the server counts days in Tashkent time
+const coinLevel = xp => 1+Math.floor(Math.sqrt(Math.max(0,+xp||0)/25));
+const coinLv0 = lv => 25*(lv-1)*(lv-1);
+function coinState(){
+  const c=coinCfg(), a=S.myCoins||{}, now=Date.now(), d=coinDayKey(now), xp=+a.xp||0, lv=coinLevel(xp), from=coinLv0(lv), to=coinLv0(lv+1), sk=a.streak||{};
+  return {c, a, bal:+a.balance||0, xp, lv, from, to, pct:Math.max(0,Math.min(100,Math.round(100*(xp-from)/(to-from)))),
+    streak: sk.last===d || sk.last===coinDayKey(now-864e5) ? (+sk.n||0) : 0,
+    capped: a.day && a.day.d===d ? (+a.day.capped||0) : 0,
+    speakUsed: a.month && a.month.m===d.slice(0,7) ? (+a.month.speak||0) : 0};
+}
+function startCoins(role){
+  S.myCoins=null; S.coinCfg=null; S.myVouchers=[]; S.allVouchers=[]; S.actStats={}; S.coinBusy=false;
+  const quiet=()=>{};
+  S.unsubs.push(S.db.doc('coinConfig/main').onSnapshot(s=>{ S.coinCfg=s.exists?s.data():null; refreshAny(); }, quiet));
+  if(role==='student'){
+    S.unsubs.push(S.db.doc('coins/'+S.uid).onSnapshot(s=>{ S.myCoins=s.exists?s.data():null; refreshAny(); }, quiet));
+    S.unsubs.push(S.db.collection('coinVouchers').where('uid',S.uid).onSnapshot(q=>{ S.myVouchers=q.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})); refreshAny(); }, quiet));
+  } else if(role==='owner'){
+    S.unsubs.push(S.db.collection('teacherStats').onSnapshot(q=>{ const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.actStats=o; refreshAny(); }, quiet));
+    S.unsubs.push(S.db.collection('coinVouchers').onSnapshot(q=>{ S.allVouchers=q.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})); refreshAny(); }, quiet));
+  } else {
+    S.unsubs.push(S.db.doc('teacherStats/'+S.staffTid).onSnapshot(s=>{ S.actStats=s.exists?{[S.staffTid]:s.data()}:{}; refreshAny(); }, quiet));
+  }
+}
+async function coinCall(body){
+  const tok=await S.user.getIdToken();
+  const r=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/coinSpend`, {method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+tok}, body:JSON.stringify(body)});
+  return r.json().catch(()=>({ok:false, error:'server'}));
+}
+const coinBar = (pct,cls='') => `<div class="co-bar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
+// a small card on the student's home page
+function coinHome(){
+  if(S.mode!=='student' || S.demo) return '';
+  const k=coinState();
+  return `<button type="button" class="co-home" data-act="go" data-v="coins" aria-label="${esc(tr('co.nav'))}">
+    <span class="co-home-ic">${I.coin}</span>
+    <span class="co-home-main"><b class="num">${k.bal}</b> <span>${tr('co.unit')}</span><small>${tr('co.level',{n:k.lv})} · ${k.streak?tr('co.streak',{n:k.streak}):tr('co.noStreak')}</small>${coinBar(k.pct)}</span>
+    <span class="co-home-go">${tr('co.open')}</span></button>`;
+}
+function vCoins(){
+  const k=coinState(), c=k.c, now=Date.now(), trial=S.myProfile?.trial===true, left=Math.max(0,c.speakMonthMins-k.speakUsed);
+  const mine=(S.myVouchers||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)), open=kind=>mine.some(v=>v.kind===kind && !v.used && +v.until>now);
+  const earn=[['entry',tr('co.e.entry',{n:c.entryMinWords}),c.entry], ['review',tr('co.e.review'),c.review], ['homework',tr('co.e.homework',{n:c.homeworkPerDay}),c.homework],
+    ['quiz',tr('co.e.quiz',{p:Math.round(c.quizPass*100)}),c.quiz], ['news',tr('co.e.news'),c.newsQuiz], ['word',tr('co.e.word',{n:c.wordsPerDay}),c.word]];
+  const mins=[1,3,5,10].filter(m=>m<=Math.max(left,1));
+  const minBtn=m=>{ const cost=m*c.speakCoinsPerMin; return `<button class="btn sm" data-act="coin-speak" data-m="${m}" ${trial||m>left||k.bal<cost?'disabled':''}>${tr('co.sp.min',{n:m})} · <b class="num">${cost}</b></button>`; };
+  const vCard=kind=>{ const v=c.vouchers[kind], have=open(kind);
+    return `<article class="co-buy"><div><b>${tr('co.v.'+kind)}</b><p class="muted small">${tr('co.v.'+kind+'P',{d:v.days})}</p></div>
+      <button class="btn sm" data-act="coin-voucher" data-k="${kind}" ${trial||have||k.bal<v.cost?'disabled':''}>${have?tr('co.v.have'):`${tr('co.sp.get')} · <b class="num">${v.cost}</b>`}</button></article>`; };
+  const vState=v=>v.used?tr('co.vUsed'):+v.until<=now?tr('co.vExpired'):tr('co.vValid',{d:dayMonth(+v.until)});
+  const hist=(k.a.recent||[]).slice().reverse();
+  return `<div class="page-head"><div><span class="label">${tr('co.nav')}</span><h1>${tr('co.title')}</h1><p>${tr('co.sub')}</p></div></div>
+  <section class="co-hero card">
+    <div class="co-bal"><span class="co-ic">${I.coin}</span><div><b class="num">${k.bal}</b><span>${tr('co.balance')}</span></div></div>
+    <div class="co-lv"><div class="co-lv-top"><b>${tr('co.level',{n:k.lv})}</b><span class="muted small">${tr('co.xpTo',{n:Math.max(0,k.to-k.xp),l:k.lv+1})}</span></div>${coinBar(k.pct)}</div>
+    <div class="co-facts"><span class="pill">${I.spark} ${k.streak?tr('co.streak',{n:k.streak}):tr('co.noStreak')}</span><span class="pill">${tr('co.today',{n:k.capped,max:c.dailyCap})}</span></div>
+  </section>
+  ${trial?`<p class="notice info small">${tr('co.trial')}</p>`:''}
+  <div class="co-grid">
+    <section class="card co-earn"><h3>${tr('co.earnH')}</h3>
+      <ul class="co-list">${earn.map(([r,t,n])=>`<li><span>${t}</span><b class="num">+${n}</b></li>`).join('')}<li><span>${tr('co.e.streak',{a:c.streak7,b:c.streak30})}</span><b class="num">+${c.streak7}</b></li></ul>
+      <p class="muted small">${tr('co.capNote',{n:c.dailyCap})}</p></section>
+    <section class="card co-spend"><h3>${tr('co.spendH')}</h3>
+      <article class="co-buy co-buy-speak"><div><b>${tr('co.sp.speak')}</b><p class="muted small">${tr('co.sp.speakP',{c:c.speakCoinsPerMin,n:c.speakMonthMins,l:left})}</p></div><div class="co-mins">${mins.map(minBtn).join('')}</div></article>
+      ${Object.keys(c.vouchers).map(vCard).join('')}
+    </section>
+  </div>
+  ${mine.length?`<section class="section"><h3 class="co-h">${tr('co.myV')}</h3><div class="co-vlist">${mine.map(v=>`<div class="co-v ${v.used||+v.until<=now?'off':''}"><b>${tr('co.v.'+v.kind)}</b><span class="muted small">${vState(v)}</span></div>`).join('')}</div></section>`:''}
+  <section class="section"><h3 class="co-h">${tr('co.histH')}</h3>${hist.length?`<div class="co-hist">${hist.map(h=>`<div class="co-row"><span class="muted small">${dayMonth(+h.at)}</span><span>${esc(tr('co.r.'+h.reason))}</span><b class="num ${h.amount<0?'neg':'pos'}">${h.amount>0?'+':''}${h.amount}</b></div>`).join('')}</div>`:`<p class="muted">${tr('co.noHist')}</p>`}</section>`;
+}
+/* The activity indicator for the owner and each teacher (numbers come from the activityStats function, every 6 hours). */
+function vActivity(){
+  const owner=S.role==='owner', st=S.actStats||{}, now=Date.now();
+  const tName=tid=>tid==='main' ? (S.team?.main?.name||tr('ac.owner')) : (S.team?.[tid]?.name||tid);
+  const tids=owner ? Object.keys(st).sort((a,b)=>(st[b].students||0)-(st[a].students||0)) : [S.staffTid];
+  const pick=owner ? (S.view.tid && st[S.view.tid] ? S.view.tid : (st.main?'main':tids[0])) : S.staffTid, cur=st[pick];
+  const health=h=>`<span class="ac-state" data-l="${esc(tr('ac.col.state'))}"><i class="ac-dot ${h||'new'}"></i>${tr('ac.h.'+(h||'new'))}</span>`;
+  const L=k=>`data-l="${esc(tr('ac.col.'+k))}"`;   // on a phone every cell shows its own column name
+  const pct=v=>v==null?'–':v+'%';
+  const ago=ms=>{ if(!ms) return tr('ac.never'); const d=Math.floor((now-ms)/864e5); return d<=0?tr('ac.today'):tr('ac.ago',{n:d}); };
+  const head=`<div class="page-head"><div><span class="label">${tr('ac.nav')}</span><h1>${tr('ac.title')}</h1><p>${tr('ac.sub')}</p></div></div>`;
+  if(!tids.length || (!cur && !owner)) return head+`<div class="empty"><h3>${tr('ac.emptyH')}</h3><p>${tr('ac.empty')}</p></div>`;
+  const teachers=owner ? `<section class="card ac-card"><h3>${tr('ac.teachersH')}</h3><div class="ac-table ac-t">
+      <div class="ac-th"><span>${tr('ac.col.teacher')}</span><span>${tr('ac.col.students')}</span><span>${tr('ac.col.active')}</span><span>${tr('ac.col.checked')}</span><span>${tr('ac.col.waiting')}</span><span>${tr('ac.col.state')}</span></div>
+      ${tids.map(t=>{ const x=st[t]; return `<button type="button" class="ac-tr ${t===pick?'on':''}" data-act="ac-pick" data-t="${esc(t)}"><b>${esc(tName(t))}</b><span class="num" ${L('students')}>${x.students||0}</span><span class="num" ${L('active')}>${pct(x.activePct)}</span><span class="num" ${L('checked')}>${pct(x.onTimePct)}</span><span class="num" ${L('waiting')}>${x.waiting||0}</span>${health(x.health)}</button>`; }).join('')}
+    </div></section>` : '';
+  const sum=cur ? `<div class="stats section"><div class="stat"><b>${cur.students||0}</b><span>${tr('ac.col.students')}</span></div><div class="stat"><b>${pct(cur.activePct)}</b><span>${tr('ac.col.active')}</span></div><div class="stat"><b>${pct(cur.onTimePct)}</b><span>${tr('ac.col.checked')}</span></div><div class="stat"><b>${cur.medianHours==null?'–':tr('ac.hours',{n:cur.medianHours})}</b><span>${tr('ac.col.median')}</span></div><div class="stat"><b>${cur.waiting||0}</b><span>${tr('ac.col.waiting')}</span></div></div>` : '';
+  const rows=(cur?.rows||[]);
+  const students=cur ? `<section class="card ac-card"><h3>${tr('ac.studentsH')}${owner?` · ${esc(tName(pick))}`:''}</h3>${rows.length?`<div class="ac-table ac-s">
+      <div class="ac-th"><span>${tr('ac.col.name')}</span><span>${tr('ac.col.last')}</span><span>${tr('ac.col.streak')}</span><span>${tr('ac.col.level')}</span><span>${tr('ac.col.waiting')}</span><span>${tr('ac.col.checked')}</span></div>
+      ${rows.map(r=>{ const tot=(r.onTime||0)+(r.late||0); const stale=!r.lastActive || now-r.lastActive>7*864e5; return `<div class="ac-tr"><b>${esc(r.name||'—')}</b><span class="${stale?'ac-stale':''}" ${L('last')}>${ago(r.lastActive)}</span><span class="num" ${L('streak')}>${r.streak||0}</span><span class="num" ${L('level')}>${r.level||1}</span><span class="num ${r.waiting?'ac-wait':''}" ${L('waiting')}>${r.waiting||0}</span><span class="num" ${L('checked')}>${tot?Math.round(100*(r.onTime||0)/tot)+'%':'–'}</span></div>`; }).join('')}
+    </div>`:`<p class="muted">${tr('ac.empty')}</p>`}</section>` : '';
+  const vs=(S.allVouchers||[]).filter(v=>!v.used && +v.until>now).sort((a,b)=>(a.until||0)-(b.until||0));
+  const vouchers=owner ? `<section class="card ac-card"><h3>${tr('ac.vouchersH')}</h3>${vs.length?`<div class="co-vlist">${vs.map(v=>`<div class="co-v"><div><b>${esc(v.name||'—')}</b><span class="muted small"> · ${v.percent}% ${tr('ac.vFor.'+v.applies)} · ${tr('co.vValid',{d:dayMonth(+v.until)})}</span></div><button class="btn sm" data-act="coin-used" data-id="${esc(v.id)}">${tr('ac.vMark')}</button></div>`).join('')}</div>`:`<p class="muted">${tr('ac.vNone')}</p>`}</section>` : '';
+  return head+teachers+sum+students+vouchers+`<p class="muted small ac-how">${tr('ac.how')}${cur?.updatedAt?` · ${tr('ac.updated',{t:dayMonth(cur.updatedAt)})}`:''}</p>`;
+}
+
 function vHome(){
   const ents=studentEntries(); const p=S.myProfile||{};
   const words=ents.reduce((a,e)=>a+(e.words||0),0);
@@ -8979,6 +9091,7 @@ function vHome(){
   ${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}
   ${homeDash()}
   ${zeroHomeCard()}
+  ${coinHome()}
   ${pmHome()}
   ${homeBoard()}
   ${fresh.length?`<div class="notice info" style="margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${tr('home.checked',{n:fresh.length})}</span>${fresh.map(e=>`<button class="btn sm" data-act="open-entry" data-eid="${esc(e.eid)}">${esc(e.title||tr('untitled'))}</button>`).join('')}</div>`:''}
@@ -9225,6 +9338,14 @@ document.addEventListener('click', async ev => {
       if(selected){ const yes=selected.id===+b.dataset.i; S.view.sbMatchResult=yes?'yes':'no'; if(yes){ pack.cards[S.view.sbMatch]=sbNext(selected,false); sbSavePacks(packs,pack); S.view.sbMatch=-1; } sbReadStudy(); renderMain(); } break; }
     case 'sb-pdf': { const packs=sbPacks(), pack=packs.find(p=>p.cid===(S.view.sbPack||packs[0]?.cid)); if(pack) sbPrintPack(pack); break; }
     case 'sb-start': sbStart(); break;
+    case 'coin-speak':
+    case 'coin-voucher': { if(S.mode!=='student' || S.coinBusy) break; S.coinBusy=true; b.disabled=true;
+      try{ const r=await coinCall(act==='coin-speak'?{what:'speak',mins:+b.dataset.m}:{what:'voucher',kind:b.dataset.k});
+        toast(r.ok ? (act==='coin-speak'?tr('co.bought',{m:b.dataset.m}):tr('co.boughtV')) : tr('co.err.'+(['balance','limit','have','trial','off'].includes(r.error)?r.error:'server'))); }
+      catch(e){ toast(tr('auth.network')); } finally{ S.coinBusy=false; refreshAny(); } break; }
+    case 'coin-used': { if(S.role!=='owner') break; b.disabled=true;
+      try{ await S.db.doc('coinVouchers/'+b.dataset.id).update({used:true, usedAt:Date.now()}); toast(tr('ac.vMarked')); }catch(e){ dbErr(e,'voucher'); b.disabled=false; } break; }
+    case 'ac-pick': S.view.tid=b.dataset.t; renderMain(); break;
     case 'free-trial': {const {l}=trialCard();b.disabled=true;try{const tok=await S.user.getIdToken();const res=await fetch(`https://europe-west1-${S.fbProject}.cloudfunctions.net/startFreeTrial`,{method:'POST',headers:{authorization:'Bearer '+tok}});const j=await res.json();toast(j.ok?l[3]:j.error==='verify'?l[4]:l[5]);if(j.ok)go('services');}catch(e){toast(tr('auth.network'));}finally{b.disabled=false;}break;}
     case 'friends-copy': {const el=$('#friends-link');if(el){el.select();let copied=false;try{await navigator.clipboard.writeText(el.value);copied=true;}catch(e){copied=document.execCommand('copy');}if(copied) toast(({uz:'Havola nusxalandi',ru:'Ссылка скопирована',en:'Link copied'})[LANG]);}break;}
     case 'sign-out': if(S.au) S.au.signOut(S.auth); break;

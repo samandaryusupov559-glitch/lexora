@@ -1,0 +1,52 @@
+// Security test for the Lexora Coins part of firestore.rules. Run from the repo root with the Firestore emulator on port 8089:
+//   npx firebase emulators:start --only firestore   (then)   node tests/coins-rules.test.mjs
+// Needs: npm i @firebase/rules-unit-testing firebase
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import fs from 'fs';
+const now = Date.now();
+const env = await initializeTestEnvironment({ projectId:'daybook-coins-test', firestore:{ rules: fs.readFileSync('firestore.rules','utf8'), host:'127.0.0.1', port:8089 } });
+await env.withSecurityRulesDisabled(async c => { const db=c.firestore();
+  await setDoc(doc(db,'coins/alice'),{balance:120}); await setDoc(doc(db,'coins/bob'),{balance:5});
+  await setDoc(doc(db,'coinTx/alice/tx/t1'),{at:now,amount:5,reason:'entry'});
+  await setDoc(doc(db,'coinVouchers/v1'),{uid:'alice',kind:'shop10',percent:10,used:false});
+  await setDoc(doc(db,'coinVouchers/v2'),{uid:'bob',kind:'shop10',percent:10,used:false});
+  await setDoc(doc(db,'coinConfig/main'),{dailyCap:40});
+  await setDoc(doc(db,'teacherStats/main'),{students:3}); await setDoc(doc(db,'teacherStats/t1'),{students:2}); await setDoc(doc(db,'teacherStats/t2'),{students:1});
+  await setDoc(doc(db,'staff/ustoz@x.com'),{tid:'t1'});
+});
+const T = env.authenticatedContext('teach', {email:'samandaryusupov559@gmail.com', email_verified:true}).firestore();
+const ST = env.authenticatedContext('st1', {email:'ustoz@x.com', email_verified:true}).firestore();
+const A = env.authenticatedContext('alice', {email:'alice@x.com', email_verified:false}).firestore();
+const B = env.authenticatedContext('bob', {email:'bob@x.com', email_verified:false}).firestore();
+let pass=0, fail=0;
+async function t(name, p, ok){ try{ await (ok?assertSucceeds(p):assertFails(p)); pass++; console.log('  ok  ', name); }catch(e){ fail++; console.log('  FAIL', name, e.message); } }
+console.log('Lexora Coins');
+await t('student reads own coins', getDoc(doc(A,'coins/alice')), true);
+await t("student cannot read another student's coins", getDoc(doc(A,'coins/bob')), false);
+await t('student cannot give themselves coins', setDoc(doc(A,'coins/alice'),{balance:99999}), false);
+await t('student cannot raise own balance by update', updateDoc(doc(A,'coins/alice'),{balance:99999}), false);
+await t('student cannot create a coins account', setDoc(doc(B,'coins/newbie'),{balance:1000}), false);
+await t('student reads own ledger', getDocs(collection(A,'coinTx/alice/tx')), true);
+await t('student cannot write a ledger line', setDoc(doc(A,'coinTx/alice/tx/fake'),{at:now,amount:500,reason:'entry'}), false);
+await t("student cannot read another student's ledger", getDocs(collection(B,'coinTx/alice/tx')), false);
+await t('student lists own vouchers', getDocs(query(collection(A,'coinVouchers'), where('uid','==','alice'))), true);
+await t("student cannot list someone else's vouchers", getDocs(query(collection(A,'coinVouchers'), where('uid','==','bob'))), false);
+await t('student cannot create a voucher', setDoc(doc(A,'coinVouchers/mine'),{uid:'alice',kind:'lesson10',percent:100,used:false}), false);
+await t('student cannot change a voucher', updateDoc(doc(A,'coinVouchers/v1'),{percent:100}), false);
+await t('student reads the coin prices', getDoc(doc(A,'coinConfig/main')), true);
+await t('student cannot change the coin prices', setDoc(doc(A,'coinConfig/main'),{dailyCap:99999}), false);
+await t('owner reads any coins account', getDoc(doc(T,'coins/bob')), true);
+await t('owner cannot raise a balance from the site', updateDoc(doc(T,'coins/bob'),{balance:99999}), false);
+await t('owner marks a voucher used', updateDoc(doc(T,'coinVouchers/v1'),{used:true, usedAt:now}), true);
+await t('owner cannot change a voucher percent', updateDoc(doc(T,'coinVouchers/v2'),{percent:100}), false);
+await t('owner changes the coin prices', setDoc(doc(T,'coinConfig/main'),{dailyCap:50}), true);
+await t("owner deletes a removed student's coins", deleteDoc(doc(T,'coins/bob')), true);
+await t('student cannot read teacherStats', getDoc(doc(A,'teacherStats/main')), false);
+await t('owner reads every teacherStats', getDocs(collection(T,'teacherStats')), true);
+await t('staff teacher reads their own teacherStats', getDoc(doc(ST,'teacherStats/t1')), true);
+await t("staff teacher cannot read another teacher's teacherStats", getDoc(doc(ST,'teacherStats/t2')), false);
+await t('staff teacher cannot list all teacherStats', getDocs(collection(ST,'teacherStats')), false);
+await t('staff teacher cannot write teacherStats', setDoc(doc(ST,'teacherStats/t1'),{students:99}), false);
+console.log(`\n${pass} passed, ${fail} failed`);
+await env.cleanup(); process.exit(fail?1:0);

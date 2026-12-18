@@ -343,6 +343,34 @@ service cloud.firestore {
         || (isMe(uid) && request.resource.data.keys().hasOnly(['name', 'news', 'study', 'cards']));
     }
 
+    // ---------- Lexora Coins ----------
+    // Coins, the ledger, vouchers and the activity numbers are written only by the server (Cloud Functions ignore these rules).
+    // A student reads their own; the owner reads and can delete everything (when a student is removed) and marks a voucher used.
+    match /coins/{uid} {
+      allow read: if isMe(uid) || isTeacher();
+      allow delete: if isTeacher();
+    }
+    match /coinTx/{uid}/tx/{id} {
+      allow read: if isMe(uid) || isTeacher();
+      allow delete: if isTeacher();
+    }
+    match /coinVouchers/{id} {
+      allow read: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt'])
+        && request.resource.data.used is bool;
+      allow delete: if isTeacher();
+    }
+    // Prices and amounts the owner may change (see DEFAULTS in functions/coins.js); every signed-in user reads them.
+    match /coinConfig/{doc} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+    // The activity indicator: the owner reads every teacher's, a teacher only their own.
+    match /teacherStats/{tid} {
+      allow read: if isTeacher() || (isStaff() && staffTid() == tid);
+    }
+
     // ---------- Teaching centre ----------
     // Public teacher profiles. Guests see the ones marked visible; signed-in users see all.
     // Each teacher manages their own public profile, prices and lesson times.

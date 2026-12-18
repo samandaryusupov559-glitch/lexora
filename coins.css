@@ -1,0 +1,77 @@
+/* Lexora Coins (student) and the Activity indicator (owner and teachers). Colours come from the app's theme variables. */
+.co-home{display:flex;align-items:center;gap:14px;width:100%;margin-top:18px;padding:16px 20px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);color:var(--ink);text-align:left;cursor:pointer;font:inherit;box-shadow:0 14px 28px -26px var(--shadow);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.co-home:hover{transform:translateY(-2px);box-shadow:0 18px 30px -24px var(--shadow)}
+.co-home-ic,.co-ic{display:grid;place-items:center;flex:0 0 auto;width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--pen) 16%,var(--sheet));color:var(--pen)}
+.co-home-ic svg,.co-ic svg{width:24px;height:24px}
+.co-home-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.co-home-main b{font-family:var(--f-num);font-size:26px;line-height:1}
+.co-home-main small{color:var(--ink-2);font-size:13px}
+.co-home-go{flex:0 0 auto;font-size:13px;font-weight:700;color:var(--blue)}
+.co-bar{height:6px;overflow:hidden;border-radius:99px;background:var(--sheet-3);margin-top:6px}
+.co-bar i{display:block;height:100%;border-radius:99px;background:var(--blue);transition:width .5s var(--ease)}
+.co-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 28px;align-items:center;padding:22px 26px;margin-bottom:18px}
+.co-bal{display:flex;align-items:center;gap:14px}
+.co-bal .co-ic{width:58px;height:58px;border-radius:18px}
+.co-bal .co-ic svg{width:30px;height:30px}
+.co-bal b{display:block;font-family:var(--f-num);font-size:clamp(38px,6vw,56px);line-height:1}
+.co-bal span:not(.co-ic){color:var(--ink-2);font-size:14px;font-weight:600}
+.co-lv-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.co-facts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.co-facts .pill svg{width:14px;height:14px;vertical-align:-2px}
+.co-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.co-grid .card{padding:20px 22px}
+.co-grid h3,.co-h{font-size:19px;margin-bottom:12px}
+.co-list{list-style:none;margin:0 0 10px;padding:0}
+.co-list li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.co-list li:last-child{border-bottom:0}
+.co-list b{color:var(--ok);white-space:nowrap}
+.co-buy{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.co-buy:last-child{border-bottom:0}
+.co-buy p{margin-top:3px}
+.co-buy-speak{flex-wrap:wrap}
+.co-mins{display:flex;gap:6px;flex-wrap:wrap}
+.co-buy .btn,.co-mins .btn,.co-v .btn{margin:0;white-space:nowrap;flex:0 0 auto}   /* the app gives every .btn a vertical margin; these sit in rows */
+.co-buy .btn[disabled]{opacity:.5;cursor:not-allowed}
+.co-vlist{display:grid;gap:8px}
+.co-v{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
+.co-v.off{opacity:.55}
+.co-hist{border:1px solid var(--line);border-radius:16px;background:var(--sheet);overflow:hidden}
+.co-row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.co-row:last-child{border-bottom:0}
+.co-row>span:first-child{white-space:nowrap}
+.co-row .pos{color:var(--ok)}
+.co-row .neg{color:var(--ink-2)}
+/* activity */
+.ac-card{padding:18px 20px;margin-bottom:18px;overflow:hidden}
+.ac-card h3{font-size:19px;margin-bottom:12px}
+.ac-table{overflow-x:auto}
+.ac-th,.ac-tr{display:grid;gap:10px;align-items:center;min-width:620px;padding:10px 12px;font-size:14.5px;text-align:left}
+.ac-t .ac-th,.ac-t .ac-tr{grid-template-columns:minmax(120px,1.5fr) repeat(4,minmax(0,.8fr)) minmax(150px,1.1fr)}
+.ac-s .ac-th,.ac-s .ac-tr{grid-template-columns:minmax(120px,1.6fr) repeat(5,minmax(0,.8fr))}
+.ac-th{color:var(--ink-3);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+.ac-tr{border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;width:100%}
+button.ac-tr{cursor:pointer;border-radius:10px;transition:background .2s}
+button.ac-tr:hover{background:var(--sheet-2)}
+.ac-tr.on{background:color-mix(in srgb,var(--blue) 10%,var(--sheet))}
+.ac-tr:last-child{border-bottom:0}
+.ac-state{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+.ac-dot{width:10px;height:10px;border-radius:50%;background:var(--ink-3);flex:0 0 auto}
+.ac-dot.good{background:var(--ok)}
+.ac-dot.watch{background:#d9a400}
+.ac-dot.low{background:var(--bad,#d64545)}
+.ac-stale{color:var(--bad,#d64545);font-weight:600}
+.ac-wait{color:var(--pen);font-weight:700}
+.stats + .ac-card{margin-top:18px}
+.ac-card .btn{margin:0;white-space:nowrap}
+.ac-how{margin-top:6px;max-width:70ch}
+@media (max-width:860px){.co-grid{grid-template-columns:minmax(0,1fr)}.co-hero{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .ac-table{overflow:visible}
+  .ac-th{display:none}
+  .ac-th,.ac-tr{min-width:0}
+  .ac-t .ac-tr,.ac-s .ac-tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;padding:13px 6px}
+  .ac-tr>b{grid-column:1/-1;font-size:16px;overflow-wrap:anywhere}
+  .ac-tr>[data-l]::before{content:attr(data-l) ": ";color:var(--ink-3);font-size:12px;font-weight:700}
+  .ac-state{white-space:normal}
+}
+@media (max-width:560px){.co-home{padding:14px 16px}.co-hero{padding:18px}.co-row{grid-template-columns:92px minmax(0,1fr) auto;padding:10px 12px}.co-buy{flex-direction:column;align-items:stretch}.co-buy .btn{align-self:flex-start}}

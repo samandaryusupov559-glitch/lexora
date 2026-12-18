@@ -148,6 +148,17 @@ Darslar Google Meet o'rniga Lexoraning o'zida ochiladi. Kalitlar qo'shilmaguncha
 
 Har bir talaba va ustoz shaxsiy kirish ruxsatini oladi (faqat o'sha dars, o'sha ism uchun). Kim kirgani va qancha o'tirgani har kungi bot hisobotida ko'rinadi.
 
+## Lexora tangalari (Coins) va Faollik ko'rsatkichi
+
+O'quvchi o'qib, vazifa bajarib, so'z o'rganib **tanga** yig'adi; tangani Speaking Buddy daqiqalari va chegirma talonlariga almashtiradi. Egasi va ustozlar **Faollik** sahifasida o'quvchilar va ustozlar ishini ko'radi.
+
+- **Tangani faqat server beradi** (`functions/coins.js`): brauzer tanga yoza olmaydi (`firestore.rules`da `coins`, `coinTx`, `coinVouchers`, `teacherStats` yopiq). Har bir mukofotning o'zgarmas hisob-kitob raqami bor (`rev_<yozuv>`, `hw_<vazifa>`…), shuning uchun bir ish ikki marta to'lanmaydi. Balans har doim `coinTx/{uid}/tx` daftaridagi yig'indiga teng.
+- **Topish:** kundalik yozuv (30+ so'z, kuniga 1 marta) +5; ustoz tekshirgan yozuv +10 (limitsiz); uy ishi +8 (kuniga 3 tagacha); practice pack testi (70%+) +8; gazeta testi +4; so'z o'rganildi (karta ikkinchi kuni ham eslansa) +2 (kuniga 10 tagacha); 7 kunlik seriya +20, har 30-kun +100. Brauzer o'zi xabar beradigan manbalar uchun kunlik limit: 40 tanga. XP tangadan alohida: u sarflanmaydi, faqat darajani belgilaydi.
+- **Sarflash** (`coinSpend` funksiyasi): Speaking Buddy daqiqasi 25 tanga (oyiga 10 daqiqagacha); Do'kon uchun 10% chegirma (60 tanga); oylik kurs to'lovi uchun 10% chegirma (400 tanga, 60 kun amal qiladi). Tanga faqat ustoz qabul qilgan (sinov muddati tugagan) o'quvchilar uchun sarflanadi. Chegirmani to'lovni tasdiqlayotganda egasi qo'llaydi va **Faollik** sahifasida "Ishlatilgan deb belgilash"ni bosadi.
+- **Narxlarni o'zgartirish:** Firebase konsolida `coinConfig/main` hujjatini yarating (masalan `{dailyCap: 50, speakCoinsPerMin: 30, vouchers: {shop10: {cost: 80}}}`); kodni o'zgartirish shart emas. Standart qiymatlar `functions/coins.js`dagi `DEFAULTS` va `index.html`dagi `COIN_DEF`da (ikkalasi bir xil bo'lsin).
+- **Faollik:** `activityStats` funksiyasi har 6 soatda `teacherStats/{ustoz}` hujjatini yangilaydi: ustozning o'quvchilari, 7 kunda faollari, yozuvlar 48 soat ichida tekshirilgan ulushi, o'rtacha tekshiruv vaqti, kutayotgan yozuvlar. Egasi hammasini, ustoz faqat o'zinikini ko'radi. Mehmonlarga hech narsa ko'rsatilmaydi.
+- **Sinov:** `cd functions && npm test` (tanga qoidalari `coins.test.js`da). Xavfsizlik qoidalari testi: `node tests/coins-rules.test.mjs` (Firestore emulatori kerak).
+
 ## Foydalanish
 
 1. Saytga birinchi bo'lib **o'zingiz** kiring: **Teacher sign-in** tugmasini bosing, `TEACHER_EMAIL` dagi emailni yozing va kelgan havolani o'sha qurilmada oching. O'qituvchi sahifasi ochiladi.

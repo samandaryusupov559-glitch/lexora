@@ -1133,3 +1133,44 @@ exports.promoCode = onRequest({ cors: CALL_ORIGINS, invoker: 'public' }, async (
     return res.status(500).json({ ok: false, error: 'server' });
   }
 });
+
+/* ---------------- Lexora Coins (see coins.js) ----------------
+   Coins are only ever written here. Triggers read what a student or teacher just did and pay the fixed amounts;
+   coinSpend takes coins for Speaking Buddy minutes or a discount voucher; teacherStats is the owner's/teachers' activity indicator. */
+const coins = require('./coins');
+const coinCfg = async () => coins.config((await db.doc('coinConfig/main').get()).data());
+const coinPay = async (uid, events) => { if (!events.length) return; try { await coins.award(db, uid, events, Date.now(), await coinCfg()); } catch (e) { logger.error('coins award', e); } };
+const wrote = ev => ({ a: (ev.data && ev.data.before && ev.data.before.exists && ev.data.before.data()) || null, b: (ev.data && ev.data.after && ev.data.after.exists && ev.data.after.data()) || null });
+
+exports.onCoinScores = onDocumentWritten('passScores/{uid}', async ev => {
+  const { a, b } = wrote(ev); if (!b) return;
+  await coinPay(ev.params.uid, coins.scoreEvents(a, b, Date.now(), await coinCfg()));
+});
+exports.onCoinEntry = onDocumentWritten('journals/{uid}/entries/{eid}', async ev => {
+  const { b } = wrote(ev); if (!b) return;
+  await coinPay(ev.params.uid, coins.entryEvents(b, Date.now(), await coinCfg()));
+});
+exports.onCoinReview = onDocumentWritten('feedback/{uid}/reviews/{eid}', async ev => {
+  const { a, b } = wrote(ev);
+  await coinPay(ev.params.uid, coins.reviewEvents(ev.params.eid, a, b, await coinCfg()));
+});
+exports.onCoinHomework = onDocumentWritten('hwFor/{uid}', async ev => {
+  const { a, b } = wrote(ev); if (!b) return;
+  await coinPay(ev.params.uid, coins.homeworkEvents(a, b, await coinCfg()));
+});
+
+exports.coinSpend = onRequest({ cors: CALL_ORIGINS, invoker: 'public' }, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ ok: false });
+  let token;
+  try { token = await admin.auth().verifyIdToken(String(req.get('authorization') || '').replace(/^Bearer /i, '')); }
+  catch (e) { return res.status(401).json({ ok: false, error: 'auth' }); }
+  if (token.firebase?.sign_in_provider === 'anonymous') return res.status(403).json({ ok: false, error: 'auth' });
+  try { const r = await coins.spend(db, token.uid, req.body || {}, Date.now(), await coinCfg()); return res.status(r.code).json(r.body); }
+  catch (e) { logger.error('coinSpend', e); return res.status(500).json({ ok: false, error: 'server' }); }
+});
+
+// the activity indicator: refreshed every 6 hours (Tashkent), read by the owner and by each teacher for their own students
+exports.activityStats = onSchedule({ schedule: 'every 6 hours', timeZone: 'Asia/Tashkent', timeoutSeconds: 300, memory: '512MiB' }, async () => {
+  try { await coins.refreshStats(db, Date.now()); } catch (e) { logger.error('activityStats', e); }
+});
