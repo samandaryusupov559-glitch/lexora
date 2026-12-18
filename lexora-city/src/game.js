@@ -74,24 +74,28 @@ function savedCount() { return Object.keys(S.saved).filter(k => LEX[k]).length; 
 
 /* ================= THREE: SAHNA ================= */
 const app = $('#app'), canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (_) { /* Lessons remain available without WebGL. */ }
+if (renderer) {
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, innerWidth < 750 ? 1.35 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+}
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 (function sky() {
   const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256;
   const g = cv.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#2f3d86'); gr.addColorStop(0.42, '#c8718f'); gr.addColorStop(0.74, '#f6a96b'); gr.addColorStop(1, '#fbd39a');
+  gr.addColorStop(0, '#398ddc'); gr.addColorStop(0.42, '#b7e3ff'); gr.addColorStop(0.74, '#ffe6bd'); gr.addColorStop(1, '#ffc890');
   g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
   scene.background = new THREE.CanvasTexture(cv);
-  scene.fog = new THREE.Fog(0xf2b184, 60, 200);
+  scene.fog = new THREE.Fog(0xffe8ce, 54, 155);
 })();
-scene.add(new THREE.HemisphereLight(0xffd9b0, 0x56664a, 0.95));
-const sun = new THREE.DirectionalLight(0xffb870, 1.1);
+scene.add(new THREE.HemisphereLight(0xfff4df, 0x91a6ce, 1.16));
+const sun = new THREE.DirectionalLight(0xffd39c, 1.06);
 sun.position.set(40, 32, 26); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const shadowSize = innerWidth < 750 ? 1024 : 2048;
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 160 });
 sun.shadow.bias = -0.0006;
 scene.add(sun);
@@ -104,7 +108,7 @@ const rand = rng(77);
 (function ground() {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), M(0x7fae6a));
   g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
-  const road = M(0x5a5d6a);
+  const road = M(0x586b82);
   const r1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 280), road); r1.rotation.x = -Math.PI / 2; r1.position.y = 0.02; r1.receiveShadow = true; scene.add(r1);
   const r2 = new THREE.Mesh(new THREE.PlaneGeometry(280, 8), road); r2.rotation.x = -Math.PI / 2; r2.position.y = 0.021; r2.receiveShadow = true; scene.add(r2);
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(10, 48), M(0xdccdaa)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.04; plaza.receiveShadow = true; scene.add(plaza);
@@ -148,9 +152,23 @@ function addBuilding(o) {
   }
   if (o.sign) {
     mk(new THREE.BoxGeometry(1.7, 2.7, 0.25), M(0x5a3a28), 0, 1.35, o.d / 2 + 0.02);
-    mk(new THREE.BoxGeometry(o.w * 0.5, 0.14, 1.5), M(o.awning || 0xc8452f), 0, 3.1, o.d / 2 + 0.7).rotation.x = 0.22;
+    const stripe = o.w * .58 / 9, trim = M(0xffefca), cloth = M(o.awning || 0xc8452f);
+    for(let j=-4;j<=4;j++){
+      const color=j%2?trim:cloth;
+      mk(new THREE.BoxGeometry(stripe,.14,1.5),color,j*stripe,3.1,o.d/2+.7).rotation.x=.22;
+      mk(new THREE.BoxGeometry(stripe,.28,.1),color,j*stripe,2.85,o.d/2+1.42);
+    }
     const sp = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(o.w * 0.8, 6.4), 1.5), new THREE.MeshBasicMaterial({ map: signTex(o.sign, '#2a2230', '#f6d37a') }));
     sp.position.set(0, 4.1, o.d / 2 + 0.06); g.add(sp);
+  }
+  if(o.sign) {
+    const trim=M(0xffefce);
+    [-1,1].forEach(side=>{
+      mk(new THREE.BoxGeometry(.35,o.h,.28),trim,side*(o.w/2-.24),o.h/2,o.d/2);
+      mk(new THREE.BoxGeometry(1.86,.19,.56),trim,side*o.w*.3,1.65,o.d/2+.2);
+      mk(new THREE.BoxGeometry(1.58,.29,.36),M(0x2c9169),side*o.w*.3,1.89,o.d/2+.2);
+    });
+    mk(new THREE.BoxGeometry(o.w+.18,.26,o.d+.18),trim,0,o.h-.14,0);
   }
   const glass = M(0xffe7a6, { emissive: 0xffc866, emissiveIntensity: 0.55, roughness: 0.4 });
   let rows = o.h > 6 ? [2.3, 5.3, 7.4] : [2.4];
@@ -171,7 +189,7 @@ const cafe = addBuilding({ x: 12, z: -14, w: 9, d: 8, h: 4.6, color: 0x7cb7c4, r
 const hotel = addBuilding({ x: 14, z: 17, w: 12, d: 10, h: 9, color: 0xe9d8b4, roof: 0x6b4a8a, face: 'nx', sign: 'HOSTEL', awning: 0x6b4a8a, rh: 3 });
 const library = addBuilding({ x: -13, z: 16, w: 10, d: 8, h: 6, color: 0xb7a2d1, roof: 0x4a3d6b, face: 'px', sign: 'LIBRARY', awning: 0x3f9a62 });
 [[-32, -4, 'px', 0xd9b08c], [-32, 14, 'px', 0xc9a3a3], [-32, -24, 'px', 0xa9c4a0], [32, 2, 'nx', 0xe3c98f], [32, -22, 'nx', 0xa6b9d6], [32, 26, 'nx', 0xd6a58f], [-12, 36, 'nz', 0xc7b79a], [14, 38, 'nz', 0xb9a6c4], [-14, -38, 'pz', 0xd8b58a], [12, -40, 'pz', 0xb5c9a3]]
-  .forEach(([x, z, f, c]) => addBuilding({ x, z, w: 8, d: 7, h: 4.6, color: c, roof: [0x9b3b2c, 0x6a4a3a, 0x445a7a][Math.floor(rand() * 3)], face: f }));
+  .forEach(([x, z, f, c], i) => addBuilding({ x, z, sign: ['TRAM','BIKES','STATION','OFFICE','MUSEUM','PARK',null,null,null,null][i], w: 8, d: 7, h: 4.6, color: c, roof: [0x9b3b2c, 0x6a4a3a, 0x445a7a][Math.floor(rand() * 3)], face: f }));
 
 /* ---- favvora ---- */
 const fountain = new THREE.Group();
@@ -426,7 +444,7 @@ function loadModels() {
     }, undefined, () => {});
   });
 }
-loadModels();
+let modelsRequested = false;
 const npcById = id => NPC.find(n => n.def.id === id);
 
 /* ================= KIRISH ================= */
@@ -435,8 +453,10 @@ window.addEventListener('keydown', e => {
   if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === 'Escape') e.target.blur(); return; }
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   keys[k] = true;
+  if (e.target.tagName==='BUTTON' && (k==='Enter'||k===' ')) return;
   if (S.mode === 'play' && LIVE.on && (k === 't' || (k === 'Enter' && !nearestNpc()))) { e.preventDefault(); if (locked()) document.exitPointerLock(); $('#chat').classList.remove('min'); $('#cIn').focus(); return; }
   if (S.mode === 'play' && (k === 'e' || k === 'Enter')) { const n = nearestNpc(); if (n) openDialog(n); }
+  if(S.mode==='play' && k==='m' && !LIVE.on) city.openGame(nearbyStop);
   if (S.mode === 'dialog') {
     if (k === 'Escape') closeDialog();
     if (k >= '1' && k <= '9') choose(parseInt(k, 10) - 1);
@@ -503,7 +523,7 @@ function collide(p, r) {
 const focus = new THREE.Vector3(0, 2, 20); let camDist = 10, T = 0;
 function resize() {
   const r = app.getBoundingClientRect(); const w = Math.max(280, r.width), h = Math.max(280, r.height);
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (renderer) renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 if (window.ResizeObserver) new ResizeObserver(resize).observe(app); else window.addEventListener('resize', resize);
 resize();
@@ -586,9 +606,35 @@ function update(dt) {
   updateCamera(dt);
   updateHud();
 }
+// Each stop on the practice board has an entrance in the solo world.
+const stops = [[0,31],[-4,-14],[4,-14],[5,17],[4,-3],[-26,-4],[-5,16],[26,26],[-26,14],[-26,-24],[26,2],[26,-22]];
+const stopGeometry = new THREE.RingGeometry(1.25,1.4,40);
+const stopColor = new THREE.MeshBasicMaterial({ color:0x57f0e0 });
+const waypoints = stops.map(([x,z],p)=>{
+  const ring=new THREE.Mesh(stopGeometry,stopColor);
+  ring.rotation.x=-Math.PI/2; ring.position.set(x,.068,z); scene.add(ring);
+  const label=labelSprite(CITY_PLACES[p][0], '#164a80', '#ffffff');
+  label.position.set(x,1.22,z); label.scale.multiplyScalar(1.15); scene.add(label);
+  return {x,z,ring,label};
+});
+let nearbyStop=-1;
+function updateStops(){
+  let closest=-1, range=3.8;
+  waypoints.forEach(({x,z,label,ring},p)=>{
+    const d=Math.hypot(player.pos.x-x,player.pos.z-z);
+    ring.visible=!LIVE.on && d<28;
+    label.visible=ring.visible && d<17 && d>3.8 && S.mode==='play';
+    if(!LIVE.on && d<range){closest=p;range=d;}
+  });
+  if(closest!==nearbyStop){
+    nearbyStop=closest;
+    $('#bPractice').textContent=closest<0?'Mashqlar':'Mashq · '+CITY_PLACES[closest][0];
+  }
+}
 const arrow = $('#arrow'), dist = $('#dist'), promptBtn = $('#prompt');
 function updateHud() {
   if (S.mode !== 'play' && S.mode !== 'dialog') { promptBtn.classList.add('hidden'); return; }
+  updateStops();
   const ch = CHAPTERS[S.chapter - 1];
   if (ch) {
     const t = npcById(ch.npc), dx = t.pos.x - player.pos.x, dz = t.pos.z - player.pos.z;
@@ -604,7 +650,14 @@ function updateHud() {
 }
 promptBtn.addEventListener('click', () => { if (S.mode === 'play' && promptBtn._n) openDialog(promptBtn._n); });
 const clock = new THREE.Clock();
-function frame() { requestAnimationFrame(frame); const dt = Math.min(clock.getDelta(), 0.05); update(dt); renderer.render(scene, camera); }
+function frame() {
+  if (!renderer) return;
+  requestAnimationFrame(frame);
+  if (document.hidden || S.mode === 'title' || S.mode === 'practice' || (S.mode === 'catalog' && !S.started)) return;
+  if (!modelsRequested) { modelsRequested = true; loadModels(); }
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt); renderer.render(scene, camera);
+}
 
 /* ================= HUD ================= */
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1 5.6 3 2-2 3.6-3 5.6-3 3.4 0 5.5 3.4 4 6.8C19.5 16.4 12 21 12 21z"/></svg>';
@@ -724,7 +777,7 @@ function endDialog(done) {
   if (done && D && D.adv) { S.topics[D.npc.def.id] = (S.topics[D.npc.def.id] || 0) + 1; persist(); }
   $('#dlg').classList.add('hidden'); dCard.classList.add('hidden'); app.classList.remove('in-dlg');
   D = null; S.mode = 'play';
-  if (done && wasRun) completeChapter();
+  if (done && wasRun) completeChapter(true);
   else if (done && after === 'catalog') openCatalog(() => { hideOv(); S.mode = 'play'; });
 }
 dLog.addEventListener('click', e => { const b = e.target.closest('.w'); if (b) showCard(b.dataset.w); });
@@ -777,16 +830,8 @@ function showOv(html) { ov.innerHTML = html; ov.classList.remove('hidden'); ov.s
 function hideOv() { ov.classList.add('hidden'); ov.innerHTML = ''; }
 function showTitle() {
   S.mode = 'title'; $('#hud').classList.add('hidden'); $('#hint').classList.add('hidden'); $('#chat').classList.add('hidden'); $('#av').classList.add('hidden'); app.classList.remove('live');
-  const on = ONLINE();
-  showOv('<div class="scr"><div class="t-right" style="max-width:640px"><p class="eyebrow">Jonli 3D til shahri</p>'
-    + '<h1>Lexora <span>City</span></h1>'
-    + '<p class="lead">Shaharda boshqa o\'yinchilar bilan o\'zingiz o\'rganayotgan tilda gaplashing, NPClar bilan mashq qiling va yangi so\'zlarni saqlang. Saqlangan so\'zlar katalogga tushadi.</p>'
-    + (EMBED ? '' : '<div class="join"><input id="jName" maxlength="20" aria-label="Taxallusingiz" placeholder="Taxallusingiz" value="' + esc(store.get('hj_nick', '') === 'Mehmon' ? '' : store.get('hj_nick', '')) + '"><select id="jLang" aria-label="Mashq tili">' + PUB_LANGS.map(l => '<option' + (l === store.get('hj_lang', 'English') ? ' selected' : '') + '>' + l + '</option>').join('') + '</select><button class="btn primary" data-act="join">Jonli shaharga kirish</button></div>')
-    + '<div class="btns">' + (EMBED && on ? '<button class="btn primary" data-act="live">Jonli shaharga kirish' + (LX && LX.lang ? ' (' + esc(LX.lang) + ')' : '') + '</button>' : '')
-    + '<button class="btn" data-act="avatar">Qahramonni sozlash</button>'
-    + '<button class="btn" data-act="start">Missiyalar (yakka)</button><button class="btn" data-act="catalog">So\'zlar katalogi (' + savedCount() + ')</button></div>'
-    + (EMBED ? '' : '<p class="note" style="margin-top:14px">O\'yin anonim foydalanish statistikasini yig\'adi (vaqt, bosilgan joylar, xatolar). Chat ochiq: shaxsiy ma\'lumot yozmang.</p>')
-    + '</div></div>');
+  $('#prompt').classList.add('hidden');
+  city.home();
 }
 function beginPlay() {
   S.started = true; S.mode = 'play'; hideOv();
@@ -794,12 +839,12 @@ function beginPlay() {
   const h = $('#hint'); h.classList.remove('hidden'); h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; }, 12000);
 }
 function chapterKeys(ch) { return collectKeys(npcById(CHAPTERS[ch - 1].npc).def); }
-function completeChapter() {
+function completeChapter(first = false) {
   S.mode = 'summary';
   const ch = CHAPTERS[S.chapter - 1], keys_ = chapterKeys(S.chapter);
   const stars = S.mistakes <= 1 ? 3 : S.mistakes <= 3 ? 2 : 1;
   const lv0 = S.level;
-  if (stars === 3) S.level = Math.min(2, S.level + 1); else if (stars === 1) S.level = Math.max(0, S.level - 1);
+  if (first && stars === 3) S.level = Math.min(2, S.level + 1); else if (first && stars === 1) S.level = Math.max(0, S.level - 1);
   S.showUz = S.level === 0; persist();
   const lvNote = S.level > lv0 ? "Yaxshi natija. Keyingi qismda savollar qiyinroq bo'ladi." : S.level < lv0 ? "Keyingi qismda tarjimalar yordam beradi." : '';
   const mine = keys_.filter(k => S.saved[k]), rest = keys_.filter(k => !S.saved[k]);
@@ -873,17 +918,17 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 function buildQuiz(ks) {
   const all = Object.keys(LEX);
   return shuffle(ks).slice(0, 8).map(k => {
-    const re = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+    const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu');
     const pool = shuffle(ks.filter(x => x !== k).concat(shuffle(all.filter(x => x !== k && !ks.includes(x))))).slice(0, 2);
-    return { k, sentence: LEX[k].ex.replace(re, '_____'), uz: LEX[k].uz, opts: shuffle([k].concat(pool)) };
+    return { k, sentence: LEX[k].ex && re.test(LEX[k].ex) ? LEX[k].ex.replace(re, '_____') : '_____', uz: LEX[k].uz, opts: shuffle([k].concat(pool)) };
   });
 }
 ov.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act, ks = Object.keys(S.saved).filter(k => LEX[k]);
-  if (a === 'start') beginPlay();
+  if (a === 'start') { camYaw = 0; beginPlay(); }
   else if (a === 'join') joinPublic();
-  else if (a === 'avatar') openAvatar(EMBED && ONLINE() ? enterLive : showTitle);   /* Lexora ichida onlayn bo'lsa, "Tayyor" shaharga kiritadi */
+  else if (a === 'avatar') openAvatar(showTitle);
   else if (a === 'live') enterLive();
   else if (a === 'catalog') { const m = S.mode; openCatalog(() => { if (m === 'title') showTitle(); else if (m === 'summary') completeChapter(); else if (m === 'end') showEnd(); else { hideOv(); S.mode = 'play'; } }); }
   else if (a === 'closecat') closeCatalog();
@@ -915,12 +960,13 @@ ov.addEventListener('click', e => {
 
 /* ================= BOSHLASH ================= */
 window.addEventListener('message', e => {
-  if (e.origin !== location.origin) return;
+  if (e.origin !== location.origin || e.source !== window.parent) return;
   const d = e.data; if (!d || d.type !== 'lexora-user') return;
   LX = { hasPack: !!d.hasPack, uid: String(d.uid || '').replace(/[^\w-]/g, '').slice(0, 64), name: String(d.name || '').slice(0, 30), lang: String(d.lang || 'English').slice(0, 20), online: !!d.online, anon: !!d.anon };
   applyHeroLook(); usePack(EMBED ? LX.lang : store.get('hj_lang', 'English'));
   S.saved = store.get(SKEY(), {}); loadProg(); S.hasPack = LX.hasPack; $('#wCount').textContent = savedCount();
-  if (S.mode === 'catalog') renderCatalog(); else if (EMBED && S.mode === 'title') showTitle();
+  city.refresh();
+  if (S.mode === 'catalog') renderCatalog();
 });
 if (EMBED && window.parent !== window) { try { window.parent.postMessage({ type: 'hj-ready' }, location.origin); } catch (e) {} }
 const hot = window.claude && window.claude.hot;

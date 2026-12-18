@@ -74,7 +74,7 @@ const CHAT = {
   Spanish: [["¡Hola! Hace buen día, ¿verdad?", "¡Sí, hace mucho sol!", "¿Adónde vas?", "Al mercado. ¡Hasta luego!"], ["¡Buenos días! ¿Cómo estás?", "Bien, gracias. ¿Y tú?", "¡Genial! Me encanta esta ciudad.", "¡A mí también!"], ["¿Te gusta el café?", "Sí, con leche.", "¡Vamos a la cafetería!", "¡Buena idea!"]]
 };
 const CHAT_UZ = [["Salom! Bugun havo yaxshi, shunday emasmi?", "Ha, juda quyoshli!"], ["Xayrli tong! Ahvolingiz qanday?", "Yaxshi, rahmat. O'zingizchi?"], ["Qahvani yoqtirasizmi?", "Ha, sut bilan yoqtiraman."]];
-const chatLang = () => (LX && LX.lang && CHAT[LX.lang]) ? LX.lang : 'English';
+const chatLang = () => CHAT[PACK] ? PACK : 'English';
 
 const LANES = [];
 [6.6, -6.6].forEach(c => { LANES.push({ ax: 'z', c, a: 14, b: 92 }, { ax: 'z', c, a: -14, b: -92 }, { ax: 'x', c, a: 14, b: 92 }, { ax: 'x', c, a: -14, b: -92 }); });

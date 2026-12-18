@@ -215,6 +215,8 @@ h1 span{color:var(--gold)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="city.css">
+<link rel="preload" as="image" href="skyline.webp">
 </head>
 <body>
 <div id="app">
@@ -222,14 +224,16 @@ h1 span{color:var(--gold)}
   <div id="hud" class="hud hidden">
     <div class="hud-l">
       <div class="hearts" id="hearts" title="Kuch"></div>
-      <button class="pill" id="bWords">So'zlar katalogi<b id="wCount">0</b></button>
+      <button class="pill" id="bPractice">Mashqlar</button>
+      <button class="pill" id="bHome">Bosh sahifa</button>
+      <button class="pill" id="bWords">Lug‘at<b id="wCount">0</b></button>
       <button class="pill" id="bFeed">Fikr qoldirish</button>
       <button class="pill" id="bFull">Katta ekran</button>
     </div>
     <div class="obj" id="obj"></div>
     <div class="compass"><div class="ring"><div class="arrow" id="arrow"></div></div><div class="dist" id="dist"></div></div>
   </div>
-  <div id="hint" class="hidden">WASD yoki o'qlar: yurish. Shift: yugurish. Sichqoncha: shaharga bir marta bosing va atrofga qarang (Esc: kursorni qaytarish), g'ildirak: yaqinlashtirish. E: gaplashish.</div>
+  <div id="hint" class="hidden">WASD yoki o'qlar: yurish. Shift: yugurish. Sichqoncha: shaharga bir marta bosing va atrofga qarang (Esc: kursorni qaytarish), g'ildirak: yaqinlashtirish. E: gaplashish. M: mashqlar.</div>
   <div id="chat" class="hidden">
     <div class="c-head"><b id="cRoom">Shahar</b><span id="cOnline"></span><span class="sp"></span><button class="chip" id="cVoice" type="button">Ovoz</button><button class="chip" id="cToggle" type="button">Yig'ish</button><button class="chip" id="cExit" type="button">Chiqish</button></div>
     <div id="cVoiceBar" class="hidden"><button class="chip" id="cMic" type="button">Mikrofon: yoqiq</button><span id="cVoicePeers"></span></div>
@@ -253,6 +257,8 @@ h1 span{color:var(--gold)}
   <div id="ov" class="hidden"></div>
   <div id="toast" class="hidden"></div>
 </div>
+<script src="phrases.js"></script>
+<script src="city.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="bridge.js"></script>
 <script src="lib/GLTFLoader.js"></script>

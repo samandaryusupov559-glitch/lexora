@@ -47,3 +47,10 @@ Rules:
 - Yangi til: `defPack('Til', 'xx-XX', kalitlar[14], ui, k => ({ nodes: [10 ta [gap, to'g'ri, xato1, xato2]], idle: [4 ta [gap, javob]] }))`. Yangi mavzular (haftalik) hozircha faqat inglizcha `TOPICS` ga qo'shiladi.
 - Matnlar tilshunos tomonidan tekshirilmagan: ustoz ko'rib chiqishi kerak.
 - Build: `node check.js && python3 build.py ../index.html` (packs.js va world*.js avtomatik qo'shiladi).
+
+## Lexora City practice
+
+The built page also loads ../city.css, ../city.js, ../phrases.js, ../skyline.webp and ../places.webp. Keep those files alongside the generated page.
+Each group in phrases.js has eight situations and one column per language. Preserve the order of existing places, activities and phrases because progress is keyed by their indices.
+Slashes separate Japanese and Chinese word groups for the ordering exercise. The renderer removes these separators for speech, display and writing.
+Each location has a matching entry in game.js (stops) and a tile in the four-column image. Run node check.js from this folder when adding content.

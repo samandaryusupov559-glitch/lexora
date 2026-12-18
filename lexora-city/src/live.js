@@ -280,12 +280,29 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) anSen
 window.addEventListener('pagehide', () => anSend(true));
 
 /* ---- Ommaviy kirish (Lexoradan tashqarida): anonim Firebase hisobi, ko'prik shu sahifaning o'zida ishlaydi ---- */
-const PUB = { bridge: null, net: null };
-const PUB_LANGS = ['English', 'Russian', 'German', 'Turkish', 'Korean', 'Chinese', 'Japanese', 'Spanish'];
+const PUB = { bridge: null, net: null, connection: null, request: 0 };
+const city = createCity({
+  ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY, pack:()=>PACK, voice:speakLang,
+  embed:EMBED, ready:()=>!!renderer, online:ONLINE, catalog:LEX, toggleSave,
+  record(text,ok) {
+    const stats = S.stats[text] || (S.stats[text] = {ok:0,miss:0});
+    if (ok) stats.ok++; else stats.miss++;
+    persist();
+  }
+});
+$('#bPractice').addEventListener('click',()=>city.openGame(nearbyStop));
+$('#bHome').addEventListener('click',()=>{ if(S.mode==='play' && !LIVE.on) {
+  if(locked()) document.exitPointerLock();
+  showTitle();
+}});
+
 async function pubStart(name, lang) {
   try {
     if (typeof HJBridge === 'undefined') return false;
-    if (!PUB.net) { const m = await import('./net.js'); PUB.net = await m.connect(); }
+    const request=++PUB.request;
+    if(!PUB.connection) PUB.connection=import('./net.js').then(m=>m.connect()).catch(e=>{PUB.connection=null;throw e;});
+    PUB.net = await PUB.connection;
+    if(request!==PUB.request || lang!==PACK) return false;
     if (PUB.bridge) PUB.bridge.stop();
     PUB.bridge = HJBridge.start({ db: PUB.net.db, frame: () => ({ contentWindow: window }), user: { uid: PUB.net.uid, name, lang, anon: true }, hasPack: () => false, onBuy() {} });
     window.postMessage({ type: 'hj-ready' }, location.origin);
@@ -293,17 +310,25 @@ async function pubStart(name, lang) {
   } catch (e) { return false; }
 }
 async function joinPublic() {
-  const name = ($('#jName').value || '').trim().slice(0, 20) || 'Mehmon', lang = $('#jLang').value;
+  const name = ($('#jName').value || '').trim().slice(0, 20) || 'Mehmon', lang = PACK;
   store.set('hj_nick', name); store.set('hj_lang', lang); toast('Ulanmoqda...');
+  const button = $('[data-act=join]');
+  button.disabled = true;
   const ok = await pubStart(name, lang);
-  setTimeout(() => { if (ok && ONLINE()) enterLive(); else toast('Onlayn ulanish hozir mavjud emas. Missiyalarni yakka o\'ynang.'); }, 400);
+  if (!button.isConnected) return;
+  button.disabled = false;
+  setTimeout(() => { if (!button.isConnected) return; if (ok && ONLINE() && LX.lang === lang) enterLive(); else toast('Onlayn ulanish hozir mavjud emas. Missiyalarni yakka o\'ynang.'); }, 400);
 }
 if (!EMBED) {
   usePack(store.get('hj_lang', 'English'));
   document.addEventListener('change', e => {
     if (!e.target || e.target.id !== 'jLang') return;
     store.set('hj_lang', e.target.value); usePack(e.target.value);
-    const cb = document.querySelector('[data-act=catalog]'); if (cb) cb.textContent = "So'zlar katalogi (" + savedCount() + ')';
+    PK.items = null; PK.fc = PK.q = PK.score = 0;
+    if (PUB.bridge) { PUB.bridge.stop(); PUB.bridge=null; LX=null; }
+    city.home();
+    if (HOSTED) pubStart(store.get('hj_nick','Mehmon'),PACK);
   });
 }
+city.sync();
 if (!EMBED && HOSTED) pubStart(store.get('hj_nick', 'Mehmon'), store.get('hj_lang', 'English'));

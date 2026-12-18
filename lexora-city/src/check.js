@@ -25,3 +25,28 @@ for(const [nid,list] of Object.entries(TOPICS)){
 for(const k of Object.keys(LEX)) if(!used.has(k)) console.log('unused lex',k);
 for(const c of CHAPTERS){ if(!NPCS.find(n=>n.id===c.npc)){console.log('chapter npc missing',c.n);bad++;} }
 console.log('bad:',bad, 'keys ch1:',collectKeys(NPCS[0]).length,'words total',Object.keys(LEX).length);
+
+// The same scenarios drive the menu, the learning stops and the exercise modes.
+const {CITY_LANGS, CITY_LINES, CITY_PLACES}=new Function(
+  fs.readFileSync('../phrases.js','utf8')+';return {CITY_LANGS,CITY_LINES,CITY_PLACES};'
+)();
+const assert=require('node:assert/strict');
+assert.equal(bad,0);
+assert.equal(CITY_PLACES.length, CITY_LINES.length);
+assert.equal(CITY_LANGS.length,8);
+for (const [p,lines] of CITY_LINES.entries()) {
+  const location=CITY_PLACES[p][0];
+  assert.equal(lines.length,8,location);
+  for (const row of lines) {
+    assert.equal(row.length,CITY_LANGS.length+2,location);
+    assert(row.every(value=>value && value===value.trim()),location);
+    for (const value of row.slice(2)) {
+      assert(!value.includes('//') && !value.startsWith('/') && !value.endsWith('/'),value);
+      assert(value.replace(/[\p{P}\s]/gu,'').length>1,value);
+    }
+  }
+  for (let i=0;i<CITY_LANGS.length+2;i++) {
+    assert.equal(new Set(lines.map(row=>row[i].replaceAll('/',''))).size,8,location);
+  }
+}
+console.log(CITY_PLACES.length,'practice stops,',CITY_LINES.flat().length,'scenarios per language');

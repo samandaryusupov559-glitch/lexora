@@ -1,4 +1,26 @@
 /* ===== KATTA BINOLAR (daraxtlardan oldin) ===== */
+// Shaded pavements, crossings and mosaic rings around the central square.
+(function streets(){
+  const paving=M(0xe5d3b5), paint=M(0xfff1ce), tile=M(0x168f9b);
+  function strip(x,z,w,h,y,mat){
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,y,z);mesh.receiveShadow=true;scene.add(mesh);
+  }
+  for(const sign of [-1,1]){
+    for(const side of [-1,1]){
+      strip(5.15*sign,28*side,2.3,40,.032,paving);
+      strip(28*side,5.15*sign,40,2.3,.032,paving);
+    }
+    for(let j=-4;j<=4;j++){
+      strip(j*.84,sign*11,.48,1.7,.055,paint);
+      strip(sign*11,j*.84,1.7,.48,.055,paint);
+    }
+  }
+  for(const r of [3.9,4.45,8.9]){
+    const mesh=new THREE.Mesh(new THREE.RingGeometry(r,r+.18,64),tile);
+    mesh.rotation.x=-Math.PI/2;mesh.position.y=.056;scene.add(mesh);
+  }
+})();
 const rw = rng(2024);
 /* ---- katta binolar (halqa yo'ldan tashqarida) ---- */
 (function bigBuildings() {
