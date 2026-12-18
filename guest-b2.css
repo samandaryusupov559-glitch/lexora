@@ -405,3 +405,7 @@ body.b2-page #top{position:relative;z-index:6}
 @media(max-width:1000px){#main:has(.b2) .b2 .lx-previews{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#main:has(.b2) .b2 .lx-previews{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#main:has(.b2) .b2 .lx-preview{transition:none}#main:has(.b2) .b2 .lx-preview:hover{transform:none}}
+
+#main:has(.b2) .b2 .b2-city{margin:36px 0 0;display:flex;justify-content:center}
+#main:has(.b2) .b2 .b2-city-btn{background:var(--b2-brand);border:1px solid var(--b2-brand);color:var(--b2-on-brand);font-weight:700;border-radius:999px;padding:12px 24px}
+#main:has(.b2) .b2 .b2-city-btn:focus-visible{outline:3px solid var(--b2-brand);outline-offset:3px}
