@@ -388,3 +388,18 @@ body.b2-page #top{position:relative;z-index:6}
 #main:has(.b2) .b2[data-mode="night"] .b2-teach.lx-teach .tcard-go{color:#9DB6FF}
 #main:has(.b2) .b2 .b2-teach.lx-teach .lp-filter button{background:var(--b2-card);border:1px solid var(--b2-line-2);color:var(--b2-ink)}
 #main:has(.b2) .b2 .b2-teach.lx-teach .lp-filter button[aria-pressed="true"]{background:var(--b2-brand);border-color:var(--b2-brand);color:var(--b2-on-brand)}
+
+/* feature preview cards (05-10): one look in both modes */
+#main:has(.b2) .b2 .lx-previews{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+#main:has(.b2) .b2 .lx-preview{display:flex;flex-direction:column;min-width:0;background:var(--b2-card);border:1px solid var(--b2-line-2);border-radius:var(--b2-r-card);color:var(--b2-ink);box-shadow:none}
+#main:has(.b2) .b2 .lx-preview img{aspect-ratio:16/10;object-fit:cover;object-position:center top;border-bottom:1px solid var(--b2-line-2);background:#F0F2F6}
+#main:has(.b2) .b2 .lx-preview figcaption{display:flex;flex-direction:column;align-items:flex-start;flex:1;padding:22px 24px 26px;gap:0}
+#main:has(.b2) .b2 .lx-preview .lx-preview-index{font-size:14px;letter-spacing:0;font-weight:500;color:var(--b2-ink-3);margin-bottom:10px}
+#main:has(.b2) .b2 .lx-preview h3{font-family:var(--b2-f-display);font-weight:700;font-size:clamp(22px,2vw,26px);line-height:1.2;margin:0;color:var(--b2-ink-head);overflow-wrap:break-word}
+#main:has(.b2) .b2 .lx-preview p{font-size:15px;line-height:1.6;margin:10px 0 0;color:var(--b2-ink-2);max-width:none}
+#main:has(.b2) .b2 .lx-preview .btn{margin-top:auto;align-self:flex-start;background:var(--b2-brand);border:1px solid var(--b2-brand);color:var(--b2-on-brand);font-weight:700}
+#main:has(.b2) .b2 .lx-preview p+.btn{margin-top:18px}
+#main:has(.b2) .b2 .lx-preview .btn:hover{filter:brightness(1.1)}
+#main:has(.b2) .b2 .lx-preview .btn:focus-visible{outline:3px solid var(--b2-brand);outline-offset:3px}
+@media(max-width:1000px){#main:has(.b2) .b2 .lx-previews{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#main:has(.b2) .b2 .lx-previews{grid-template-columns:1fr}}
