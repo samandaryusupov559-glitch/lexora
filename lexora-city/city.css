@@ -213,12 +213,37 @@
 #chapterScene{display:none}
 #app.illustrated{background:linear-gradient(#0718366b,#071836ee),url(skyline.webp) center/cover}
 .illustrated #dlg{bottom:50%;transform:translate(-50%,50%);width:min(660px,95%);max-height:calc(100% - 22px);overflow:auto}
-.illustrated #chapterScene{display:flex;align-items:center;gap:15px;background:#dff2ff;padding:10px 20px}
-#chapterScene .lc-art{width:94px;flex:none;mix-blend-mode:multiply}
-#chapterScene small{display:block;color:#225fb0;font-weight:800}
+.illustrated #chapterScene{
+ display:flex;align-items:flex-end;gap:15px;background:#173755;color:white;
+ isolation:isolate;position:relative;overflow:hidden;flex:none;padding:16px 20px;
+ height:min(46vw,clamp(173px,31vh,280px));text-shadow:0 2px 6px #051831
+}
+.illustrated #chapterScene .lc-art{
+ position:absolute;top:0;left:0;width:100%;aspect-ratio:2;z-index:-2;
+ background-image:url(story-cast.webp);background-size:200% 200%;transform:translateY(-3%)
+}
+.illustrated #chapterScene::after{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(0deg,#051831ee,transparent 54%)
+}
+#chapterScene small{display:block;color:#ffdc85;font-weight:800}
+#dlg:is([data-portrait="1"],[data-portrait="2"],[data-portrait="3"],[data-portrait="4"]) .who .dot{
+ background-image:url(story-cast.webp);background-size:400% 200%;width:38px;height:38px;
+ box-shadow:0 0 0 2px #ffe4a4;background-position:16.67% 0%
+}
+#dlg:is([data-portrait="2"],[data-portrait="4"]) .who .dot{background-position-x:83.33%}
+#dlg:is([data-portrait="3"],[data-portrait="4"]) .who .dot{background-position-y:100%}
+@media(min-width:601px) and (max-height:735px){
+ .illustrated #chapterScene .lc-art{transform:translateY(-10%)}
+}
+@media(max-height:480px){
+ .illustrated #chapterScene{height:min(45vw,155px)}
+ .illustrated #chapterScene .lc-art{transform:translateY(-13%)}
+}
 #chapterScene strong{display:block;font:800 25px/1.1 var(--display)}
 .illustrated .hearts{background:transparent;border:none;box-shadow:none;backdrop-filter:none}
 .illustrated .hearts svg.off{fill:#b0bdd2}
+.illustrated .hearts svg{filter:drop-shadow(0 1px 4px #051831)}
 .illustrated .obj,.illustrated .compass,.illustrated #joy,.illustrated .pill{display:none}
 .illustrated #dlg .choices{flex-shrink:0;overflow:visible}
 .illustrated #dlg .log{min-height:125px}
@@ -226,8 +251,20 @@
 .illustrated .choice .k{background:#dfebff;color:#1e59b4;top:11px}
 .illustrated .choice:hover:not(:disabled){background:#e8f3ff}
 .illustrated .choice.wrong{background:#ffe8e1}
-@media(max-width:600px),(max-height:580px){.illustrated #chapterScene{gap:8px;padding:8px 12px}#chapterScene .lc-art{width:54px}#chapterScene strong{font-size:19px}.illustrated #dlg .log{min-height:90px}}
+@media(max-width:600px),(max-height:580px){.illustrated #chapterScene{gap:8px;padding:8px 12px}#chapterScene strong{font-size:19px}.illustrated #dlg .log{min-height:90px}}
 
 .illustrated #hud{display:none}
 #chapterScene .hearts{margin-left:auto;padding:0}
 @media(max-width:475px){#chapterScene .hearts svg{width:17px;height:17px}.lc-actions button{padding-inline:6px;font-size:13px}}
+
+/* Keep the central gateway visible above the player. */
+@media(min-width:1000px) and (min-height:551px){
+ .obj{left:14px;transform:none;width:min(35vw,400px)}
+ .hud-l{top:118px}
+ .live .hud-l{top:14px}
+}
+#bLight{display:flex;align-items:center;gap:8px}
+#bLight::before{content:"";width:13px;height:13px;border-radius:50%;background:#ffcf59;box-shadow:0 0 8px #ffb52d99}
+#bLight[data-mode="1"]::before{background:linear-gradient(#ff9782 55%,transparent 56% 68%,#ffad78 69%);box-shadow:none}
+#bLight[data-mode="2"]::before{box-shadow:inset 5px -2px #c3e6ff;background:none}
+#app.in-dlg #bLight,#app.illustrated #bLight{display:none}

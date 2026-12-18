@@ -13,6 +13,20 @@ function makeCar(color) {
   mk(carGeo.body, body, 0, 0.58, 0); mk(carGeo.cab, carGlass, 0, 1.08, -0.15); mk(carGeo.roof, body, 0, 1.36, -0.15);
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const w = mk(carGeo.wheel, carWheel, sx * 0.62, 0.32, sz * 0.8); w.rotation.z = Math.PI / 2; });
   [-1, 1].forEach(s => { mk(carGeo.lamp, carHead, s * 0.38, 0.62, 1.26); mk(carGeo.lamp, carTail, s * 0.38, 0.62, -1.26); });
+  if(scenery){
+    const trim = M(0xd5dbe2), rim = new THREE.CylinderGeometry(.175,.175,.035,10);
+    const bar = (mat,x,y,z,w,h,d) => mk(new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+    for(const a of [-1,1]){
+      for(const b of [-1,1])mk(rim,trim,a*.737,.32,b*.8).rotation.z=Math.PI/2;
+      bar(trim,0,.399,a*1.25,1.16,.09,.07);
+      bar(body,a*.51,1.07,-.28,.04,.5,.085);
+      bar(body,a*.57,.97,.34,.195,.105,.15);
+      for(const b of [-1,1])bar(body,a*.485,1.09,b*.61-.15,.085,.5,.09);
+    }
+    bar(carWheel,0,.61,1.255,.42,.19,.035);
+    bar(trim,0,.6,-1.26,.37,.142,.035);
+    scenery.batch(g,true);
+  }
   return g;
 }
 function loopPos(h, s) {                        // kvadrat halqa bo'ylab (soat miliga qarshi)
@@ -103,7 +117,7 @@ function resDef(r) {            // suhbat daraxti: tanlangan tilda qisqa salomla
 function worldUpdate(dt) {
   /* quyosh va soyalar o'yinchi bilan birga ko'chadi */
   if (!worldUpdate.sunInit) { scene.add(sun.target); worldUpdate.sunInit = true; }
-  sun.target.position.set(player.pos.x, 0, player.pos.z); sun.position.set(player.pos.x + 40, 32, player.pos.z + 26);
+  sun.target.position.set(player.pos.x, 0, player.pos.z); sun.position.copy(sun.target.position).add(sunOffset);
 
   /* mashinalar: oldidagi mashina yoki odam bo'lsa sekinlashadi */
   const blockers = RES.map(r => r.pos).concat([player.pos]);
@@ -128,7 +142,7 @@ function worldUpdate(dt) {
 
   /* aholi */
   const inDlg = S.mode === 'dialog' && D ? D.npc : null;
-  RES.forEach(r => { const d = Math.hypot(r.pos.x - player.pos.x, r.pos.z - player.pos.z); r.label.visible = d < 14 && S.mode !== 'title'; tickBubble(r.root, dt); });
+  RES.forEach(r => { const d = Math.hypot(r.pos.x - player.pos.x, r.pos.z - player.pos.z); r.root.visible = d < 57; r.label.visible = d < 8 && S.mode === 'play' && inView(r.pos); tickBubble(r.root, dt); });
   LANES.forEach(ln => {
     const A = ln.res[0], B = ln.res[1], dir = Math.sign(ln.b - ln.a), bothFrozen = ln.res.some(r => r === inDlg);
     if (!bothFrozen) ln.timer -= dt;
