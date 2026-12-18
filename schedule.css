@@ -1,0 +1,61 @@
+/* Lesson schedule card (home page of teachers and students) */
+.sc-card{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,var(--sheet),var(--sheet-2));box-shadow:0 18px 40px -26px rgba(20,33,61,.45),0 2px 0 rgba(255,255,255,.35) inset;padding:22px 22px 18px;margin:0 0 20px}
+.sc-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--blue),var(--coral) 55%,var(--warn))}
+.sc-card [hidden]{display:none!important}
+.sc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.sc-eyebrow{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pen)}
+.sc-head h2{margin:2px 0 4px;font-size:1.45rem;letter-spacing:-.01em;color:var(--ink)}
+.sc-head p{margin:0;color:var(--ink-2);font-size:.92rem;max-width:56ch}
+.sc-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--sheet)}
+.sc-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.95rem;min-width:620px}
+.sc-table th{position:sticky;top:0;text-align:left;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700;padding:11px 14px;background:var(--sheet-2);border-bottom:1px solid var(--line)}
+.sc-table td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--ink)}
+.sc-table tbody tr:last-child td{border-bottom:0}
+.sc-table tbody tr{transition:background .18s}
+.sc-table tbody tr:hover{background:var(--sheet-2)}
+.sc-d b,.sc-n b{display:block;font-weight:700}
+.sc-d small,.sc-t small,.sc-n small{display:block;color:var(--ink-3);font-size:.78rem;margin-top:2px}
+.sc-time{display:inline-block;font-weight:800;font-size:1.05rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:999px;background:var(--blue-soft);color:var(--blue)}
+.sc-was{color:var(--warn)!important;text-decoration:line-through;text-decoration-color:rgba(141,92,14,.5)}
+.sc-s{white-space:nowrap;text-align:right}
+.sc-chip{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;padding:4px 10px;border-radius:999px;margin-left:6px;background:var(--sheet-3);color:var(--ink-2)}
+.sc-chip.is-soon{background:var(--blue-soft);color:var(--blue)}
+.sc-chip.is-done{opacity:.7}
+.sc-chip.is-chg{background:var(--warn-soft);color:var(--warn);box-shadow:0 0 0 1px rgba(141,92,14,.25) inset}
+.sc-chip.is-live{background:var(--ok-soft);color:var(--ok)}
+.sc-chip.is-live i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(44,118,80,.55);animation:scPulse 1.6s infinite}
+@keyframes scPulse{70%{box-shadow:0 0 0 8px rgba(44,118,80,0)}100%{box-shadow:0 0 0 0 rgba(44,118,80,0)}}
+.sc-row.is-past td{opacity:.55}
+.sc-row.is-live{background:linear-gradient(90deg,var(--ok-soft),transparent 70%)}
+.sc-row.is-changed td:first-child{box-shadow:3px 0 0 var(--warn) inset}
+.sc-ed{margin-left:6px}
+.sc-empty{display:grid;place-items:center;gap:6px;text-align:center;padding:30px 12px;border:1px dashed var(--line);border-radius:16px;color:var(--ink-2)}
+.sc-empty span{font-size:2rem}.sc-empty p{margin:0}
+.sc-all{margin-top:14px}
+.sc-all summary{cursor:pointer;font-weight:700;color:var(--blue);font-size:.9rem}
+.sc-all ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.sc-all li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--sheet)}
+.sc-all li small{display:block;color:var(--ink-3);font-size:.8rem}
+.sc-acts{display:flex;gap:6px}
+/* editor dialog */
+.sc-seg{display:flex;gap:6px}.sc-seg .btn[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sc-days{display:flex;gap:6px;flex-wrap:wrap}
+.sc-day{min-width:46px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-weight:700;cursor:pointer}
+.sc-day[aria-pressed="true"]{background:var(--pen);border-color:var(--pen);color:#fff}
+.sc-who{display:grid;gap:6px;max-height:210px;overflow:auto;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sheet)}
+.sc-who label{display:flex;gap:8px;align-items:center}
+/* phones: each lesson becomes a card */
+@media (max-width:700px){
+  .sc-card{padding:18px 14px 14px;border-radius:18px}
+  .sc-scroll{border:0;background:transparent;overflow:visible}
+  .sc-table{min-width:0;display:block}
+  .sc-table thead{display:none}
+  .sc-table tbody{display:grid;gap:10px}
+  .sc-table tr{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--sheet)}
+  .sc-table td{display:block;padding:0;border:0}
+  .sc-d{grid-column:1;grid-row:1}.sc-t{grid-column:2;grid-row:1;text-align:right}
+  .sc-n{grid-column:1/-1;grid-row:2}.sc-w{grid-column:1;grid-row:3;color:var(--ink-2)}
+  .sc-s{grid-column:2;grid-row:3;text-align:right}
+  .sc-row.is-changed td:first-child{box-shadow:none}.sc-row.is-changed{box-shadow:3px 0 0 var(--warn) inset}
+}
+@media (prefers-reduced-motion:reduce){.sc-chip.is-live i{animation:none}}

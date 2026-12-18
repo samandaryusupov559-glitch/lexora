@@ -1853,6 +1853,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-all.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
+<link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -2746,6 +2747,114 @@ function entryCard(e, teacher=true){
   </button>`;
 }
 // the teacher's Homework page has two tabs: the homework they give, and the entries students sent in to be marked
+/* ---------------- lesson schedule: lessonPlan/{tid} = {tid, items:[{id,title,kind,days,date,time,dur,uids,was,changedAt}], uids, upd} ---------------- */
+const SC_ORDER=[1,2,3,4,5,6,0];
+const scDay=(d,o)=>dloc(new Date(2024,0,7+d),{weekday:o||'short'});
+const scKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function scWhen(x){
+  if(!x) return '';
+  if(x.kind==='once' && x.date) return dloc(parseDate(x.date),{weekday:'short',day:'numeric',month:'short'})+' · '+x.time;
+  return SC_ORDER.filter(d=>(x.days||[]).includes(d)).map(d=>scDay(d)).join(', ')+' · '+x.time;
+}
+function scItems(){
+  if(S.mode==='teacher') return (S.myPlan?.items||[]).map(it=>({...it, tid:myTid()}));
+  return Object.values(S.stPlans||{}).flatMap(p=>(p.items||[]).filter(it=>(it.uids||[]).includes(S.uid)).map(it=>({...it, tid:p.tid})));
+}
+function scOcc(items, days){
+  const out=[], now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  for(let i=0;i<days;i++){
+    const d=new Date(t0); d.setDate(t0.getDate()+i); const key=scKey(d);
+    for(const it of items){
+      const hit = it.kind==='once' ? it.date===key : (it.days||[]).includes(d.getDay());
+      if(!hit || !/^\d{1,2}:\d{2}$/.test(it.time||'')) continue;
+      const [h,m]=it.time.split(':').map(Number), start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m);
+      out.push({it, d, key, i, start:start.getTime(), end:start.getTime()+(it.dur||60)*60000});
+    }
+  }
+  return out.sort((a,b)=>a.start-b.start);
+}
+const scEnd = ms => { const e=new Date(ms); return pad(e.getHours())+':'+pad(e.getMinutes()); };
+const scFresh = it => !!it.changedAt && Date.now()-it.changedAt < 7*864e5;
+function scCard(){
+  const teacher=S.mode==='teacher', items=scItems(), occ=scOcc(items,7), now=Date.now();
+  const names=teacher ? Object.fromEntries(myStudentList().map(x=>[x.uid,x.name])) : {};
+  const rows=occ.map(o=>{
+    const it=o.it, live=now>=o.start && now<o.end, done=now>=o.end;
+    const dayTag = o.i===0 ? tr('sc.today') : o.i===1 ? tr('sc.tomorrow') : '';
+    const state = done ? `<span class="sc-chip is-done">${tr('sc.done')}</span>` : live ? `<span class="sc-chip is-live"><i></i>${tr('sc.now')}</span>` : dayTag ? `<span class="sc-chip is-soon">${dayTag}</span>` : '';
+    const chg = scFresh(it) ? `<span class="sc-chip is-chg" title="${esc(tr('sc.was',{when:scWhen(it.was)}))}">${tr('sc.changed')}</span>` : '';
+    const who = teacher ? ((it.uids||[]).length===1 ? esc(names[it.uids[0]]||'–') : tr('sc.n',{n:(it.uids||[]).length})) : esc(tName(it.tid));
+    return `<tr class="sc-row${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}">
+      <td class="sc-d" data-l="${esc(tr('sc.colDay'))}"><b>${esc(cap(dloc(o.d,{weekday:'short'})))}</b><small>${esc(dloc(o.d,{day:'numeric',month:'short'}))}</small></td>
+      <td class="sc-t" data-l="${esc(tr('sc.colTime'))}"><span class="sc-time num">${esc(it.time)}</span><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></td>
+      <td class="sc-n" data-l="${esc(tr('sc.colLesson'))}"><b>${esc(it.title||'')}</b>${chg?`<small class="sc-was">${esc(tr('sc.was',{when:scWhen(it.was)}))}</small>`:''}</td>
+      <td class="sc-w" data-l="${esc(tr(teacher?'sc.colWho':'sc.colTeacher'))}">${who}</td>
+      <td class="sc-s" data-l="${esc(tr('sc.colState'))}">${chg}${state}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</td></tr>`;
+  }).join('');
+  const table = rows ? `<div class="sc-scroll"><table class="sc-table"><thead><tr><th>${tr('sc.colDay')}</th><th>${tr('sc.colTime')}</th><th>${tr('sc.colLesson')}</th><th>${tr(teacher?'sc.colWho':'sc.colTeacher')}</th><th>${tr('sc.colState')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : `<div class="sc-empty"><span aria-hidden="true">🗓</span><p>${tr(teacher?'sc.emptyT':'sc.emptyS')}</p></div>`;
+  const all = teacher && items.length ? `<details class="sc-all"><summary>${tr('sc.all',{n:items.length})}</summary><ul>${items.map(it=>`<li><span><b>${esc(it.title||'')}</b><small>${esc(scWhen(it))} · ${tr('sc.n',{n:(it.uids||[]).length})}</small></span><span class="sc-acts"><button class="btn ghost sm" data-act="sc-edit" data-id="${esc(it.id)}">${tr('sc.edit')}</button><button class="btn ghost sm" data-act="sc-del" data-id="${esc(it.id)}">${tr('sc.del')}</button></span></li>`).join('')}</ul></details>` : '';
+  return `<section class="sc-card section" id="sc-card" aria-label="${esc(tr('sc.title'))}">
+    <div class="sc-head"><div><span class="sc-eyebrow">${tr('sc.eyebrow')}</span><h2>${tr('sc.title')}</h2><p>${tr(teacher?'sc.subT':'sc.subS')}</p></div>
+    ${teacher?`<button class="btn pen" data-act="sc-edit" data-id="">+ ${tr('sc.add')}</button>`:''}</div>${table}${all}</section>`;
+}
+setInterval(()=>{ const el=document.getElementById('sc-card'); if(el && !S.dlg && typeof scCard==='function'){ try{ el.outerHTML=scCard(); }catch(e){} } }, 60000);
+function scEdit(id){
+  const cur=(S.myPlan?.items||[]).find(x=>x.id===id) || null;
+  const it=cur || {kind:'weekly', days:[], time:'', dur:80, uids:[], title:''};
+  const studs=myStudentList(), groups=myGroups().filter(g=>(g.members||[]).length);
+  S.scDraft={id:cur?cur.id:'', kind:it.kind||'weekly', days:[...(it.days||[])], uids:new Set(it.uids||[])};
+  showDlg(`<form id="sc-form" novalidate>${dlgHead(tr('sc.eyebrow'), tr(cur?'sc.hEdit':'sc.hNew'))}
+    <div class="dlg-body">
+      <label class="field"><span>${tr('sc.fTitle')}</span><input class="inp" id="sc-title" maxlength="80" value="${esc(it.title||'')}" placeholder="${esc(tr('sc.fTitleP'))}"></label>
+      <div class="sc-seg" role="group">${['weekly','once'].map(k=>`<button type="button" class="btn sm" data-act="sc-kind" data-k="${k}" aria-pressed="${S.scDraft.kind===k}">${tr('sc.'+k)}</button>`).join('')}</div>
+      <div class="field" id="sc-days-f" ${S.scDraft.kind==='once'?'hidden':''}><span>${tr('sc.fDays')}</span><div class="sc-days">${SC_ORDER.map(d=>`<button type="button" class="sc-day" data-act="sc-day" data-d="${d}" aria-pressed="${S.scDraft.days.includes(d)}">${esc(cap(scDay(d)))}</button>`).join('')}</div></div>
+      <label class="field" id="sc-date-f" ${S.scDraft.kind==='once'?'':'hidden'}><span>${tr('sc.fDate')}</span><input class="inp" id="sc-date" type="date" value="${esc(it.date||todayStr())}"></label>
+      <div class="lg-2"><label class="field"><span>${tr('sc.fTime')}</span><input class="inp" id="sc-time" type="time" value="${esc(it.time||'')}"></label>
+      <label class="field"><span>${tr('sc.fDur')}</span><input class="inp" id="sc-dur" type="number" min="15" max="240" step="5" value="${it.dur||80}"></label></div>
+      <div class="field"><span>${tr('sc.fWho')}</span>
+        ${groups.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">${groups.map(g=>`<button type="button" class="btn sm" data-act="sc-grp" data-id="${esc(g.id)}">+ ${esc(g.name)}</button>`).join('')}</div>`:''}
+        <div class="sc-who">${studs.length?studs.map(s=>`<label><input type="checkbox" class="sc-st" data-uid="${esc(s.uid)}" ${S.scDraft.uids.has(s.uid)?'checked':''}> ${esc(s.name)}</label>`).join(''):`<em>${tr('sc.fNoSt')}</em>`}</div></div>
+      <div class="notice" id="sc-err" hidden></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button type="button" class="btn pen" data-act="sc-save">${tr('save')}</button></div></form>`);
+}
+async function scWrite(items, note){
+  const tid=myTid(), uids=[...new Set(items.flatMap(x=>x.uids||[]))];
+  await S.db.doc('lessonPlan/'+tid).set({tid, items, uids, upd:Date.now()});
+  if(note) toast(note);
+}
+async function scSave(b){
+  const D=S.scDraft, err=m=>{ const e=$('#sc-err'); e.textContent=m; e.hidden=false; };
+  const title=$('#sc-title').value.trim(), time=$('#sc-time').value, dur=Math.max(15,Math.min(240,+$('#sc-dur').value||60));
+  const uids=[...document.querySelectorAll('.sc-st:checked')].map(x=>x.dataset.uid), date=$('#sc-date').value;
+  if(!title) return err(tr('sc.errTitle'));
+  if(D.kind==='weekly' && !D.days.length) return err(tr('sc.errDays'));
+  if(D.kind==='once' && !date) return err(tr('sc.errDate'));
+  if(!/^\d{1,2}:\d{2}$/.test(time)) return err(tr('sc.errTime'));
+  if(!uids.length) return err(tr('sc.errWho'));
+  const list=clone(S.myPlan?.items||[]), old=list.find(x=>x.id===D.id);
+  const it={id:old?old.id:newId(), title, kind:D.kind, days:D.kind==='weekly'?[...D.days].sort():[], date:D.kind==='once'?date:'', time, dur, uids};
+  let changed=false;
+  if(old){
+    changed = old.time!==it.time || old.kind!==it.kind || old.date!==it.date || JSON.stringify(old.days)!==JSON.stringify(it.days);
+    if(changed){ it.was={kind:old.kind, days:old.days||[], date:old.date||'', time:old.time}; it.changedAt=Date.now(); }
+    else { if(old.was) it.was=old.was; if(old.changedAt) it.changedAt=old.changedAt; }
+  }
+  const next = old ? list.map(x=>x.id===old.id?it:x) : [...list, it];
+  b.disabled=true;
+  try{ await scWrite(next, tr('sc.saved')); closeDlg(); }catch(e){ b.disabled=false; return dbErr(e); }
+  if(!old || changed){
+    const ids=[...new Set([...uids, ...(old?old.uids||[]:[])])];
+    notify('sched', ids, ()=>({subject: tr(old?'sc.emChg':'sc.emNew',{t:title}), kicker:tr('sc.emK'),
+      lines:[tr('sc.emNow',{when:scWhen(it)}), old&&it.was?tr('sc.emWas',{when:scWhen(it.was)}):''], btn:tr('sc.emBtn'), href:siteUrl()})).catch(()=>{});
+  }
+}
+async function scDelete(id){
+  const list=clone(S.myPlan?.items||[]), it=list.find(x=>x.id===id); if(!it || !confirm(tr('sc.delQ'))) return;
+  try{ await scWrite(list.filter(x=>x.id!==id), tr('sc.deleted')); }catch(e){ return dbErr(e); }
+  notify('sched', it.uids||[], ()=>({subject:tr('sc.emDel',{t:it.title}), kicker:tr('sc.emK'), lines:[scWhen(it)], btn:tr('sc.emBtn'), href:siteUrl()})).catch(()=>{});
+}
 function vTeacherHome(){
   const me = S.team?.[S.role==='staff'?S.staffTid:MAIN_TID];
   const first = ((me?.name||'').split(' ')[0])||'';
@@ -2755,6 +2864,7 @@ function vTeacherHome(){
       <div class="th-hero-actions"><button class="btn" data-act="go" data-v="students">${tr('nav.students')}</button><button class="btn pen" data-act="hw-edit">+ ${tr('hw.add')}</button></div></div>
     ${kitoHome()}
     ${typeof teacherDash==='function'?teacherDash():''}
+    ${scCard()}
     ${trials?`<div class="notice info sx-note row" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><span>${tr('th.trialN',{n:trials})}</span><button class="btn sm pen" data-act="go" data-v="students">${tr('sx.open')}</button></div>`:''}
     ${waiting.length?`<section class="section th-priority"><div class="th-section-head"><div><span class="th-eyebrow">${tr('th.priority')}</span><h2>${tr('th.waitH')}</h2></div><button class="btn ghost sm" data-act="go" data-v="inbox">${tr('th.open')}</button></div><div class="list">${waiting.slice(0,4).map(e=>entryCard(e)).join('')}</div></section>`:''}
     ${thBoard()}`;
@@ -6201,7 +6311,7 @@ function startCentre(role){
     col('teacherBookings','teacherBookings');
     col('privContact','privC');
     col('leads','leads', asgSoon); col('leaves','leaves', ()=>setTimeout(finishLeaves, 1500)); col('dm','dms'); col('gchat','gchats', asgSoon); one('centre/assign','asgCfg',{}, asgSoon); col('staffReq','sreq'); col('teacherPriv','tpriv'); col('applications','apps');
-    col('enroll','enrolls'); col('enrollStatus','enrollSt'); col('roster','rosters'); col('live','lives'); col('torders','torders'); one('site/promo','promo',{});
+    one('lessonPlan/'+MAIN_TID,'myPlan',{items:[]}); col('enroll','enrolls'); col('enrollStatus','enrollSt'); col('roster','rosters'); col('live','lives'); col('torders','torders'); one('site/promo','promo',{});
     col('referralAccounts','referralAccounts'); col('freeTrials','freeTrials');
     col('promoCodes','promoCodes'); col('promoClaims','promoClaims');
     one('groups/'+MAIN_TID,'myGroups',null); col('homework','hw'); col('hwFor','hwFor'); col('exams','exams'); one('examList/main','examList',{items:{}}, exBoardSync); col('examOrders','exOrders'); col('examAccess','exAcc'); col('examRuns','exRuns', ()=>{ exBoardSync(); ratingScheduleSync(); }); col('stCrit','stCrit', ratingScheduleSync); col('tCrit','tCrit'); one('board/exams','exBoard',null); startClub(); col('library','lib'); one('centre/upload','upCfg',null);
@@ -6213,7 +6323,7 @@ function startCentre(role){
     where1('teacherBookings','tid',t,'teacherBookings');
     where1('dm','tid',t,'dms'); where1('gchat','tid',t,'gchats');
     one('centre/offers','offers',{items:[]}); one('staffReq/'+t,'mySreq',null); one('teacherPriv/'+t,'myTPriv',null);
-    one('roster/'+t,'myRoster',null); one('live/'+t,'myLive',null); where1('torders','tid',t,'torders'); one('groups/'+t,'myGroups',null); where1('homework','tid',t,'hw'); col('hwFor','hwFor'); where1('exams','tid',t,'exams'); one('examList/main','examList',{items:{}}); col('examRuns','exRuns'); col('stCrit','stCrit'); startClub(); startLib(); one('centre/upload','upCfg',null);
+    one('roster/'+t,'myRoster',null); one('lessonPlan/'+t,'myPlan',{items:[]}); one('live/'+t,'myLive',null); where1('torders','tid',t,'torders'); one('groups/'+t,'myGroups',null); where1('homework','tid',t,'hw'); col('hwFor','hwFor'); where1('exams','tid',t,'exams'); one('examList/main','examList',{items:{}}); col('examRuns','exRuns'); col('stCrit','stCrit'); startClub(); startLib(); one('centre/upload','upCfg',null);
     S.unsubs.push(S.db.collection('leads').where('tid',t).onSnapshot(q=>{ const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.leads=o; refreshAny(); }, quiet));
   }
   if(role==='student'){
@@ -6221,6 +6331,7 @@ function startCentre(role){
     where1('promoClaims','uid',S.uid,'myPromoClaims');
     one('lessons/'+S.uid,'myLessons',null); one('site/promo','promo',null); one('hwFor/'+S.uid,'myHw',null); one('examList/main','examList',{items:{}}); one('examAccess/'+S.uid,'myExAcc',null); one('examOrders/'+S.uid,'myExOrd',null); where1('examRuns','uid',S.uid,'myRuns'); one('board/exams','exBoard',null); one('stCrit/'+S.uid,'myStCrit',null); one('tCrit/'+S.uid,'myTCrit',null);
     one('liveFor/'+S.uid,'myLiveFor',null); startClub(); startLib();
+    S.unsubs.push(S.db.collection('lessonPlan').where('uids','array-contains',S.uid).onSnapshot(q=>{ const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.stPlans=o; refreshAny(); }, ()=>{ S.stPlans={}; }));
     one('enroll/'+S.uid,'myEnroll',null); one('enrollStatus/'+S.uid,'myEnrollSt',null, studentWatches); where1('torders','uid',S.uid,'myTorders');
     // the chosen teacher's Meet link follows the journal (it can only be read once the journal exists)
     S.unsubs.push(S.db.doc('journals/'+S.uid).onSnapshot(s=>{
@@ -8818,6 +8929,7 @@ function vHome(){
       <button class="btn" data-act="new-entry">${I.pen} ${wroteToday?tr('home.another'):tr('home.today')}</button></div>
     <div class="prompt-card"><span class="label">${tr('home.prompt')}</span>${S.prompt?.text?`<q>${esc(S.prompt.text)}</q><button class="btn sm" style="align-self:flex-start;margin-top:auto" data-act="new-entry" data-prompt="1">${tr('home.about')}</button>`:`<p class="muted">${tr('home.noPrompt')}</p>`}</div>
   </div>
+  ${scCard()}
   ${weekCard}
   ${kitoHome(ents.find(e=>e.date===todayStr())?.mood)}
   ${homeDash()}
@@ -9026,6 +9138,12 @@ document.addEventListener('click', async ev => {
   if(!b) return;
   const act=b.dataset.act, R=S.review;
   switch(act){
+    case 'sc-edit': scEdit(b.dataset.id); break;
+    case 'sc-del': scDelete(b.dataset.id); break;
+    case 'sc-save': scSave(b); break;
+    case 'sc-kind': { const D=S.scDraft; if(!D) break; D.kind=b.dataset.k; document.querySelectorAll('[data-act="sc-kind"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===D.kind))); $('#sc-days-f').hidden=D.kind==='once'; $('#sc-date-f').hidden=D.kind!=='once'; break; }
+    case 'sc-day': { const D=S.scDraft; if(!D) break; const d=+b.dataset.d; D.days = D.days.includes(d) ? D.days.filter(x=>x!==d) : [...D.days,d]; b.setAttribute('aria-pressed',String(D.days.includes(d))); break; }
+    case 'sc-grp': { const g=myGroups().find(x=>x.id===b.dataset.id); const ok=new Set(myStudentList().map(x=>x.uid)); document.querySelectorAll('.sc-st').forEach(x=>{ if((g?.members||[]).includes(x.dataset.uid) && ok.has(x.dataset.uid)) x.checked=true; }); break; }
     case 'zero-exit': S.zeroRun=null; window.speechSynthesis?.cancel?.(); renderMain(); break;
     case 'zero-open': if(S.mode==='student' && zeroCanOpen(S.myProfile?.learnZero,b.dataset.id)){S.zeroRun={id:b.dataset.id,i:-1,answers:[],selected:null,showSound:false};renderMain();} break;
     case 'zero-begin': if(S.zeroRun){S.zeroRun.i=0;renderMain();} break;

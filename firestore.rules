@@ -429,6 +429,17 @@ service cloud.firestore {
       allow write: if isTeacher()
         || (isStaff() && staffTid() == tid && request.resource.data.keys().hasOnly(['on', 'at', 'until', 'url', 'to', 'label']));
     }
+    // The weekly lesson timetable of one teacher. "uids" lists the students who are in at least one lesson, so each of
+    // them reads the document through a query on their own uid. Only the owner and that teacher write it.
+    match /lessonPlan/{tid} {
+      allow read: if isTeacher() || (isStaff() && staffTid() == tid)
+        || (signedIn() && resource != null && request.auth.uid in resource.data.uids);
+      allow write: if (isTeacher() || (isStaff() && staffTid() == tid))
+        && request.resource.data.keys().hasOnly(['tid', 'items', 'uids', 'upd'])
+        && request.resource.data.tid == tid
+        && request.resource.data.items is list && request.resource.data.items.size() <= 200
+        && request.resource.data.uids is list && request.resource.data.uids.size() <= 500;
+    }
     // The lesson link for one student, per teacher. Only that student reads it; a teacher writes only their own key,
     // and only for their own students (journal teacher or confirmed extra lessons).
     match /liveFor/{uid} {

@@ -115,6 +115,12 @@ await t("staff changes another teacher's link for a student", setDoc(doc(DIL,'li
 await t('student reads own lesson link', getDoc(doc(SAM,'liveFor/sam')), true);
 await t("student reads someone else's lesson link", getDoc(doc(OLD,'liveFor/sam')), false);
 await t('student writes a lesson link', setDoc(doc(SAM,'liveFor/sam'),{x:{on:true}},{merge:true}), false);
+await t('staff writes own lesson plan', setDoc(doc(DIL,'lessonPlan/t-dil'),{tid:'t-dil', items:[{id:'a', title:'IELTS', time:'18:00'}], uids:['sam'], upd:1}), true);
+await t("staff writes another teacher's lesson plan", setDoc(doc(DIL,'lessonPlan/main'),{tid:'main', items:[], uids:[], upd:1}), false);
+await t('owner writes the main lesson plan', setDoc(doc(OWN,'lessonPlan/main'),{tid:'main', items:[], uids:['sam'], upd:1}), true);
+await t('student reads own lesson plan by query', getDocs(query(collection(SAM,'lessonPlan'), where('uids','array-contains','sam'))), true);
+await t('student reads all lesson plans', getDocs(collection(SAM,'lessonPlan')), false);
+await t('student writes a lesson plan', setDoc(doc(SAM,'lessonPlan/t-dil'),{tid:'t-dil', items:[], uids:['sam'], upd:1}), false);
 await t('staff saves own groups', setDoc(doc(DIL,'groups/t-dil'),{list:[{id:'g',name:'A',members:['sam']}]}), true);
 await t('staff reads other groups', getDoc(doc(DIL,'groups/main')), false);
 await t('student reads groups', getDoc(doc(SAM,'groups/t-dil')), false);
