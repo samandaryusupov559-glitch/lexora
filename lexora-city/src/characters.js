@@ -170,11 +170,15 @@ function buildChar(options){
   const thin=o.earrings||o.hairStyle==='long'||o.hairStyle==='bun';
   const iris=role==='elena'?0x278787:role==='leo'?0xb87535:0x814120;
   for(const s of sides){
-    oval(head,skin,s*.555,-.076,-.004,.105,.132,.108,-s*.155);
-    oval(head,blend(skin,0x9c3834,.42),s*.579,-.076,.081,.051,.069,.023);
+    const covered=o.hairStyle==='long'||o.hairStyle==='bob';
+    if(!covered){
+      oval(head,skin,s*.555,-.076,-.004,.105,.132,.108,-s*.155);
+      oval(head,blend(skin,0x9c3834,.42),s*.579,-.076,.081,.051,.069,.023);
+    }
     if(o.earrings){
-      circle(head,gold,s*.574,-.208,.068,.049,.014);
-      oval(head,cream,s*.574,-.159,.096,.028,.028,.026);
+      const front=covered ? .236 : .068;
+      circle(head,gold,s*.574,-.208,front,.049,.014);
+      oval(head,cream,s*.574,-.159,front+.016,.028,.028,.026);
     }
     oval(head,blush,s*.338,-.164,.42,.092,.041,.022,s*.105,0,s*.52);
     const ex=s*.217;
@@ -211,7 +215,7 @@ function buildChar(options){
   const style=o.hairStyle||'short', capped=o.hat && o.hat!=='phones';
   if(style!=='bald'){
     oval(head,hair,0,.132,-.142,.594,capped ? .46 : .547,.459);
-    oval(head,hair,0,.36,-.018,.596,capped ? .186 : .349,.557);
+    oval(head,hair,0,capped ? .351 : .36,-.018,.596,capped ? .15 : .349,.557);
     for(const s of sides){
       oval(head,hair,s*.506,.147,.138,.099,.242,.144,s*.094);
       if(style==='long'||style==='bob'){
@@ -228,6 +232,12 @@ function buildChar(options){
         oval(head,i%2?strand:hair,i*.191,long?-.533:-.144,-.625-pull+Math.abs(i)*.054,.156,long ? .69 : .473,.132,i*.034,long ? .26 : 0);
       }
     }
+    if(capped&&style==='ponytail'){
+      oval(head,deep,0,-.141,-.499,.197,.136,.178);
+      oval(head,hair,.067,-.43,-.666,.211,.33,.176,.27);
+      oval(head,hair,.164,-.727,-.724,.19,.256,.179,.32);
+    }
+    if(capped&&style==='bun')oval(head,hair,0,-.21,-.545,.266,.232,.261);
     if((style==='ponytail'||style==='bun') && !capped){
       oval(head,deep,0,.458,-.463,.255,.221,.225);
       if(style==='bun'){
