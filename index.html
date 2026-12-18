@@ -2969,7 +2969,7 @@ function vStudent(){
     ${(p.about||p.goal||p.city||p.interests)?`<section class="card sp-view"><h3>${tr('sp.view')}</h3><dl>${[['sp.city',p.city],['sp.goal',p.goal],['sp.interests',p.interests]].filter(x=>x[1]).map(([k,v])=>`<div><dt>${tr(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${p.about?`<p class="sp-about">${esc(p.about)}</p>`:''}</section>`:''}
     <div class="stats"><div class="stat"><b>${st.entries}</b><span>${tr('k.entries')}</span></div><div class="stat"><b>${st.words.toLocaleString()}</b><span>${tr('k.words')}</span></div><div class="stat"><b>${fmtBand(st.latest)}</b><span>${tr('k.latest')}</span></div><div class="stat"><b>${st.waiting}</b><span>${tr('k.waiting')}</span></div></div>
     <div class="grid2 section"><div class="card"><h3>${tr('stu.trend')}</h3>${bandChart(st.pts)}</div><div class="card"><h3>${tr('stu.recur')}</h3>${errorBars(st.errs)}</div></div>
-    <section class="card section" style="padding:18px 20px"><h3>${tr('stu.assignLevel')}</h3><p class="small muted" style="margin:4px 0 12px">${tr('stu.assignLevelP')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><select class="inp" id="stu-level" style="max-width:260px" aria-label="${tr('stu.assignLevel')}"><option value="0" ${p.level==='0'?'selected':''}>${tr('stu.levelZero')}</option>${LEVELS.map(l=>`<option value="${l}" ${p.level===l?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm primary" data-act="stu-level-save" data-sid="${esc(sid)}">${tr('stu.levelSave')}</button></div></section>
+    <section class="card section" style="padding:18px 20px"><h3>${tr('stu.assignLevel')}</h3><p class="small muted" style="margin:4px 0 12px">${tr('stu.assignLevelP')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><select class="inp" id="stu-level" style="max-width:260px" aria-label="${tr('stu.assignLevel')}"><option value="0" ${p.level==='0'?'selected':''}>${tr('stu.levelZero')}</option>${LEVELS.map(l=>`<option value="${l}" ${p.level===l?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm primary" data-act="c-stu-level-save" data-sid="${esc(sid)}">${tr('stu.levelSave')}</button></div></section>
     ${S.role==='staff'?'':teacherPick(sid)}${S.role==='staff'?'':planEditor(sid)}
     <div class="section"><h2>${tr('stu.entries')}</h2><div class="list">${entries.map(e=>entryCard(e)).join('') || `<p class="faint">${tr('stu.noEntries')}</p>`}</div></div>
     <div class="section"><h2>${tr('stu.given',{name:esc((p.name||'').split(' ')[0])})}</h2>${vocab.length?`<div class="vocab">${vocab.map(v=>`<div class="v"><span><b>${esc(v.w)}</b> <span class="muted small">— ${esc(v.m)}</span>${v.ex?`<br><span class="small faint">${esc(v.ex)}</span>`:''}</span></div>`).join('')}</div>`:`<p class="small faint">${tr('stu.addWords')}</p>`}</div>
@@ -9469,6 +9469,19 @@ document.addEventListener('keydown', ev=>{
 });
 window.addEventListener('resize', ()=>{ if(S.pop) closePop(); });
 /* teaching-centre buttons */
+// Hoshimjon game page: language, tab, day, share link, and the teacher's corrections of the chat
+document.addEventListener('click', async ev => {
+  const b=ev.target.closest('[data-act^="hj-"]'); if(!b) return;
+  switch(b.dataset.act){
+    case 'hj-lang': S.view.lang=b.dataset.v; renderMain(); break;
+    case 'hj-tab': S.view.tab=b.dataset.t; renderMain(); break;
+    case 'hj-day': S.view.day=+b.dataset.d||0; renderMain(); break;
+    case 'hj-copy': { const url=siteUrl()+'#game'; try{ await navigator.clipboard.writeText(url); toast(tr('hj.copied')); }catch(e){ prompt(tr('hj.share'), url); } break; }
+    case 'hj-fix': { const inp=b.closest('.hj-fix')?.querySelector('input'); if(!inp) break; b.disabled=true;
+      try{ await S.db.doc('hjchat/'+b.dataset.id).update({fix:inp.value.trim().slice(0,300), fixBy:S.uid}); toast(tr('c.saved')); }catch(e){ dbErr(e,'svc'); } finally{ b.disabled=false; } break; }
+    case 'hj-del': { if(!confirm(tr('hj.del')+'?')) break; try{ await S.db.doc('hjchat/'+b.dataset.id).delete(); }catch(e){ dbErr(e,'svc'); } break; }
+  }
+});
 document.addEventListener('click', async ev => {
   const b=ev.target.closest('[data-act^="c-"]'); if(!b) return;
   const act=b.dataset.act;
@@ -9553,7 +9566,7 @@ document.addEventListener('click', async ev => {
     case 'c-sreq': { const tid=b.dataset.tid, r=S.sreq[tid]; if(!r) break; try{ await S.db.doc('staffReq/'+tid).set({...r, st:{...(r.st||{}), [b.dataset.id]:b.dataset.st}}); }catch(e){ dbErr(e,'svc'); } break; }
     case 'c-ask': openOfferAsk(b.dataset.id); break;
     case 'c-move': { const v=$('#stu-tid')?.value; if(!v) break; try{ await S.db.doc('journals/'+b.dataset.sid).update({teacher:v}); toast(tr('c.moved',{name:esc(tName(v))})); }catch(e){ dbErr(e,'journal'); } break; }
-    case 'stu-level-save': { const sid=b.dataset.sid, level=$('#stu-level')?.value;
+    case 'c-stu-level-save': { const sid=b.dataset.sid, level=$('#stu-level')?.value;
       if(!S.profiles[sid] || (S.role==='staff' && tidOf(S.profiles[sid])!==S.staffTid) || !['0',...LEVELS].includes(level)) break;
       b.disabled=true;
       try{ await S.db.doc('journals/'+sid).update({level,levelSource:'teacher',levelAssignedAt:Date.now()}); toast(tr('c.saved')); }
