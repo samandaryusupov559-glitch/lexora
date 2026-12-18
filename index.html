@@ -1852,7 +1852,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-sections.css?v=2">
 <link rel="stylesheet" href="student-all.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=1">
-<link rel="stylesheet" href="teacher-design.css?v=1">
+<link rel="stylesheet" href="teacher-design.css?v=2">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
@@ -2860,8 +2860,16 @@ function vTeacherHome(){
   const first = ((me?.name||'').split(' ')[0])||'';
   const waiting = allEntries().filter(e=>e.status==='submitted').sort((a,b)=>(a.submittedAt||0)-(b.submittedAt||0));
   const trials = myTrialIds().length;
-  return `<div class="page-head th-hero"><div><span class="th-eyebrow">${tr('th.desk')}</span><h1>${first?tr('th.hi',{name:esc(first)}):tr('nav.home')}</h1><p>${tr('th.intro')}</p></div>
-      <div class="th-hero-actions"><button class="btn" data-act="go" data-v="students">${tr('nav.students')}</button><button class="btn pen" data-act="hw-edit">+ ${tr('hw.add')}</button></div></div>
+  const nowMs=Date.now(), todayLessons=scOcc(scItems(),1).filter(o=>o.end>nowMs).slice(0,3), tNames=Object.fromEntries(myStudentList().map(x=>[x.uid,x.name]));
+  const lessonRows=todayLessons.map(o=>{ const it=o.it, who=(it.uids||[]).length===1?(tNames[it.uids[0]]||'–'):tr('sc.n',{n:(it.uids||[]).length}), live=nowMs>=o.start;
+    return `<div class="th-lrow${live?' is-live':''}"><b class="num">${esc(it.time)}</b><span><i>${esc(it.title||'')}</i><small>${esc(who)}${live?' · '+tr('sc.now'):''}</small></span></div>`; }).join('');
+  return `<div class="hero section th-hero2">
+      <div class="today">${I.nib}<div class="home-hero-top"><span class="label">${esc(cap(dloc(new Date(),{weekday:'long'})))}</span><span class="home-streak">${I.inbox} ${waiting.length} ${tr('th.waitChip')}</span></div>
+        <div class="d">${dloc(new Date(),{day:'numeric',month:'long'})}</div>
+        <p>${first?tr('th.hi',{name:esc(first)}):tr('th.desk')}</p>
+        <div class="th-acts"><button class="btn" data-act="hw-edit">${I.pen} ${tr('hw.add')}</button><button class="btn alt" data-act="go" data-v="students">${tr('nav.students')}</button></div></div>
+      <div class="prompt-card th-next"><span class="label">${tr('sc.todayH')}</span>${lessonRows||`<p class="th-none">${tr('sc.noToday')}</p>`}<button class="btn sm" style="align-self:flex-start;margin-top:auto" data-act="sc-edit" data-id="">+ ${tr('sc.add')}</button></div>
+    </div>
     ${kitoHome()}
     ${typeof teacherDash==='function'?teacherDash():''}
     ${scCard()}
