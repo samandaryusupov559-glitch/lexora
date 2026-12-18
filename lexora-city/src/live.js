@@ -14,8 +14,8 @@ const PHRASES = {
 };
 /* tashqi ko'rinish: o'yinchi tanlagan (lk) yoki uid dan olingan */
 const lookOf = (uid, lk) => avOpts(lk ? avClean(lk) : avFromUid(uid));
-const lkOfMe = () => AVK.map(k => S.av ? S.av[k] : 0);
-function applyHeroLook() { if (!S.av && LX && LX.uid) { S.av = avFromUid(LX.uid); rebuildHero(); } }
+const lkOfMe = () => encodeLook(S.av||defaultLook);
+function applyHeroLook() { if (!S.av && LX && LX.uid) { S.av = avFromUid(LX.uid); rebuildHero(); drawPlayer($('#avIcon')); } }
 function bubbleOf(root, text, y) {
   const old = root.userData.bub; if (old) { root.remove(old); }
   const s = labelSprite(text.length > 44 ? text.slice(0, 43) + '…' : text, '#fffbe8', '#171a29');
@@ -23,21 +23,22 @@ function bubbleOf(root, text, y) {
 }
 function addRemote(p) {
   const c = buildChar(lookOf(p.uid, p.lk)), lab = labelSprite(p.name || '?', 'rgba(23,26,41,0.88)', '#ffffff');
-  lab.position.y = 3.0; c.root.add(lab); scene.add(c.root); c.root.position.set(p.x, 0, p.z);
+  lab.position.y = 3.28; c.root.add(lab); scene.add(c.root); c.root.position.set(p.x, 0, p.z);
   const r = { uid: p.uid, c, tx: p.x, tz: p.z, tr: p.r || 0, walk: 0, lk: JSON.stringify(p.lk || null), name: p.name || '', vc: !!p.vc };
   LIVE.players.set(p.uid, r); return r;
 }
 function onPlayers(list) {
+  if(!renderer)return;
   const ids = new Set();
   (list || []).forEach(p => {
     if (!p || !p.uid || (LX && p.uid === LX.uid)) return;
     ids.add(p.uid);
     let r = LIVE.players.get(p.uid);
-    if (r && p.lk && JSON.stringify(p.lk) !== r.lk) { const q = r.c.root.position.clone(); scene.remove(r.c.root); LIVE.players.delete(p.uid); r = null; p.x = q.x; p.z = q.z; }
+    if (r && p.lk && JSON.stringify(p.lk) !== r.lk) { const q = r.c.root.position.clone(); scene.remove(r.c.root); disposeChar(r.c); LIVE.players.delete(p.uid); r = null; p.x = q.x; p.z = q.z; }
     if (!r) r = addRemote(p);
     r.tx = +p.x || 0; r.tz = +p.z || 0; r.tr = +p.r || 0; r.vc = !!p.vc; if (p.name) r.name = p.name;
   });
-  for (const [uid, r] of LIVE.players) if (!ids.has(uid)) { scene.remove(r.c.root); LIVE.players.delete(uid); }
+  for (const [uid, r] of LIVE.players) if (!ids.has(uid)) { scene.remove(r.c.root); disposeChar(r.c); LIVE.players.delete(uid); }
   $('#cOnline').textContent = (LIVE.players.size + 1) + ' online';
   if (LIVE.players.size + 1 > AN.peers) { AN.peers = LIVE.players.size + 1; AN.dirty = true; }
 }
@@ -72,7 +73,7 @@ function enterLive() {
   app.classList.add('live'); $('#hud').classList.remove('hidden'); $('#chat').classList.remove('hidden');
   player.pos.set((Math.random() - 0.5) * 8, 0, 30); player.rot = Math.PI; camYaw = 0;
   applyHeroLook();
-  if (!LIVE.heroLabel) { LIVE.heroLabel = labelSprite((LX.name || 'Siz'), '#f2b035', '#171a29'); LIVE.heroLabel.position.y = 3.0; hero.root.add(LIVE.heroLabel); }
+  if (!LIVE.heroLabel) { LIVE.heroLabel = labelSprite((LX.name || 'Siz'), '#f2b035', '#171a29'); LIVE.heroLabel.position.y = 3.28; hero.root.add(LIVE.heroLabel); }
   $('#cRoom').textContent = 'Shahar: ' + (LX.lang || 'English');
   const ph = PHRASES[LX.lang] || PHRASES.English;
   $('#cPhr').innerHTML = ph.map(p => '<button type="button" class="chip" data-p="' + esc(p) + '">' + esc(p) + '</button>').join('');
@@ -123,6 +124,7 @@ function liveUpdate(dt) {
     r.walk += dt * (mv ? 9 : 0);
     const sw = mv ? Math.sin(r.walk) * 0.75 : 0, P = r.c.P;
     P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.9; P.armR.rotation.x = sw * 0.9;
+    animateFace(P,T+r.walk+1,!!root.userData.bub);
     r.c.g.position.y = mv ? Math.abs(Math.sin(r.walk)) * 0.07 : Math.sin(T * 2 + r.walk) * 0.015;
   }
   LIVE.pt += dt;
@@ -282,7 +284,7 @@ window.addEventListener('pagehide', () => anSend(true));
 /* ---- Ommaviy kirish (Lexoradan tashqarida): anonim Firebase hisobi, ko'prik shu sahifaning o'zida ishlaydi ---- */
 const PUB = { bridge: null, net: null, connection: null, request: 0 };
 const city = createCity({
-  ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY, pack:()=>PACK, voice:speakLang,
+  ov, $, esc, store, shuffle, drawPlayer, showOv, hideOv, toast, S, SKEY, pack:()=>PACK, voice:speakLang,
   embed:EMBED, ready:()=>!!renderer, online:ONLINE, catalog:LEX, toggleSave,
   record(text,ok) {
     const stats = S.stats[text] || (S.stats[text] = {ok:0,miss:0});

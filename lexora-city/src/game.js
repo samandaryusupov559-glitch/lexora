@@ -274,120 +274,7 @@ const clouds = [];
 })();
 
 /* ================= PERSONAJLAR ================= */
-function plaidTex() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const g = cv.getContext('2d');
-  g.fillStyle = '#a8302b'; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#1b181d';
-  for (let i = 0; i < 128; i += 64) { g.globalAlpha = 0.9; g.fillRect(i, 0, 28, 128); g.fillRect(0, i, 128, 28); }
-  g.globalAlpha = 1; g.fillStyle = '#e8d9bf';
-  for (let i = 0; i < 128; i += 64) { g.fillRect(i + 40, 0, 3, 128); g.fillRect(0, i + 40, 128, 3); }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.6, 1.6); return t;
-}
-function knitTex() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const g = cv.getContext('2d');
-  g.fillStyle = '#eadfc9'; g.fillRect(0, 0, 128, 128);
-  for (let x = 0; x < 128; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, 'rgba(120,100,70,.35)'); gr.addColorStop(.5, 'rgba(255,255,255,.2)'); gr.addColorStop(1, 'rgba(120,100,70,.35)'); g.fillStyle = gr; g.fillRect(x, 0, 8, 128); }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return t;
-}
-function buildChar(opt) {
-  const o = Object.assign({ skin: 0xf0bf9b, hair: 0x2b1d17, shirt: 0x3b6ea5, pants: 0x2b2d36, shoe: 0xf3f3f3, hairStyle: 'short', hat: null, apron: null, backpack: false, plaid: false, hood: false, scale: 1 }, opt);
-  const g = new THREE.Group(), P = {};
-  const mk = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; (parent || g).add(m); return m; };
-  const skin = M(o.skin), hair = M(o.hair), pants = M(o.pants), shoeM = M(o.shoe);
-  const shirt = o.plaid ? new THREE.MeshStandardMaterial({ map: plaidTex(), roughness: 0.9 }) : M(o.shirt);
-  [-1, 1].forEach(s => {
-    const L = new THREE.Group(); L.position.set(s * 0.21, 0.62, 0); g.add(L);
-    mk(new THREE.CylinderGeometry(0.18, 0.16, 0.56, 10), pants, 0, -0.28, 0, L);
-    mk(new THREE.BoxGeometry(.34,.085,.53),shoeM,0,-.55,.07,L);
-    const trainer=mk(new THREE.SphereGeometry(.19,12,8),M(0x334d6b),0,-.46,.09,L);
-    trainer.scale.set(.94,.65,1.38);
-    P[s < 0 ? 'legL' : 'legR'] = L;
-  });
-  mk(new THREE.CylinderGeometry(0.44, 0.48, 0.78, 14), shirt, 0, 1.0, 0);
-  if (o.plaid) mk(new THREE.BoxGeometry(0.34, 0.62, 0.06), M(0xf4f1ea), 0, 1.02, 0.46);
-  if (o.hood) { const h = mk(new THREE.SphereGeometry(0.3, 12, 10), M(0x5b5f6b), 0, 1.42, -0.3); h.scale.set(1.3, 0.8, 0.8); }
-  if (o.apron) mk(new THREE.BoxGeometry(0.62, 0.7, 0.07), M(o.apron), 0, 0.96, 0.47);
-  [-1, 1].forEach(s => {
-    const A = new THREE.Group(); A.position.set(s * 0.6, 1.3, 0); g.add(A);
-    mk(new THREE.CylinderGeometry(0.14, 0.13, 0.56, 10), shirt, 0, -0.27, 0, A);
-    mk(new THREE.CylinderGeometry(.15,.146,.09,12),M(0xffdc87),0,-.49,0,A);
-    mk(new THREE.SphereGeometry(0.14, 10, 8), skin, 0, -0.6, 0, A);
-    P[s < 0 ? 'armL' : 'armR'] = A;
-  });
-  if (o.backpack) {
-    const bp = M(0xda7830), dk = M(0x743c29);
-    mk(new THREE.BoxGeometry(0.66, 0.78, 0.32), bp, 0, 1.0, -0.46);
-    mk(new THREE.BoxGeometry(0.68, 0.18, 0.34), dk, 0, 1.38, -0.46);
-    mk(new THREE.BoxGeometry(.57,.34,.12), M(0xf4a944), 0, .89, -.65);
-    mk(new THREE.BoxGeometry(.58,.055,.13), dk, 0, 1.02, -.66);
-    mk(new THREE.BoxGeometry(.115,.18,.025), M(0xffdc71),0,1.02,-.735);
-    const roll=mk(new THREE.CylinderGeometry(.125,.125,.82,14),M(0x108a95),0,1.43,-.56);
-    roll.rotation.z=Math.PI/2;
-    for(const x of [-.245,.245]){
-      const strap=mk(new THREE.CylinderGeometry(.137,.137,.07,14),dk,x,1.43,-.56);
-      strap.rotation.z=Math.PI/2;
-      mk(new THREE.BoxGeometry(.07,.61,.045),dk,x,1.04,-.627);
-    }
-    [-1, 1].forEach(s => mk(new THREE.BoxGeometry(0.1, 0.7, 0.04), dk, s * 0.27, 1.1, 0.44));
-  }
-  const head = new THREE.Group(); head.position.y = 1.9; g.add(head); P.head = head;
-  const sk = mk(new THREE.SphereGeometry(0.6, 24, 18), skin, 0, 0, 0, head); sk.scale.y = 0.95;
-  [-1, 1].forEach(s => mk(new THREE.SphereGeometry(0.11, 10, 8), skin, s * 0.6, -0.02, 0, head));
-  const eye = M(0x3a2015), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  [-1, 1].forEach(s => {
-    const e = mk(new THREE.SphereGeometry(0.095, 12, 10), eye, s * 0.21, 0.02, 0.53, head); e.scale.z = 0.55;
-    mk(new THREE.SphereGeometry(0.03, 8, 6), white, s * 0.21 + 0.03, 0.06, 0.575, head);
-    const br = mk(new THREE.BoxGeometry(0.17, 0.04, 0.04), hair, s * 0.21, 0.2, 0.54, head); br.rotation.z = -s * 0.12;
-    const ch = mk(new THREE.SphereGeometry(0.09, 10, 8), M(0xf3907f), s * 0.34, -0.1, 0.49, head); ch.scale.set(1, 0.7, 0.3);
-  });
-  mk(new THREE.SphereGeometry(0.05, 8, 6), M(0xdea07e), 0, -0.07, 0.6, head);
-  P.mouth = mk(new THREE.SphereGeometry(0.07, 10, 8), M(0x7a2b2b), 0, -0.24, 0.55, head); P.mouth.scale.set(1.5, 0.5, 0.4);
-  if (o.hairStyle !== 'bald') {
-    const hc = mk(new THREE.SphereGeometry(0.63, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), hair, 0, 0.06, -0.02, head); hc.rotation.x = -0.45;
-    [-0.36, -0.18, 0, 0.18, 0.36].forEach(x => mk(new THREE.SphereGeometry(0.14, 10, 8), hair, x, 0.39 - Math.abs(x) * 0.35, 0.45, head));
-    if (o.hairStyle === 'long') { const lg = mk(new THREE.SphereGeometry(0.62, 16, 12), hair, 0, -0.25, -0.28, head); lg.scale.set(1, 1.25, 0.75); }
-    if (o.hairStyle === 'ponytail') { mk(new THREE.SphereGeometry(0.2, 10, 8), hair, 0, 0.1, -0.68, head); const tl = mk(new THREE.ConeGeometry(0.16, 0.7, 8), hair, 0, -0.25, -0.78, head); tl.rotation.x = Math.PI; }
-  }
-  if (o.hat === 'beanie') {
-    const hat = new THREE.Group(); head.add(hat); P.hat = hat;
-    const knit = new THREE.MeshStandardMaterial({ map: knitTex(), roughness: 1 });
-    const cap = mk(new THREE.SphereGeometry(0.68, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), knit, 0, 0.15, -0.03, hat); cap.scale.y = 0.95; cap.rotation.x = -0.1;
-    const brim = mk(new THREE.TorusGeometry(0.58, 0.12, 10, 28), knit, 0, 0.33, -0.04, hat); brim.rotation.x = Math.PI / 2 - 0.1;
-    mk(new THREE.SphereGeometry(0.42, 14, 10), knit, 0, 0.62, -0.34, hat);
-  }
-  if (o.hat === 'chef') {
-    const wm = M(0xf6f1e4);
-    mk(new THREE.CylinderGeometry(0.42, 0.44, 0.5, 16), wm, 0, 0.78, 0, head);
-    mk(new THREE.SphereGeometry(0.5, 14, 10), wm, 0, 1.12, 0, head);
-  }
-  if (o.hat === 'flatcap') {
-    const cm = M(0x6b5f50);
-    const c = mk(new THREE.CylinderGeometry(0.7, 0.68, 0.16, 20), cm, 0, 0.4, 0, head);
-    mk(new THREE.BoxGeometry(0.7, 0.05, 0.38), cm, 0, 0.33, 0.62, head).rotation.x = 0.2;
-    c.scale.z = 0.95;
-  }
-  if(o.hairStyle!=='bald'){
-    for(let i=-3;i<=3;i++){
-      const tuft=mk(new THREE.SphereGeometry(.16,10,7),hair,i*.13,.15+Math.abs(i)*.032,-.486+i*i*.015,head);
-      tuft.scale.set(1,1.56,.87);tuft.rotation.z=-.28;
-    }
-  }
-  if(scenery){
-    // Preserve every animated joint, including the mouth.
-    head.remove(P.mouth);
-    for(const joint of [head,P.legL,P.legR,P.armL,P.armR])scenery.batch(joint,true);
-    head.add(P.mouth);
-    const torso=new THREE.Group();
-    for(const part of g.children.slice())if(part.isMesh)torso.add(part);
-    scenery.batch(torso,true);g.add(torso);
-  }
-  g.scale.setScalar(o.scale);
-  P.mats = { shirt, hair, skin, pants };
-  const root = new THREE.Group(); root.add(g);
-  return { root, g, P };
-}
+/*__CHARACTERS__*/
 function labelSprite(text, bg, fg) {
   const fs = 40, cv = document.createElement('canvas'), ctx = cv.getContext('2d');
   ctx.font = 'bold ' + fs + 'px Arial, sans-serif';
@@ -413,20 +300,31 @@ function hashN(s) { let h = 2166136261; s = String(s || 'x'); for (let i = 0; i 
 const AVP = {
   skin: [0xf6d3b5, 0xf1c09b, 0xd5a16d, 0xb9825b, 0x855339, 0x5c3a26],
   hair: [0x24222a, 0x2b1d17, 0x5a3a22, 0xb07a3b, 0xd9b66a, 0xd4d2cf, 0xa83a3a],
-  style: ['short', 'long', 'ponytail', 'bald'],
+  style: ['short', 'long', 'ponytail', 'bald', 'bob', 'curls', 'bun'],
   shirt: [0xe05d5d, 0x3b6ea5, 0x58a55c, 0xe8a548, 0x8a63c9, 0x2f9e9a, 0xd9709f, 0xf3f3f3],
   pants: [0x2b2d36, 0x3a4a6b, 0x6b5a45, 0x4a6b4f, 0x7a3b3b],
-  hat: [null, 'beanie', 'flatcap']
+  hat: [null, 'beanie', 'flatcap', 'doppi', 'phones'],
+  glasses:[false,true],cut:[false,true],bag:[0,1,2]
 };
-const AVK = ['skin', 'hair', 'style', 'shirt', 'pants', 'hat'];
-const AVL = { skin: 'Teri rangi', hair: 'Soch rangi', style: 'Soch uslubi', shirt: 'Ust kiyim', pants: 'Shim', hat: 'Bosh kiyim' };
-const avFromUid = uid => { const h = hashN(uid); return { skin: h % 6, hair: (h >>> 3) % 7, style: (h >>> 6) % 3, shirt: (h >>> 9) % 8, pants: (h >>> 12) % 5, hat: 0 }; };
-const avClean = a => { const o = {}; AVK.forEach((k, i) => { const n = AVP[k].length, v = Array.isArray(a) ? a[i] : a && a[k]; o[k] = Number.isInteger(v) && v >= 0 && v < n ? v : 0; }); return o; };
-const avOpts = a => ({ backpack:true, skin: AVP.skin[a.skin], hair: AVP.hair[a.hair], hairStyle: AVP.style[a.style], shirt: AVP.shirt[a.shirt], pants: AVP.pants[a.pants], hat: AVP.hat[a.hat] });
+const AVK = ['skin', 'hair', 'style', 'shirt', 'pants', 'hat', 'glasses', 'cut', 'bag'];
+const AVL = { skin: 'Teri rangi', hair: 'Soch rangi', style: 'Soch uslubi', shirt: 'Ust kiyim', pants: 'Shim', hat: 'Aksessuar', glasses:'Ko‘zoynak', cut:'Uslub', bag:'Ryukzak' };
+const avFromUid = uid => { const h = hashN(uid); return { skin: h % 6, hair: (h >>> 3) % 7, style: (h >>> 6) % 3, shirt: (h >>> 9) % 8, pants: (h >>> 12) % 5, hat: 0,glasses:0,cut:0,bag:0 }; };
+// The existing multiplayer channel has six four-bit values. Older looks
+// use the low ranges of style, shirt and pants, so they still decode unchanged.
+function encodeLook(a){
+  return [a.skin,a.hair,a.style+8*a.glasses,a.shirt+8*a.cut,a.pants+5*a.bag,a.hat];
+}
+function decodeLook(a){
+  const [skin,hair,style,shirt,pants,hat]=a.map(n=>Number.isInteger(n)&&n>=0&&n<16?n:0);
+  return {skin,hair,hat,style:style%8,shirt:shirt%8,pants:pants%5,glasses:style>>3,cut:shirt>>3,bag:Math.floor(pants/5)};
+}
+const avClean = a => { if(Array.isArray(a))a=decodeLook(a); const o = {}; AVK.forEach(k => { const n = AVP[k].length, v = a && a[k]; o[k] = Number.isInteger(v) && v >= 0 && v < n ? v : 0; }); return o; };
+const avOpts = a => ({ backpack:a.bag!==2,bag:a.bag,glasses:!!a.glasses,hood:!!a.cut,skin: AVP.skin[a.skin], hair: AVP.hair[a.hair], hairStyle: AVP.style[a.style], shirt: AVP.shirt[a.shirt], pants: AVP.pants[a.pants], hat: AVP.hat[a.hat] });
 S.av = store.get('hj_avatar', null); if (S.av) S.av = avClean(S.av);
-const hero = buildChar(avOpts(S.av || { skin: 1, hair: 1, style: 0, shirt: 1, pants: 0, hat: 0 }));
+const defaultLook=avClean({skin:1,hair:1,style:0,shirt:1,pants:0,hat:0});
+const hero = buildChar(avOpts(S.av || defaultLook));
 function rebuildHero() {
-  const old = hero.root, pos = old.position.clone(), rot = old.rotation.y; scene.remove(old);
+  const old = hero.root, pos = old.position.clone(), rot = old.rotation.y; scene.remove(old);disposeChar(hero);heroIcon=null;
   Object.assign(hero, buildChar(avOpts(S.av))); hero.root.position.copy(pos); hero.root.rotation.y = rot; scene.add(hero.root);
   if (typeof LIVE !== 'undefined' && LIVE.heroLabel) hero.root.add(LIVE.heroLabel);
 }
@@ -434,64 +332,24 @@ scene.add(hero.root);
 const WB = 100;   // dunyo chegarasi
 const player = { pos: new THREE.Vector3(0, 0, 32), rot: Math.PI, walkT: 0, talking: false };
 
-/* ---- NPClar: 3D modellar (GLB). Model yuklanguncha oddiy shakldagi nusxa turadi ---- */
+/* ---- Shahar aholisi ---- */
 /*__WORLD__*/
 /*__PACKS__*/
 const PLACE = {
   farid: () => market.front(2.4), maya: () => cafe.front(2.4), elena: () => hotel.front(2.4),
   leo: () => ({ x: -7, z: 7.5 }), noor: () => library.front(2.4), keeper: () => ({ x: 4.6, z: -4.4 })
 };
-const NPC_SCALE = 1.08;
 const NPC = NPCS.map(def => {
   const p = PLACE[def.id]();
   const root = new THREE.Group(); root.position.set(p.x, 0, p.z); root.rotation.y = Math.atan2(-p.x, -p.z);
   const body = new THREE.Group(); root.add(body);
-  const c = buildChar(def.look); body.add(c.root);
-  const label = labelSprite(def.name, 'rgba(23,26,41,.85)', '#f7edd8'); label.position.y = 3.0; root.add(label);
+  const c = buildChar({...def.look,role:def.id}); body.add(c.root);
+  const label = labelSprite(def.name, 'rgba(23,26,41,.85)', '#f7edd8'); label.position.y = 3.28; root.add(label);
   const marker = markerSprite(); marker.position.y = 4.0; marker.visible = false; root.add(marker);
   scene.add(root); circles.push({ x: p.x, z: p.z, r: 0.7 });
-  return { def, pos: new THREE.Vector3(p.x, 0, p.z), root, body, fallback: c.root, label, marker, markerY: 4.0,
-    rig: { head: c.P.head, mouth: c.P.mouth, mouthBase: 0.5, armR: c.P.armR }, baseRot: root.rotation.y, phase: Math.random() * 6 };
+  return { def, pos: new THREE.Vector3(p.x, 0, p.z), root, body, model: c, label, marker, markerY: 4.18,
+    rig: c.P, baseRot: root.rotation.y, phase: Math.random() * 6 };
 });
-function rigModel(model) {
-  model.updateMatrixWorld(true);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true });   // modelda normal yo'q: tekis soyalash
-  const meshes = []; model.traverse(o => { if (o.isMesh) meshes.push(o); });
-  const all = new THREE.Box3();
-  const info = meshes.map(m => {
-    m.material = mat; m.castShadow = true; m.receiveShadow = true;
-    const b = new THREE.Box3().setFromObject(m); all.union(b);
-    return { m, y: (b.min.y + b.max.y) / 2, name: (m.name || '').toLowerCase() };
-  });
-  const NECK = 1.45;
-  const headG = new THREE.Group(); headG.position.set(0, NECK, 0); model.add(headG);
-  const eyes = info.filter(i => /eye_white|iris|pupil|eye_glint/.test(i.name));
-  const mouth = info.filter(i => /smile|mouth|lip/.test(i.name));
-  const mid = arr => arr.reduce((a, i) => a + i.y, 0) / Math.max(1, arr.length);
-  const eyesG = new THREE.Group(), mouthG = new THREE.Group();
-  eyesG.position.set(0, (eyes.length ? mid(eyes) : 1.83) - NECK, 0);
-  mouthG.position.set(0, (mouth.length ? mid(mouth) : 1.6) - NECK, 0);
-  headG.add(eyesG); headG.add(mouthG);
-  model.updateMatrixWorld(true);
-  eyes.forEach(i => eyesG.attach(i.m)); mouth.forEach(i => mouthG.attach(i.m));
-  info.forEach(i => { if (i.m.parent !== eyesG && i.m.parent !== mouthG && i.y > NECK + 0.07 && !/neck|shoulder/.test(i.name)) headG.attach(i.m); });
-  const group = new THREE.Group(); group.scale.setScalar(NPC_SCALE); group.add(model);
-  return { group, top: all.max.y, rig: { head: headG, eyes: eyesG, mouth: mouthG, mouthBase: 1 } };
-}
-function loadModels() {
-  if (!THREE.GLTFLoader) return;
-  const loader = new THREE.GLTFLoader();
-  NPC.forEach(n => {
-    loader.load('models/' + n.def.file, gltf => {
-      try {
-        const m = rigModel(gltf.scene);
-        n.body.remove(n.fallback); n.body.add(m.group); n.rig = m.rig;
-        n.label.position.y = m.top * NPC_SCALE + 0.4; n.markerY = n.label.position.y + 0.95;
-      } catch (e) { /* model xato bo'lsa oddiy nusxa qoladi */ }
-    }, undefined, () => {});
-  });
-}
-let modelsRequested = false;
 const npcById = id => NPC.find(n => n.def.id === id);
 
 /* ================= KIRISH ================= */
@@ -581,8 +439,6 @@ function updateCamera(dt) {
   let tx, ty, tz, dist = 10, pitch = camPitch;
   if (S.mode === 'title' || S.mode === 'story' || S.mode === 'summary' || S.mode === 'end' || S.mode === 'catalog' && !S.started) {
     camYaw += dt * 0.1; tx = 0; ty = 2.5; tz = 0; dist = 34; pitch = 0.33;
-  } else if (S.mode === 'avatar') {
-    camYaw += dt * 0.5; player.rot = camYaw; tx = player.pos.x; ty = 1.9; tz = player.pos.z; dist = 6; pitch = 0.16;
   } else if (S.mode === 'dialog' && D) {
     const mx = (player.pos.x + D.npc.pos.x) / 2, mz = (player.pos.z + D.npc.pos.z) / 2;
     tx = mx; ty = camera.aspect < 1 ? -0.6 : 0.0; tz = mz; dist = camera.aspect < 1 ? 10.5 : 8.6; pitch = 0.2;
@@ -652,7 +508,7 @@ function update(dt) {
   P.head.rotation.z=-hero.g.rotation.z*.65;
   P.head.rotation.x=-hero.g.rotation.x*.6+Math.sin(T*1.7)*.024;
   hero.g.position.y = moving ? Math.abs(Math.sin(player.walkT)) * 0.07 : Math.sin(T * 2) * 0.015;
-  P.mouth.scale.y = D && D.heroTalk ? 0.5 + Math.abs(Math.sin(T * 14)) * 1.0 : 0.5;
+  animateFace(P,T+.47,D && D.heroTalk);
   if (moving === 0) { P.legL.rotation.x *= 0.8; P.legR.rotation.x *= 0.8; }
 
   const active = CHAPTERS[S.chapter - 1] && npcById(CHAPTERS[S.chapter - 1].npc);
@@ -663,10 +519,13 @@ function update(dt) {
     n.root.rotation.y += angDiff(n.root.rotation.y, tr) * Math.min(1, dt * 5);
     n.body.position.y = Math.sin(T * 1.8 + n.phase) * 0.02;
     const talking = D && D.npc === n && D.npcTalk, r = n.rig;
-    if (r.head) r.head.rotation.x = talking ? Math.sin(T * 8) * 0.07 : Math.sin(T * 1.2 + n.phase) * 0.02;
-    if (r.mouth) r.mouth.scale.y = talking ? r.mouthBase * (0.7 + Math.abs(Math.sin(T * 13)) * 1.1) : r.mouthBase;
-    if (r.eyes) r.eyes.scale.y = ((T + n.phase) % 4.3) < 0.12 ? 0.1 : 1;
-    if (r.armR) r.armR.rotation.x = talking ? -0.6 + Math.sin(T * 5) * 0.2 : 0;
+    const greeting=S.mode==='play' && d<6 && d>2 && n===active;
+    r.head.rotation.x=talking?Math.sin(T*8)*.059:Math.sin(T*1.45+n.phase)*.035;
+    r.head.rotation.z=(!talking && d<6) ? .066 : 0;
+    animateFace(r,T+n.phase,talking);
+    const ease=1-Math.exp(-dt*8);
+    r.armR.rotation.z+=((greeting?2.24+Math.sin(T*6)*.22:.14)-r.armR.rotation.z)*ease;
+    r.armR.rotation.x+=((talking?-.84+Math.sin(T*4)*.24:greeting?-.42:0)-r.armR.rotation.x)*ease;
     n.root.visible = d<65;
     const readable=S.mode==='play' && inView(n.pos);
     n.label.visible = readable && (d<16 || n===active && d<25);
@@ -733,8 +592,8 @@ const clock = new THREE.Clock();
 function frame() {
   if (!renderer) return;
   requestAnimationFrame(frame);
-  if (document.hidden || S.mode === 'title' || S.mode === 'practice' || (S.mode === 'catalog' && !S.started)) return;
-  if (!modelsRequested) { modelsRequested = true; loadModels(); }
+  if (document.hidden || S.mode === 'avatar' || S.mode === 'title' || S.mode === 'practice' || (S.mode === 'catalog' && !S.started)) return;
+
   const dt = Math.min(clock.getDelta(), 0.05);
   update(dt); renderer.render(scene, camera);
 }
@@ -799,6 +658,11 @@ function logRow(kind, html, uz, speakText) {
   const row = document.createElement('div'); row.className = 'row ' + kind;
   const b = document.createElement('div'); b.className = 'bub'; b.innerHTML = html;
   if (speakText) { const s = document.createElement('button'); s.className = 'spk'; s.textContent = 'Tinglash'; s.addEventListener('click', () => speak(speakText)); b.appendChild(s); }
+  if(kind==='me'){
+    const icon=document.createElement('canvas');
+    icon.width=icon.height=92;icon.className='av-reply';
+    drawPlayer(icon);row.appendChild(icon);
+  }
   row.appendChild(b);
   if (uz) { const u = document.createElement('div'); u.className = 'uzl'; u.textContent = uz; row.appendChild(u); }
   dLog.appendChild(row); dLog.scrollTop = dLog.scrollHeight;
@@ -888,27 +752,7 @@ function toggleSave(k, ch) {
 /* ================= EKRANLAR ================= */
 const ov = $('#ov');
 /* ---- Qahramonni sozlash ---- */
-let avBack = null;
-function swatchHex(k, i) { const v = AVP[k][i]; return v == null ? null : '#' + v.toString(16).padStart(6, '0'); }
-function renderAvatarPanel() {
-  const a = S.av;
-  $('#avBody').innerHTML = AVK.map(k => '<div class="av-row"><span>' + AVL[k] + '</span><div class="av-opts">' + AVP[k].map((v, i) => {
-    const hex = swatchHex(k, i), label = k === 'style' ? ['Qisqa', 'Uzun', 'Quyruq', 'Kal'][i] : k === 'hat' ? ['Yo\'q', 'Qalpoq', 'Kepka'][i] : '';
-    return '<button type="button" class="sw' + (label ? ' tx' : '') + (a[k] === i ? ' on' : '') + '" data-k="' + k + '" data-i="' + i + '"' + (hex && !label ? ' style="background:' + hex + '"' : '') + ' aria-label="' + AVL[k] + ' ' + (i + 1) + '">' + label + '</button>';
-  }).join('') + '</div></div>').join('');
-}
-function openAvatar(back) {
-  avBack = back || null; if (!S.av) S.av = avFromUid(LX && LX.uid || String(Math.random())); rebuildHero();
-  player.pos.set(0, 0, 32); S.mode = 'avatar'; hideOv(); $('#hud').classList.add('hidden'); $('#chat').classList.add('hidden');
-  renderAvatarPanel(); $('#av').classList.remove('hidden');
-}
-function closeAvatar() { $('#av').classList.add('hidden'); store.set('hj_avatar', S.av); const b = avBack; avBack = null; if (b) b(); else showTitle(); }
-$('#avBody').addEventListener('click', e => {
-  const b = e.target.closest('.sw'); if (!b) return;
-  S.av[b.dataset.k] = +b.dataset.i; rebuildHero(); renderAvatarPanel();
-});
-$('#avRand').addEventListener('click', () => { S.av = avFromUid(String(Math.random())); rebuildHero(); renderAvatarPanel(); });
-$('#avOk').addEventListener('click', closeAvatar);
+/*__STUDIO__*/
 function showOv(html) { ov.innerHTML = html; ov.classList.remove('hidden'); ov.scrollTop = 0; }
 function hideOv() { ov.classList.add('hidden'); ov.innerHTML = ''; }
 function showTitle() {

@@ -1,5 +1,5 @@
 // Learning hub for both the public city and the embedded Lexora classroom.
-function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY, pack, voice, embed, ready, online, catalog, toggleSave, record}) {
+function createCity({ov, $, esc, store, shuffle, drawPlayer, showOv, hideOv, toast, S, SKEY, pack, voice, embed, ready, online, catalog, toggleSave, record}) {
   const modes = [
     ['Tarjima', 'Iboraning ma’nosini toping', 'book'],
     ['Muloqot', 'Bu vaziyatda nima deysiz?', 'chat'],
@@ -89,7 +89,7 @@ function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY,
         ${fromGame?back('Shaharga qaytish','leave'):`<div class="lc-logo"><i>${icon('map')}</i>Lexora</div>`}
         <div class="lc-links">
         ${fromGame?'':`<button data-act="catalog" aria-label="Lug‘at (${words})">${icon('book')}<span>Lug‘at</span><b>${words}</b></button>
-          ${ready()?'<button data-act="avatar" aria-label="Qahramon">'+icon('user')+'<span>Qahramon</span></button>':''}`}
+          <button data-act="avatar" aria-label="Qahramon"><canvas width="104" height="104" id="avIcon"></canvas><span>Qahramon</span></button>`}
         <label>${icon('world')}${embed || fromGame ? esc(pack()):`<select id="jLang" aria-label="Mashq tili">${options}</select>`}</label>
         ${xp()}</div>
       </nav>
@@ -105,6 +105,7 @@ function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY,
         <div class="lc-tabs" role="group" aria-label="Daraja">${['*','A1','A2','B1'].map(l=>`<button data-city="level" data-l="${l}" aria-pressed="${level===l}">${l==='*'?'Barchasi':l}</button>`).join('')}</div></div>
       <div class="lc-grid">${tiles()}</div>
       <footer>${ready()?'':'3D rejimi va jonli shahar uchun WebGL kerak. '}Natijalar shu qurilmada saqlanadi. ${embed?'':'O‘yin anonim foydalanish statistikasini yig‘adi.'}</footer></div>`,'landing');
+    if(!fromGame)drawPlayer($('#avIcon'));
     if(restore) ov.scrollTop=scroll;
   }
   function place(p) {

@@ -93,15 +93,17 @@ const chatLang = () => CHAT[PACK] ? PACK : 'English';
 const LANES = [];
 [6.6, -6.6].forEach(c => { LANES.push({ ax: 'z', c, a: 14, b: 92 }, { ax: 'z', c, a: -14, b: -92 }, { ax: 'x', c, a: 14, b: 92 }, { ax: 'x', c, a: -14, b: -92 }); });
 (function residents() {
+  if(!renderer)return;
   let ni = 0;
   LANES.forEach((ln, li) => {
     ln.res = []; ln.phase = 'wander'; ln.timer = 6 + rw() * 10; ln.line = 0; ln.conv = null;
     for (let k = 0; k < 2; k++) {
       const pick = a => a[Math.floor(rw() * a.length)];
       const look = { skin: pick(AVP.skin), hair: pick(AVP.hair), hairStyle: pick(AVP.style), shirt: pick(AVP.shirt), pants: pick(AVP.pants), hat: pick(AVP.hat), backpack: rw() < 0.2 };
+      look.hood=ni%2===1;look.glasses=ni%5===0;
       const c = buildChar(look), root = new THREE.Group(); root.add(c.root);
       const name = RES_NAMES[ni++ % RES_NAMES.length];
-      const label = labelSprite(name, 'rgba(23,26,41,.8)', '#f7edd8'); label.position.y = 3.0; label.visible = false; root.add(label);
+      const label = labelSprite(name, 'rgba(23,26,41,.8)', '#f7edd8'); label.position.y = 3.28; label.visible = false; root.add(label);
       const t0 = ln.a + (ln.b - ln.a) * (0.15 + 0.7 * rw());
       const r = { def: { id: 'res', name, role: 'Shahar aholisi', chapter: 0 }, pos: new THREE.Vector3(), root, c, label, lane: ln, t: t0, tgt: t0, wait: rw() * 4, walk: rw() * 6, spd: 1.3 + rw() * 0.5, rot: 0, phase: rw() * 6, arrived: true };
       placeRes(r); root.rotation.y = r.rot; scene.add(root); RES.push(r); ln.res.push(r);
@@ -182,6 +184,6 @@ function worldUpdate(dt) {
     P.legL.rotation.x = sw; P.legR.rotation.x = -sw; P.armL.rotation.x = -sw * 0.9; P.armR.rotation.x = sw * 0.9;
     r.c.g.position.y = moving ? Math.abs(Math.sin(r.walk)) * 0.06 : Math.sin(T * 1.8 + r.phase) * 0.015;
     const talking = (r.root.userData.bub && true) || (inDlg === r && D.npcTalk);
-    P.mouth.scale.y = talking ? 0.5 + Math.abs(Math.sin(T * 12 + r.phase)) * 0.9 : 0.5;
+    animateFace(P,T+r.phase,talking);
   });
 }
