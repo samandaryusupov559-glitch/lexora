@@ -215,7 +215,7 @@ h1 span{color:var(--gold)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="city.css">
+<link rel="stylesheet" href="city.css?v=2">
 <link rel="preload" as="image" href="skyline.webp">
 </head>
 <body>
@@ -250,6 +250,7 @@ h1 span{color:var(--gold)}
       <div class="who"><span class="dot"></span><b id="dName"></b><span id="dRole"></span></div>
       <div><button class="chip" id="dUz">Tarjima</button> <button class="chip" id="dClose">Chiqish</button></div>
     </div>
+    <div id="chapterScene"></div>
     <div class="log" id="dLog"></div>
     <div class="wcard hidden" id="dCard"></div>
     <div class="choices" id="dChoices"></div>
@@ -258,7 +259,7 @@ h1 span{color:var(--gold)}
   <div id="toast" class="hidden"></div>
 </div>
 <script src="phrases.js"></script>
-<script src="city.js"></script>
+<script src="city.js?v=2"></script>
 <script src="lib/three.min.js"></script>
 <script src="bridge.js"></script>
 <script src="lib/GLTFLoader.js"></script>

@@ -210,3 +210,24 @@
 @media(min-width:861px) and (max-width:940px){.obj{left:210px;transform:none;width:calc(100% - 320px)}}
 @media(max-width:700px){#bPractice{max-width:160px}.live #chat{width:calc(100% - 24px);bottom:140px}.c-head{flex-wrap:wrap}}
 @media(max-height:550px){#hint{display:none}.live #chat{bottom:8px;left:8px;width:calc(100% - 165px);max-height:60vh}}
+#chapterScene{display:none}
+#app.illustrated{background:linear-gradient(#0718366b,#071836ee),url(skyline.webp) center/cover}
+.illustrated #dlg{bottom:50%;transform:translate(-50%,50%);width:min(660px,95%);max-height:calc(100% - 22px);overflow:auto}
+.illustrated #chapterScene{display:flex;align-items:center;gap:15px;background:#dff2ff;padding:10px 20px}
+#chapterScene .lc-art{width:94px;flex:none;mix-blend-mode:multiply}
+#chapterScene small{display:block;color:#225fb0;font-weight:800}
+#chapterScene strong{display:block;font:800 25px/1.1 var(--display)}
+.illustrated .hearts{background:transparent;border:none;box-shadow:none;backdrop-filter:none}
+.illustrated .hearts svg.off{fill:#b0bdd2}
+.illustrated .obj,.illustrated .compass,.illustrated #joy,.illustrated .pill{display:none}
+.illustrated #dlg .choices{flex-shrink:0;overflow:visible}
+.illustrated #dlg .log{min-height:125px}
+.illustrated #dlg .choice{border:1px solid #ccd9e8;box-shadow:0 2px 1px #15326514;padding-block:13px}
+.illustrated .choice .k{background:#dfebff;color:#1e59b4;top:11px}
+.illustrated .choice:hover:not(:disabled){background:#e8f3ff}
+.illustrated .choice.wrong{background:#ffe8e1}
+@media(max-width:600px),(max-height:580px){.illustrated #chapterScene{gap:8px;padding:8px 12px}#chapterScene .lc-art{width:54px}#chapterScene strong{font-size:19px}.illustrated #dlg .log{min-height:90px}}
+
+.illustrated #hud{display:none}
+#chapterScene .hearts{margin-left:auto;padding:0}
+@media(max-width:475px){#chapterScene .hearts svg{width:17px;height:17px}.lc-actions button{padding-inline:6px;font-size:13px}}

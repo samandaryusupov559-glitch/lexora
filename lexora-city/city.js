@@ -82,7 +82,8 @@ function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY,
     const options=CITY_LANGS.map(l=>`<option ${l===pack()?'selected':''}>${l}</option>`).join('');
     const hero = ready() ? `<div class="lc-actions"><button class="lc-gold" data-act="start">${icon('play')} Yakka o‘ynash</button>
         <button class="lc-ghost" data-city="join">${icon('world')} Jonli shahar</button></div>`
-      : '<p>3D shahar uchun WebGL kerak. Quyidagi mashqlarni shu yerda bajara olasiz.</p>';
+      : `<div class="lc-actions"><button class="lc-gold" data-act="start">${icon('play')} Hikoya rejimi</button>
+           <button class="lc-ghost" data-city="mix">${icon('tiles')} Aralash mashq</button></div>`;
     paint(`<div class="lc-wrap">
       <nav class="lc-top">
         ${fromGame?back('Shaharga qaytish','leave'):`<div class="lc-logo"><i>${icon('map')}</i>Lexora</div>`}
@@ -92,7 +93,7 @@ function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY,
         <label>${icon('world')}${embed || fromGame ? esc(pack()):`<select id="jLang" aria-label="Mashq tili">${options}</select>`}</label>
         ${xp()}</div>
       </nav>
-      ${fromGame?'':`<header class="lc-hero"><div class="lc-copy"><small><i></i> 3D TIL SHAHRI</small>
+      ${fromGame?'':`<header class="lc-hero"><div class="lc-copy"><small><i></i> ${ready()?'3D TIL SHAHRI':'TIL SHAHRI'}</small>
         <h1>Lexora <em>City</em></h1>
         <p>Shaharni kezing, suhbat quring va yangi iboralarni hayotiy vaziyatlarda sinab ko‘ring.</p>${hero}</div></header>`}
       <section class="lc-strip">
@@ -103,7 +104,7 @@ function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY,
       <div class="lc-section"><div><h2>Mashq maydonlari</h2><p>${CITY_PLACES.length} manzil · ${completed(all)} / ${all.length} ta mashq</p></div>
         <div class="lc-tabs" role="group" aria-label="Daraja">${['*','A1','A2','B1'].map(l=>`<button data-city="level" data-l="${l}" aria-pressed="${level===l}">${l==='*'?'Barchasi':l}</button>`).join('')}</div></div>
       <div class="lc-grid">${tiles()}</div>
-      <footer>Natijalar shu qurilmada saqlanadi. ${embed?'':'O‘yin anonim foydalanish statistikasini yig‘adi.'}</footer></div>`,'landing');
+      <footer>${ready()?'':'3D rejimi va jonli shahar uchun WebGL kerak. '}Natijalar shu qurilmada saqlanadi. ${embed?'':'O‘yin anonim foydalanish statistikasini yig‘adi.'}</footer></div>`,'landing');
     if(restore) ov.scrollTop=scroll;
   }
   function place(p) {
@@ -236,6 +237,7 @@ function createCity({ov, $, esc, store, shuffle, showOv, hideOv, toast, S, SKEY,
     if(a==='place') return place(n);
     if(a==='lesson') return lesson(+b.dataset.p,n);
     if(a==='quick') return quick();
+    if(a==='mix') return start(shuffle(all).slice(0,8));
     if(a==='review') return start(shuffle(misses()).slice(0,8));
     if(!run)return;
     if(a==='out')return run.p==null?home(true):place(run.p);

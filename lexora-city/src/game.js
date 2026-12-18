@@ -746,8 +746,9 @@ function choose(i) {
     if (!D.nodeMiss) note(node, true);
     D.locked = true; D.heroTalk = true; setTimeout(() => { if (D) D.heroTalk = false; }, 1400);
     logRow('me', esc(c.t), c.uz, c.t); dChoices.innerHTML = '';
+    const current=D;
     setTimeout(() => {
-      if (!D) return;
+      if (D!==current) return;
       D.locked = false;
       if (c.next === 'END') endDialog(true); else { D.id = c.next; showNode(); }
     }, 750);
@@ -757,7 +758,7 @@ function choose(i) {
     const w = document.createElement('div'); w.className = 'why'; w.textContent = c.why; btn.after(w);
     if (D.run) {
       S.hearts = Math.max(0, S.hearts - 1); S.mistakes++; renderHearts();
-      if (S.hearts <= 0) { D.locked = true; setTimeout(exhausted, 900); }
+      if (S.hearts <= 0) { D.locked = true; const current=D; setTimeout(()=>{ if(D===current) exhausted(); },900); }
     }
   }
 }
@@ -777,6 +778,7 @@ function endDialog(done) {
   if (done && D && D.adv) { S.topics[D.npc.def.id] = (S.topics[D.npc.def.id] || 0) + 1; persist(); }
   $('#dlg').classList.add('hidden'); dCard.classList.add('hidden'); app.classList.remove('in-dlg');
   D = null; S.mode = 'play';
+  if (!renderer && !done) { S.hearts=3; S.mistakes=0; showTitle(); return; }
   if (done && wasRun) completeChapter(true);
   else if (done && after === 'catalog') openCatalog(() => { hideOv(); S.mode = 'play'; });
 }
@@ -829,13 +831,24 @@ $('#avOk').addEventListener('click', closeAvatar);
 function showOv(html) { ov.innerHTML = html; ov.classList.remove('hidden'); ov.scrollTop = 0; }
 function hideOv() { ov.classList.add('hidden'); ov.innerHTML = ''; }
 function showTitle() {
+  app.classList.remove('illustrated');
   S.mode = 'title'; $('#hud').classList.add('hidden'); $('#hint').classList.add('hidden'); $('#chat').classList.add('hidden'); $('#av').classList.add('hidden'); app.classList.remove('live');
   $('#prompt').classList.add('hidden');
   city.home();
 }
+// Low graphics mode keeps the original story, hearts, catalogue and translations.
+function illustratedChapter(){
+  app.classList.add('illustrated');
+  const ch=CHAPTERS[S.chapter-1];
+  const strength=$('#hearts');
+  $('#chapterScene').innerHTML='<div class="lc-art" style="background-position:'+((ch.n%4)*100/3)+'% '+(Math.floor(ch.n/4)*50)+'%"></div><div><small>'+ch.n+' / '+CHAPTERS.length+' · '+PACK+'</small><strong>'+esc(ch.title)+'</strong></div>';
+  $('#chapterScene').appendChild(strength);
+  openDialog(npcById(ch.npc));
+}
 function beginPlay() {
   S.started = true; S.mode = 'play'; hideOv();
   $('#hud').classList.remove('hidden'); renderHud();
+  if(!renderer) return illustratedChapter();
   const h = $('#hint'); h.classList.remove('hidden'); h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; }, 12000);
 }
 function chapterKeys(ch) { return collectKeys(npcById(CHAPTERS[ch - 1].npc).def); }
@@ -859,9 +872,9 @@ function completeChapter(first = false) {
 function showEnd() {
   S.mode = 'end'; $('#hud').classList.add('hidden');
   showOv('<div class="scr"><div class="card"><p class="eyebrow" style="color:#c98a12">Final</p><h2>Barcha missiyalar tugadi</h2>'
-    + '<p>Siz bozorda, kafede, hostelda va ko\'chada gaplashdingiz. Endi jonli shaharda boshqa o\'yinchilar bilan mashq qiling.</p>'
+    + '<p>Siz bozorda, kafede, hostelda va ko\'chada gaplashdingiz. Endi yangi iboralarni mashq maydonlarida takrorlang.</p>'
     + '<p>Siz <b>' + savedCount() + '</b> ta so\'z va ibora saqladingiz. Ularni katalogda takrorlang.</p>'
-    + '<div class="row-b"><button class="btn primary" data-act="catalog">So\'zlar katalogi</button><button class="btn" data-act="restart">Qaytadan o\'ynash</button></div></div></div>');
+    + '<div class="row-b"><button class="btn primary" data-act="catalog">So\'zlar katalogi</button><button class="btn" data-act="restart">Bosh sahifa</button></div></div></div>');
 }
 function restart() {
   S.chapter = 1; S.hearts = 3; S.mistakes = 0;
@@ -871,6 +884,7 @@ function restart() {
 function nextChapter() {
   if (S.chapter >= CHAPTERS.length) { S.chapter = CHAPTERS.length + 1; showEnd(); return; }
   S.chapter++; S.hearts = 3; S.mistakes = 0; S.mode = 'play'; hideOv(); renderHud();
+  if(!renderer) illustratedChapter();
 }
 
 /* ---- Katalog va Practice pack ---- */
