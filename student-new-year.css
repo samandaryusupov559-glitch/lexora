@@ -27,3 +27,4 @@ body.student-new-year .student-view:not(.student-home) .page-head{border-top:3px
 @media(max-width:650px){.student-new-year .new-year-card{grid-template-columns:minmax(0,1fr) 95px;min-height:215px;padding:32px 16px 22px;gap:2px}.new-year-copy h2{font-size:clamp(25px,7vw,32px)}.new-year-copy p{font-size:13px}.new-year-copy .btn{padding:9px 11px;font-size:12px}.new-year-tag{font-size:9px}.new-year-kito{height:152px}.new-year-kito img{right:-11px;bottom:-25px;width:112px;height:152px}.new-year-star.one{top:8px;left:-8px}.new-year-star.two{right:0;top:35px}}
 @media(max-width:375px){.student-new-year .new-year-card{grid-template-columns:minmax(0,1fr) 73px}.new-year-kito img{right:-15px;width:95px}}
 @media(prefers-reduced-motion:reduce){.new-year-lights i,.new-year-star{animation:none!important}}
+body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{border-top:3px solid color-mix(in srgb,var(--coral) 58%,var(--line));padding-top:14px}

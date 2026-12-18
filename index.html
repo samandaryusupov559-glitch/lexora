@@ -1851,7 +1851,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-home.css?v=1">
 <link rel="stylesheet" href="student-sections.css?v=2">
 <link rel="stylesheet" href="student-all.css?v=1">
-<link rel="stylesheet" href="student-new-year.css?v=1">
+<link rel="stylesheet" href="student-new-year.css?v=2">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -2691,7 +2691,7 @@ function renderMain0(){
   m.classList.toggle('student-view',studentPage);
   if(studentPage) m.dataset.studentView=v; else delete m.dataset.studentView;
   document.body.classList.toggle('student-shell',studentPage);
-  document.body.classList.toggle('student-new-year',studentPage && newYearSeason());
+  document.body.classList.toggle('student-new-year',(studentPage || (S.mode==='teacher' && !['login','verify'].includes(v))) && newYearSeason());
   m.classList.toggle('student-home',S.mode==='student' && v==='home');
   m.classList.toggle('teacher-view',S.mode==='teacher' && !['login','verify'].includes(v));
   m.classList.toggle('teacher-home',S.mode==='teacher' && v==='home');
@@ -2860,7 +2860,7 @@ function vTeacherHome(){
   const first = ((me?.name||'').split(' ')[0])||'';
   const waiting = allEntries().filter(e=>e.status==='submitted').sort((a,b)=>(a.submittedAt||0)-(b.submittedAt||0));
   const trials = myTrialIds().length;
-  return `<div class="page-head th-hero"><div><span class="th-eyebrow">${tr('th.desk')}</span><h1>${first?tr('th.hi',{name:esc(first)}):tr('nav.home')}</h1><p>${tr('th.intro')}</p></div>
+  return newYearBanner(true)+`<div class="page-head th-hero"><div><span class="th-eyebrow">${tr('th.desk')}</span><h1>${first?tr('th.hi',{name:esc(first)}):tr('nav.home')}</h1><p>${tr('th.intro')}</p></div>
       <div class="th-hero-actions"><button class="btn" data-act="go" data-v="students">${tr('nav.students')}</button><button class="btn pen" data-act="hw-edit">+ ${tr('hw.add')}</button></div></div>
     ${kitoHome()}
     ${typeof teacherDash==='function'?teacherDash():''}
@@ -8930,7 +8930,7 @@ async function saveProfile(){
   const data={}; for(const [k,max] of Object.entries(SP_FIELDS)) data[k]=String(d[k]||'').trim().slice(0,max); data.name=name;
   try{ await S.db.doc('journals/'+S.uid).update(data); S.spDraft=null; toast(tr('sp.saved')); }catch(e){ dbErr(e,'journal'); }
 }
-function newYearBanner(){
+function newYearBanner(teacher){
   if(!newYearSeason()) return '';
   const year=new Date().getFullYear()+(new Date().getMonth()===11?1:0);
   const copy={
@@ -8938,8 +8938,13 @@ function newYearBanner(){
     ru:{tag:'Новогоднее настроение',title:'Новый год, новые слова!',body:'Каждый разговор и каждая запись приближают вас к вашей цели.',action:'Написать в дневнике'},
     en:{tag:'New Year at Lexora',title:'New year, new words!',body:'Every conversation and journal entry brings you closer to your goal.',action:'Write in my journal'}
   }[LANG] || {tag:'New Year at Lexora',title:'New year, new words!',body:'Every conversation and journal entry brings you closer to your goal.',action:'Write in my journal'};
+  if(teacher) Object.assign(copy, {
+    uz:{title:'Yangi yil, yangi natijalar!',body:'O‘quvchilaringizning har bir yutug‘i sizning mehnatingiz samarasi. Yangi yilda ham birga o‘samiz.',action:'Yangi uy vazifasi'},
+    ru:{title:'Новый год, новые результаты!',body:'Каждый успех ваших учеников — плод вашего труда. Вместе растём и в новом году.',action:'Новое задание'},
+    en:{title:'New year, new results!',body:'Every win your students have is the result of your work. Here is to growing together again.',action:'New homework'}
+  }[LANG] || {title:'New year, new results!',body:'Every win your students have is the result of your work. Here is to growing together again.',action:'New homework'});
   return `<section class="new-year-card section" aria-label="${esc(copy.tag)}"><span class="new-year-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p><button type="button" class="btn primary" data-act="new-entry">${I.pen} ${esc(copy.action)}</button></div>
+    <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p><button type="button" class="btn primary" data-act="${teacher?'hw-edit':'new-entry'}">${I.pen} ${esc(copy.action)}</button></div>
     ${kitoOn()?`<div class="new-year-kito" aria-hidden="true"><span class="new-year-star one">✦</span><span class="new-year-star two">✧</span><img src="assets/kito/happy.png" alt="" loading="lazy"></div>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
   </section>`;
 }
