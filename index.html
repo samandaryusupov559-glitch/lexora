@@ -1854,6 +1854,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="coins.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=2">
 <link rel="stylesheet" href="start-lesson.css?v=1">
+<link rel="stylesheet" href="call-room.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -2667,6 +2668,7 @@ const pill = (st, map) => `<span class="pill st-${st}">${map[st]}</span>`;
 
 /* ---------------- main router ---------------- */
 function renderMain(){
+  window.LexoraSnow?.[S.view.name==='call'?'suspend':'resume']?.();
   if(!['student','teacher'].includes(S.mode)) $('#kito-reaction').hidden=true;
   const key=S.view.name+'|'+(S.view.sid||'')+'|'+(S.view.eid||''), fresh = key!==S._shown; S._shown=key;
   renderMain0();
@@ -7606,8 +7608,9 @@ async function callOpen(uids, label){
   return room;
 }
 function vCall(){
-  return `<div class="call-wrap"><div class="call-head"><div style="min-width:0"><span class="label">${tr('call.h')}</span><b id="call-title" style="display:block">Lexora</b></div>
-    <button class="btn ghost sm" data-act="c-call-leave">${I.back} ${tr('call.leave')}</button></div><div id="call-box" class="call-box"><div class="loading">${tr('call.loading')}</div></div></div>`;
+  return `<div class="call-wrap" id="call-wrap"><header class="call-head"><div class="call-id"><span class="call-ico" aria-hidden="true">${I.video}</span><div style="min-width:0"><span class="label">${tr('call.h')}</span><b id="call-title" style="display:block">Lexora</b></div></div>
+    <div class="call-side"><span class="call-live" role="status"><i></i><span class="call-live-t">${tr('call.live')}</span><span class="call-time" id="call-time">00:00</span></span><button class="btn ghost sm call-leave" data-act="c-call-leave">${I.back}<span>${tr('call.leave')}</span></button></div></header>
+    <div id="call-box" class="call-box"><div class="call-state"><div class="call-spin" aria-hidden="true"></div><h3>${tr('call.loading')}</h3><p>${tr('call.loadSub')}</p></div></div></div>`;
 }
 async function callApi(room, ping){
   const tok=await S.user.getIdToken();
@@ -7618,7 +7621,7 @@ let jitsiJs=null;
 const loadJitsi = app => jitsiJs ||= new Promise((ok,bad)=>{ const s=document.createElement('script'); s.src=`https://8x8.vc/${encodeURIComponent(app)}/external_api.js`; s.onload=ok; s.onerror=()=>{ jitsiJs=null; s.remove(); bad(new Error('script')); }; document.head.appendChild(s); });
 async function callStart(room){
   if(S.callRoom===room) return; callStop(); S.callRoom=room;
-  const fail = (k, why) => { if(S.callRoom!==room) return; S.callRoom=null; const b=$('#call-box'); if(b) b.innerHTML=`<div class="empty"><h3>${tr('call.errH')}</h3><p>${tr('call.e.'+k)!=='call.e.'+k?tr('call.e.'+k):tr('call.e.server')}</p>${why?`<p class="faint small">${esc(why)}</p>`:''}</div>`; };
+  const fail = (k, why) => { if(S.callRoom!==room) return; S.callRoom=null; const b=$('#call-box'); if(b) b.innerHTML=`<div class="call-state"><span class="call-err-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><h3>${tr('call.errH')}</h3><p>${tr('call.e.'+k)!=='call.e.'+k?tr('call.e.'+k):tr('call.e.server')}</p>${why?`<p class="faint small">${esc(why)}</p>`:''}<button class="btn" data-act="c-call-leave">${I.back} ${tr('call.leave')}</button></div>`; };
   if(S.demo || !S.user) return fail('demo');
   let r; try{ r=await callApi(room); }catch(e){ return fail('net'); }
   if(!r.ok) return fail(r.error||'server', r.why);
@@ -7628,7 +7631,7 @@ async function callStart(room){
   const api=new window.JitsiMeetExternalAPI(r.domain, { roomName:r.room, jwt:r.jwt, parentNode:box, width:'100%', height:'100%', lang:LANG==='ru'?'ru':'en',
     userInfo:{displayName:r.name},
     // no invite links, no in-call chat (contacts stay out of the lesson too)
-    configOverwrite:{ disableInviteFunctions:true, disableDeepLinking:true, subject:r.label||'Lexora', prejoinConfig:{enabled:true},
+    configOverwrite:{ disableInviteFunctions:true, disableDeepLinking:true, subject:r.label||'Lexora', prejoinConfig:{enabled:true, hideDisplayName:true},
       toolbarButtons:['microphone','camera','desktop','fullscreen','raisehand','tileview','select-background','settings','toggle-camera','whiteboard','hangup'] },
     interfaceConfigOverwrite:{ MOBILE_APP_PROMO:false, SHOW_JITSI_WATERMARK:false } });
   const call = S.call={api, room};
@@ -7645,8 +7648,13 @@ async function callStart(room){
   }, 60e3);
   const out=()=>{ if(S.call===call) leaveCall(true); };
   api.addListener('readyToClose', out); api.addListener('videoConferenceLeft', out);
+  api.addListener('videoConferenceJoined', ()=>{
+    if(S.call!==call) return; const t0=Date.now(), w=$('#call-wrap'), el=$('#call-time'); w?.classList.add('is-live');
+    const p=n=>String(n).padStart(2,'0'), tick=()=>{ const e=$('#call-time'); if(!e) return; const s=Math.floor((Date.now()-t0)/1000), h=Math.floor(s/3600); e.textContent=(h?p(h)+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60); };
+    tick(); call.tick=setInterval(tick,1000);
+  });
 }
-function callStop(){ const c=S.call; S.call=null; S.callRoom=null; if(!c) return; clearInterval(c.ping); c.unsub?.(); try{ c.api.dispose(); }catch(e){} }
+function callStop(){ const c=S.call; S.call=null; S.callRoom=null; if(!c) return; clearInterval(c.ping); clearInterval(c.tick); c.unsub?.(); try{ c.api.dispose(); }catch(e){} }
 function leaveCall(endLesson=false){
   const room=S.callRoom;
   callStop();

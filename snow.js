@@ -214,7 +214,7 @@
     var p = e.touches ? e.touches[0] : e; if (!p) return;
     tx = (p.clientX / W) * 2 - 1; ty = (p.clientY / H) * 2 - 1;
   }
-  function onVis() { if (document.hidden) halt(); else if (wanted() && !(reduce && reduce.matches)) begin(); }
+  function onVis() { if (document.hidden) halt(); else if (!held && wanted() && !(reduce && reduce.matches)) begin(); }
   function onTheme() { if (!canvas) return; buildSprites(); }
 
   function begin() {
@@ -248,17 +248,22 @@
     if (canvas) { canvas.style.display = 'none'; ctx.clearRect(0, 0, W, H); }
   }
   function start() { if (!(reduce && reduce.matches)) begin(); }
+  // temporary rest (e.g. during a video lesson); does not change the saved choice
+  var held = false;
+  function suspend() { if (held) return; held = true; if (canvas) { halt(); canvas.style.display = 'none'; ctx.clearRect(0, 0, W, H); } }
+  function resume() { if (!held) return; held = false; if (wanted() && !document.hidden && !(reduce && reduce.matches)) begin(); }
 
   function init() {
     document.addEventListener('visibilitychange', onVis);
     if (reduce) { var ch = function () { reduce.matches ? stop() : (wanted() && begin()); };
       reduce.addEventListener ? reduce.addEventListener('change', ch) : reduce.addListener && reduce.addListener(ch); }
-    if (wanted() && !(reduce && reduce.matches)) begin();
+    if (wanted() && !held && !(reduce && reduce.matches)) begin();
   }
 
   window.LexoraSnow = {
     start: function () { try { localStorage.setItem(KEY, 'on'); } catch (e) {} start(); },
     stop: function () { try { localStorage.setItem(KEY, 'off'); } catch (e) {} stop(); },
+    suspend: suspend, resume: resume,
     toggle: function () { return running ? (this.stop(), false) : (this.start(), true); },
     get running() { return running; }
   };

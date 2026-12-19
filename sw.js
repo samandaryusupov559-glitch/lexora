@@ -1,8 +1,8 @@
 // Lexora service worker: lets the app install on phones and open without internet.
 // Pages and code: network first (always fresh when online), saved copy when offline.
 // Firebase and other sites are never cached here.
-const CACHE = 'lexora-v54';
-const CORE = ['./', './index.html', './snow.js', './start-lesson.css', './i18n.js', './placement.js', './placement.css', './guest-refresh.css', './guest-motion.css', './guest-features.css', './guest-b2.css', './guest-b2.js', './kito.css', './student-home.css', './student-sections.css', './student-all.css', './coins.css', './student-new-year.css', './schedule.css', './assets/kito/happy.png', './assets/kito/happy-640.webp', './assets/kito/care.png', './assets/kito/winter-happy.webp', './assets/kito/winter-care.webp', './spaced-repetition.js', './learning-roadmap.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'lexora-v55';
+const CORE = ['./', './index.html', './snow.js', './start-lesson.css', './call-room.css', './i18n.js', './placement.js', './placement.css', './guest-refresh.css', './guest-motion.css', './guest-features.css', './guest-b2.css', './guest-b2.js', './kito.css', './student-home.css', './student-sections.css', './student-all.css', './coins.css', './student-new-year.css', './schedule.css', './assets/kito/happy.png', './assets/kito/happy-640.webp', './assets/kito/care.png', './assets/kito/winter-happy.webp', './assets/kito/winter-care.webp', './spaced-repetition.js', './learning-roadmap.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
