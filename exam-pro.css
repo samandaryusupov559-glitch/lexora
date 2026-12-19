@@ -24,8 +24,11 @@
 .student-view[data-student-view="exam"] .ex-opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .student-view[data-student-view="exam"] .ex-opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--sheet));color:var(--ink)}
 .student-view[data-student-view="exam"] .ex-opt.right::before{background:var(--ok);color:#06140c;border-color:var(--ok);content:"✓"}
-.student-view[data-student-view="exam"] .ex-opt.wrong{border-color:var(--coral,#ff7a5c);background:color-mix(in srgb,var(--coral,#ff7a5c) 14%,var(--sheet));color:var(--ink-2)}
-.student-view[data-student-view="exam"] .ex-opt.wrong::before{background:var(--coral,#ff7a5c);color:#2a0d05;border-color:var(--coral,#ff7a5c);content:"✕"}
+.student-view[data-student-view="exam"] .ex-opt.wrong{--wr:#ff4d5e;border-color:var(--wr);background:linear-gradient(135deg,color-mix(in srgb,var(--wr) 24%,var(--sheet)),color-mix(in srgb,var(--wr) 9%,var(--sheet)));color:#ffb3ba;text-decoration:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wr) 55%,transparent)}
+.student-view[data-student-view="exam"] .ex-opt.wrong span{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--wr) 70%,transparent)}
+.student-view[data-student-view="exam"] .ex-opt.wrong::before{background:var(--wr);color:#fff;border-color:var(--wr);content:"✕"}
+.student-view[data-student-view="exam"] .ex-q.no{border-color:color-mix(in srgb,#ff4d5e 45%,var(--line))}
+:root[data-theme="light"] .student-view[data-student-view="exam"] .ex-opt.wrong{color:#a3121f}
 /* sticky submit bar with progress */
 .student-view[data-student-view="exam"] .ex-submit{position:sticky;bottom:12px;gap:14px;padding:12px 14px 12px 18px;border-radius:22px;border:1px solid color-mix(in srgb,var(--blue) 30%,var(--line));background:color-mix(in srgb,var(--sheet) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 24px 48px -26px rgba(0,0,0,.8);overflow:hidden}
 .student-view[data-student-view="exam"] .ex-submit .ex-prog{position:absolute;left:0;right:0;top:0;height:3px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
