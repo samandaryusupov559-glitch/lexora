@@ -7719,6 +7719,8 @@ async function callStart(room){
   }, 60e3);
   const out=()=>{ if(S.call===call) leaveCall(true); };
   api.addListener('readyToClose', out); api.addListener('videoConferenceLeft', out);
+  // screen sharing carries sound only if the teacher picks a browser tab and ticks "share tab audio": remind them when they start sharing
+  api.addListener('screenSharingStatusChanged', e=>{ if(S.call===call && e?.on && S.mode!=='student') toast(tr('call.shareAudio'), 12000); });
   api.addListener('videoConferenceJoined', ()=>{
     if(S.call!==call) return; const t0=Date.now(), w=$('#call-wrap'), el=$('#call-time'); w?.classList.add('is-live');
     const p=n=>String(n).padStart(2,'0'), tick=()=>{ const e=$('#call-time'); if(!e) return; const s=Math.floor((Date.now()-t0)/1000), h=Math.floor(s/3600); e.textContent=(h?p(h)+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60); };
