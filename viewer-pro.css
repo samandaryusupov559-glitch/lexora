@@ -1,0 +1,21 @@
+/* Library / homework file viewer — cinematic player */
+dialog.dlg.view{padding:0;border-radius:26px;border:1px solid color-mix(in srgb,var(--blue) 28%,var(--line));background:radial-gradient(80% 60% at 0 0,color-mix(in srgb,var(--blue) 14%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--sheet) 94%,#000),color-mix(in srgb,var(--sheet) 82%,#000));box-shadow:0 60px 120px -40px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.04) inset;overflow:hidden;display:flex;flex-direction:column}
+dialog.dlg.view::backdrop{background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+dialog.dlg.view>div{display:flex;flex-direction:column;min-height:0;max-height:inherit}
+dialog.dlg.view .dlg-head{padding:16px 20px 12px;border-bottom:0;align-items:center}
+dialog.dlg.view .dlg-head .label{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+dialog.dlg.view .dlg-head .label::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 25%,transparent)}
+dialog.dlg.view .dlg-head h2{margin:4px 0 0;font:600 clamp(18px,2vw,24px)/1.2 var(--f-display);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.dlg.view .dlg-head .btn{width:38px;height:38px;padding:0;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+dialog.dlg.view .dlg-head .btn:hover{background:rgba(255,255,255,.14)}
+/* stage: frame fills it, no inner scrollbar */
+dialog.dlg.view .dlg-body{padding:0 16px 4px;overflow:hidden;flex:1;min-height:0}
+dialog.dlg.view .lib-frame{display:block;width:100%;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:#05070f;box-shadow:0 30px 60px -30px rgba(0,0,0,.9)}
+dialog.dlg.view .lib-frame.video{aspect-ratio:16/9;height:auto;max-height:none}
+dialog.dlg.view:has(.lib-frame.video){width:min(1180px,calc(100% - 24px),calc((100dvh - 168px)*1.7778 + 32px))}
+dialog.dlg.view .lib-frame.doc{height:calc(100dvh - 190px);min-height:360px}
+dialog.dlg.view .dlg-foot,dialog.dlg.view .dlg-head{background:transparent}
+dialog.dlg.view .dlg-foot{padding:12px 16px 16px;gap:8px;border-top:0;justify-content:flex-end}
+dialog.dlg.view .dlg-foot .btn{height:42px;padding:0 18px;border-radius:13px;font-weight:700}
+dialog.dlg.view .dlg-foot .btn.primary{box-shadow:0 14px 28px -16px var(--blue),inset 0 1px 0 rgba(255,255,255,.35)}
+@media (max-width:560px){dialog.dlg.view{border-radius:0;width:100%!important}dialog.dlg.view .dlg-foot .btn{flex:1;padding:0 10px}dialog.dlg.view .lib-frame{border-radius:12px}}
