@@ -1,0 +1,67 @@
+/* Student area — the same premium language as the teacher pages, applied to the shared building blocks.
+   Generated from teacher-pro.css (shell, stat tiles, cards, shop, services, rating); the student home keeps its own layout. */
+#main.student-view:not(.student-home){--tp-ring:color-mix(in srgb,var(--blue) 40%,var(--line))}
+#main.student-view:not(.student-home) .page-head{align-items:center;margin-bottom:22px}
+#main.student-view:not(.student-home) .page-head h1{font-size:clamp(32px,4.2vw,46px);letter-spacing:-.03em}
+#main.student-view:not(.student-home) .page-head p{font-size:16px;color:var(--ink-3);max-width:54ch}
+#main.student-view:not(.student-home) .page-head>.btn.primary,#main.student-view:not(.student-home) .page-head>.btn.pen{height:48px;padding:0 22px;border-radius:15px;font-weight:700;box-shadow:0 16px 30px -16px color-mix(in srgb,var(--blue) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+#main.student-view:not(.student-home) .seg{padding:4px;border-radius:14px;background:color-mix(in srgb,var(--sheet-2) 80%,transparent)}
+#main.student-view:not(.student-home) .seg button{padding:8px 16px;border-radius:10px;font-weight:700}
+#main.student-view:not(.student-home) .seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--blue) 22%,var(--sheet));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.student-view:not(.student-home) .hw-tabs button[aria-pressed="true"]{background:var(--blue);color:var(--on-ink,#0F1424);box-shadow:0 8px 18px -10px var(--blue)}
+#main.student-view:not(.student-home) .inp{border-radius:14px}
+#main.student-view:not(.student-home) .empty{border-radius:24px;padding:48px 24px;border:1px dashed color-mix(in srgb,var(--blue) 40%,var(--line));background:radial-gradient(60% 70% at 50% 0,color-mix(in srgb,var(--blue) 12%,transparent),transparent 70%)}
+@media (max-width:640px){
+  #main.student-view:not(.student-home) .page-head>.btn.primary,#main.student-view:not(.student-home) .page-head>.btn.pen{width:100%}
+}
+#main.student-view:not(.student-home) .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+#main.student-view:not(.student-home) .stat{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 9%,var(--sheet)),var(--sheet))}
+#main.student-view:not(.student-home) .stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--blue) 20%,transparent),transparent);pointer-events:none}
+#main.student-view:not(.student-home) .stat:nth-child(2)::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--ok) 22%,transparent),transparent)}
+#main.student-view:not(.student-home) .stat:nth-child(3)::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--coral,#ff7a5c) 20%,transparent),transparent)}
+#main.student-view:not(.student-home) .stat b{font:600 clamp(26px,3vw,36px)/1.05 var(--f-display);letter-spacing:-.02em;color:var(--ink)}
+#main.student-view:not(.student-home) .stat span{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+#main.student-view:not(.student-home) .card{border-radius:22px;border:1px solid var(--line);background:var(--tp-card);box-shadow:var(--tp-shadow)}
+#main.student-view:not(.student-home) .grid2>.card{padding:22px 24px}
+#main.student-view:not(.student-home) .lg-cost{border-radius:24px;padding:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--blue) 7%,var(--sheet)),var(--sheet));border:1px solid color-mix(in srgb,var(--blue) 24%,var(--line))}
+#main.student-view:not(.student-home) .lg-ticket{border-radius:20px;box-shadow:0 20px 40px -26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
+#main.student-view:not(.student-home) .lg-mini div{border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#main.student-view:not(.student-home) .paycard{border-radius:20px;background:var(--tp-card);box-shadow:var(--tp-shadow)}
+#main.student-view:not(.student-home) .mk-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+#main.student-view:not(.student-home) .mk-card{border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--tp-card);box-shadow:var(--tp-shadow);transition:transform .2s,border-color .2s,box-shadow .2s}
+#main.student-view:not(.student-home) .mk-card:hover{transform:translateY(-3px);border-color:var(--tp-ring);box-shadow:0 28px 48px -28px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.student-view:not(.student-home) .mk-kind{backdrop-filter:blur(8px);background:color-mix(in srgb,var(--sheet) 80%,transparent);border:1px solid var(--line);font-weight:700}
+#main.student-view:not(.student-home) .svc-grid{gap:18px}
+#main.student-view:not(.student-home) .svc{padding:20px;border-radius:22px;border:1px solid var(--line);background:var(--tp-card);box-shadow:var(--tp-shadow);transition:transform .2s,border-color .2s,box-shadow .2s}
+#main.student-view:not(.student-home) .svc:hover{transform:translateY(-2px);border-color:var(--tp-ring);box-shadow:0 26px 46px -28px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.student-view:not(.student-home) .svc h3{font:600 21px/1.2 var(--f-display);letter-spacing:-.015em}
+#main.student-view:not(.student-home) .svc-ic{border-radius:15px;width:44px;height:44px}
+#main.student-view:not(.student-home) .svc-foot{border-top:1px solid var(--line)}
+#main.student-view:not(.student-home) .svc-foot b{font:600 22px var(--f-display)}
+#main.student-view:not(.student-home) .slot{border-radius:14px;background:color-mix(in srgb,var(--sheet-2) 70%,transparent)}
+#main.student-view:not(.student-home) .slot.pickable:hover,#main.student-view:not(.student-home) .slot-pick:hover{border-color:var(--blue)}
+#main.student-view:not(.student-home) .tmine{border-radius:22px}
+#main.student-view:not(.student-home) .tmine .tph{border-radius:18px}
+#main.student-view:not(.student-home) .rank-list{gap:12px}
+#main.student-view:not(.student-home) .rank-row{padding:14px 18px;border-radius:20px;background:var(--tp-card);box-shadow:var(--tp-shadow)}
+#main.student-view:not(.student-home) .rank-row.top{background:linear-gradient(90deg,color-mix(in srgb,var(--warn,#f2b84b) 16%,var(--sheet)),var(--sheet) 65%);border-color:color-mix(in srgb,var(--warn,#f2b84b) 40%,var(--line))}
+#main.student-view:not(.student-home) .rank-n{width:38px;height:38px;font:600 17px var(--f-display);border-radius:14px}
+#main.student-view:not(.student-home) .rank-row.top .rank-n{background:var(--warn,#f2b84b);color:#1b1500;border-color:transparent}
+#main.student-view:not(.student-home) .rank-pts{font:600 24px var(--f-display)}
+#main.student-view:not(.student-home) .rank-how{border-radius:20px}
+#main.student-view:not(.student-home) .switch-row{padding:14px 18px;border-radius:18px;border:1px solid var(--line);background:var(--tp-card)}
+
+/* Student homework cards */
+#main.student-view[data-student-view="homework"] .hw-card{position:relative;display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sheet-2) 50%,var(--sheet)),var(--sheet));transition:transform .2s,border-color .2s,box-shadow .2s}
+#main.student-view[data-student-view="homework"] .hw-card:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--blue) 42%,var(--line));box-shadow:0 26px 46px -30px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.student-view[data-student-view="homework"] .hw-card.is-done{border-left:3px solid var(--ok);opacity:.8}
+#main.student-view[data-student-view="homework"] .hw-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+#main.student-view[data-student-view="homework"] .hw-top h3{margin:0 0 8px;font:600 20px/1.2 var(--f-display);letter-spacing:-.01em}
+#main.student-view[data-student-view="homework"] .hw-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#main.student-view[data-student-view="homework"] .hw-tick{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--sheet-2);font-weight:700;cursor:pointer;transition:border-color .15s,background .15s}
+#main.student-view[data-student-view="homework"] .hw-tick:hover{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+#main.student-view[data-student-view="homework"] .hw-tick:has(input:checked){border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--sheet))}
+#main.student-view[data-student-view="homework"] .hw-tick input{width:18px;height:18px;accent-color:var(--ok)}
+#main.student-view[data-student-view="homework"] .hw-note{margin:0;color:var(--ink-2);line-height:1.55}
+@media (max-width:560px){#main.student-view[data-student-view="homework"] .hw-card{padding:16px}#main.student-view[data-student-view="homework"] .hw-tick{width:100%;justify-content:center}}
+
