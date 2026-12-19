@@ -65,3 +65,14 @@
 .scx .sc-empty{display:flex;align-items:center;justify-content:flex-start;gap:14px;text-align:left;padding:14px 18px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--blue) 30%,var(--line));background:color-mix(in srgb,var(--sheet-2) 55%,transparent)}
 .scx .sc-empty span{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-size:1.2rem;background:color-mix(in srgb,var(--blue) 14%,transparent)}
 .scx .sc-empty p{margin:0;color:var(--ink-2);font-size:.92rem;line-height:1.45}
+
+/* teacher: tap a lesson to start it or assign homework */
+.scx-lesson.is-tap{cursor:pointer}
+.scx-lesson.is-tap:hover,.scx-lesson.is-tap:focus-visible{border-color:color-mix(in srgb,var(--accent,#8b9bff) 55%,transparent);background:color-mix(in srgb,var(--accent,#8b9bff) 8%,var(--sheet,transparent));outline:none}
+.sc-acts2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.sc-act2{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--sheet);color:inherit;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}
+.sc-act2:hover{border-color:var(--accent,#8b9bff)}
+.sc-act2 span{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent,#8b9bff) 18%,transparent)}
+.sc-act2 span svg{width:20px;height:20px}
+.sc-act2 b{font-size:15px}.sc-act2 small{color:var(--ink-3);font-size:12px;line-height:1.35}
+@media(max-width:480px){.sc-acts2{grid-template-columns:1fr}}

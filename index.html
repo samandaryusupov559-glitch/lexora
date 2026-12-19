@@ -2822,7 +2822,7 @@ function scCard(){
     const uids = it.uids||[];
     const avs = teacher ? (uids.length ? uids.slice(0,3).map(u=>avatar(names[u]||'?',u)).join('') : avatar(it.lgName||'?', it.lgId||it.id)) : avatar(tName(it.tid), it.tid);
     const who = teacher ? (uids.length===1 ? esc(names[uids[0]]||it.lgName||'–') : uids.length ? tr('sc.n',{n:uids.length}) : esc(it.lgName||'–')) : esc(tName(it.tid));
-    return `<div class="scx-lesson${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}"><div class="scx-time"><b class="num">${esc(it.time)}</b><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></div>
+    return `<div class="scx-lesson${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}${teacher?' is-tap':''}"${teacher?` data-act="sc-open" data-id="${esc(it.id)}" role="button" tabindex="0"`:''}><div class="scx-time"><b class="num">${esc(it.time)}</b><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></div>
       <div class="scx-main"><b>${esc(it.title||'')}</b><div class="scx-who"><span class="scx-av">${avs}</span><span>${who}</span></div>${chg?`<span class="scx-was">${esc(tr('sc.was',{when:scWhen(it.was)}))}</span>`:''}</div>
       <div class="scx-side">${chg}${state}${teacher&&uids.length?`<button class="btn ghost sm sc-ed sc-ping" data-act="sc-ping" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.ping'))}" title="${esc(tr('sc.ping'))}">🔔</button>`:''}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</div></div>`;
   };
@@ -2858,6 +2858,26 @@ function scEdit(id){
       <div class="notice" id="sc-err" hidden></div>
     </div>
     <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button type="button" class="btn pen" data-act="sc-save">${tr('save')}</button></div></form>`);
+}
+function scOpen(id){
+  const it=(S.myPlan?.items||[]).find(x=>x.id===id); if(!it) return;
+  const names=Object.fromEntries(myStudentList().map(x=>[x.uid,x.name])), uids=it.uids||[];
+  const who=uids.length ? uids.map(u=>names[u]||'?').join(', ') : (it.lgName||'');
+  showDlg(`<div>${dlgHead(esc(it.time)+' · '+tr('sc.min',{n:it.dur||60}), esc(it.title||''))}<div class="dlg-body">
+    ${who?`<p class="muted" style="margin:0 0 4px">${esc(who)}</p>`:''}
+    <div class="sc-acts2">
+      <button type="button" class="sc-act2" data-act="sc-go-live" data-id="${esc(id)}"><span aria-hidden="true">${I.video}</span><b>${tr('sc.actLive')}</b><small>${tr('sc.actLiveS')}</small></button>
+      <button type="button" class="sc-act2" data-act="sc-go-hw" data-id="${esc(id)}"><span aria-hidden="true">${I.spark}</span><b>${tr('sc.actHw')}</b><small>${tr('sc.actHwS')}</small></button>
+    </div></div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button></div></div>`);
+}
+function scGoLive(id){
+  const it=(S.myPlan?.items||[]).find(x=>x.id===id), uids=it?.uids||[], t=myTid();
+  if(uids.length===1){ LS.set('live-to:'+t,'one'); LS.set('live-one:'+t,uids[0]); } else if(uids.length>1) LS.set('live-to:'+t,'all');
+  closeDlg(); openStart();
+}
+function scGoHw(id){
+  const it=(S.myPlan?.items||[]).find(x=>x.id===id); closeDlg(); openHw('', it?.uids||[]);
 }
 async function scWrite(items, note){
   const tid=myTid(), uids=[...new Set(items.flatMap(x=>x.uids||[]))];
@@ -8104,8 +8124,8 @@ const hwPicker = (to, fmt) => { const st=myStudentList(), gs=myGroups();
     <div class="lpick hw-p-group">${gs.length?gs.map(g=>`<label class="lchip pick"><input type="checkbox" class="hw-g" value="${esc(g.id)}" ${(to?.gids||[]).includes(g.id)?'checked':''}> ${esc(g.name)} <span class="faint">${(g.members||[]).length}</span></label>`).join(''):`<span class="faint small">${tr('c.grpNoneH')}</span>`}</div>
     <div class="lpick hw-p-ind">${st.length?st.map(x=>`<label class="lchip pick"><input type="checkbox" class="hw-u" value="${esc(x.uid)}" ${(to?.uids||[]).includes(x.uid)?'checked':''}> ${esc(x.name)}</label>`).join(''):`<span class="faint small">${tr('hw.noStudents')}</span>`}</div></div>`; };
 const hwPicked = () => ({uids:[...document.querySelectorAll('.hw-u:checked')].map(i=>i.value), gids:[...document.querySelectorAll('.hw-g:checked')].map(i=>i.value)});
-function openHw(hid){
-  const h0 = hid ? clone(S.hw?.[hid]) : null, h = h0 || {files:[], fmt:'ind', to:{uids:[],gids:[]}};
+function openHw(hid, pre){
+  const h0 = hid ? clone(S.hw?.[hid]) : null, h = h0 || {files:[], fmt:'ind', to:{uids:[...(pre||[])],gids:[]}};
   S.hwDraft = clone(h.files||[]);
   const filesHtml = () => S.hwDraft.length ? S.hwDraft.map((f,i)=>`<span class="lchip hw-chip"><span aria-hidden="true">${hwIcon(f.kind)}</span> ${esc(f.name||f.url)}<button type="button" class="hw-x" data-act="hw-rmfile" data-i="${i}" aria-label="${tr('delete')}">×</button></span>`).join('') : '';
   showDlg(`<form id="hw-form" novalidate>${dlgHead(tr('hw.h'), hid?tr('hw.edit'):tr('hw.add'))}<div class="dlg-body">
@@ -9353,6 +9373,9 @@ document.addEventListener('click', async ev => {
   const act=b.dataset.act, R=S.review;
   switch(act){
     case 'sc-edit': scEdit(b.dataset.id); break;
+    case 'sc-open': scOpen(b.dataset.id); break;
+    case 'sc-go-live': scGoLive(b.dataset.id); break;
+    case 'sc-go-hw': scGoHw(b.dataset.id); break;
     case 'sc-del': scDelete(b.dataset.id); break;
     case 'sc-save': scSave(b); break;
     case 'sc-kind': { const D=S.scDraft; if(!D) break; D.kind=b.dataset.k; document.querySelectorAll('[data-act="sc-kind"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===D.kind))); $('#sc-days-f').hidden=D.kind==='once'; $('#sc-date-f').hidden=D.kind!=='once'; break; }

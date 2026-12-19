@@ -10,3 +10,5 @@
     b.style.overflow='hidden'; b.appendChild(d); setTimeout(function(){d.remove();},650);
   },{passive:true});
 })();
+/* keyboard: Enter or Space on a tappable lesson row opens it */
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches&&e.target.matches('.scx-lesson.is-tap')){ e.preventDefault(); e.target.click(); } });
