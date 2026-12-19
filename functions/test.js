@@ -10,6 +10,7 @@ function doc(path) {
     set: async (d, o) => { const cur = (o && o.merge && store.get(path)) || {}, out = { ...cur };
       for (const [k, v] of Object.entries(d)) out[k] = v && v.__inc ? (cur[k] || 0) + v.__inc : v;
       store.set(path, o && o.merge ? out : { ...d }); },
+    create: async (d) => { if (store.has(path)) { const e = new Error('6 ALREADY_EXISTS: Document already exists'); e.code = 6; throw e; } store.set(path, { ...d }); },
     update: async (d) => { if (!store.has(path)) throw new Error('no doc ' + path); store.set(path, { ...store.get(path), ...d }); },
     delete: async () => { store.delete(path); } };
 }
@@ -238,6 +239,23 @@ const ev = (params, after, before) => ({ params, data: before === undefined ? { 
   ok('5 minutes before: a second, short reminder', sent.length === 2 && sent.every(join) && sent.some(x => x.chat_id === 11 && /bir necha daqiqa/.test(x.text)));
   sent.length = 0; await bot._t.lessonSoonRun(at18 + 60e3);
   ok('nothing after the lesson started', sent.length === 0);
+
+  // reliability: a flood limit is retried, a real refusal is not, and reminder marks are atomic
+  { const f0 = global.fetch; let n = 0;
+    global.fetch = async () => { n++; return { json: async () => n === 1 ? { ok: false, error_code: 429, description: 'Too Many Requests', parameters: { retry_after: 0 } } : { ok: true, result: { message_id: 1 } } }; };
+    const r = await bot._t.api('sendMessage', { chat_id: 1, text: 'x' });
+    ok('a 429 is retried and then succeeds', r.ok && n === 2);
+    n = 0; global.fetch = async () => { n++; return { json: async () => ({ ok: false, error_code: 400, description: 'Bad Request' }) }; };
+    const r2 = await bot._t.api('sendMessage', { chat_id: 1, text: 'x' });
+    ok('a real refusal is not retried', !r2.ok && n === 1);
+    global.fetch = f0; }
+  ok('a reminder mark is won only once', (await bot._t.once('t_once_1')) === true && (await bot._t.once('t_once_1')) === false);
+  // a student who muted reminders gets none, but a direct teacher message still would
+  { const g = store.get('tg/s1'); store.set('tg/s1', { ...g, mute: true });
+    store.set('hwFor/s1', { items: { hm: { title: 'Muted hw', due: '2030-04-09' } }, done: {} });
+    sent.length = 0; await bot._t.dailyNudgesRun(Date.parse('2030-04-08T05:00:00Z'));
+    ok('muted student gets no homework reminder', !sent.some(x => x.chat_id === 11 && /Muted hw/.test(x.text || '')));
+    store.set('tg/s1', g); store.delete('hwFor/s1'); }
 
   // 10:00 Tashkent on the 9th: homework due today / tomorrow, and the fee that is still owed
   const ten = Date.parse('2030-03-09T05:00:00Z');

@@ -61,6 +61,7 @@ const T = {
     statusOn: '✅ Akkauntingiz ulangan.\nRol: {role}{extra}', statusOff: '⚠️ Akkaunt hali ulanmagan. Lexorada “Telegram’ni ulash” tugmasini bosing.',
     r_student: 'talaba', r_staff: 'ustoz', r_owner: 'egasi', yourTeacher: 'Ustozingiz',
     menu: '📋 Menyu: kerakli tugmani tanlang.',
+    remOn: '🔔 Eslatmalar yoqilgan: dars, uyga vazifa va to‘lov haqida xabar beraman.', remOff: '🔕 Eslatmalar o‘chirilgan. Ustoz xabarlari va dars havolalari baribir keladi.', remBtnOff: '🔕 Eslatmalarni o‘chirish', remBtnOn: '🔔 Eslatmalarni yoqish',
     noContact: '🔒 Telefon raqami, @username, havola yoki karta raqamini chatda yuborib bo‘lmaydi. Barcha aloqa Lexora orqali.',
   },
   ru: {
@@ -85,6 +86,7 @@ const T = {
     statusOn: '✅ Аккаунт подключён.\nРоль: {role}{extra}', statusOff: '⚠️ Аккаунт ещё не подключён. Нажмите в Lexora «Подключить Telegram».',
     r_student: 'ученик', r_staff: 'преподаватель', r_owner: 'владелец', yourTeacher: 'Ваш преподаватель',
     menu: '📋 Меню: выберите нужную кнопку.',
+    remOn: '🔔 Напоминания включены: об уроках, домашних заданиях и оплате.', remOff: '🔕 Напоминания выключены. Сообщения преподавателя и ссылки на уроки всё равно придут.', remBtnOff: '🔕 Выключить напоминания', remBtnOn: '🔔 Включить напоминания',
     noContact: '🔒 В чате нельзя отправлять номер телефона, @username, ссылки или номер карты. Всё общение идёт через Lexora.',
   },
   en: {
@@ -109,6 +111,7 @@ const T = {
     statusOn: '✅ Your account is connected.\nRole: {role}{extra}', statusOff: '⚠️ Your account is not connected yet. Press “Connect Telegram” in Lexora.',
     r_student: 'student', r_staff: 'teacher', r_owner: 'owner', yourTeacher: 'Your teacher',
     menu: '📋 Menu: pick a button.',
+    remOn: '🔔 Reminders are on: lessons, homework and payments.', remOff: '🔕 Reminders are off. Teacher messages and lesson links still arrive.', remBtnOff: '🔕 Turn reminders off', remBtnOn: '🔔 Turn reminders on',
     noContact: '🔒 Phone numbers, @usernames, links and card numbers can’t be sent in chat. All contact goes through Lexora.',
   },
 };
@@ -125,12 +128,23 @@ const okUrl = u => /^https:\/\/[^\s]+$/.test(String(u || ''));
 /* ---------------- Telegram API ---------------- */
 async function api(method, body) {
   if (!TOKEN()) { logger.warn('TELEGRAM_TOKEN is not set'); return { ok: false }; }
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (!j.ok) logger.warn('telegram ' + method + ' failed', j.description);
-    return j;
-  } catch (e) { logger.error('telegram ' + method, e); return { ok: false }; }
+  // a flood limit (429) or a short Telegram/network hiccup is retried; real refusals (blocked, bad request) are not
+  let last = { ok: false };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (j.ok) return j;
+      last = j;
+      const wait = j.error_code === 429 ? Math.min(5, +(j.parameters && j.parameters.retry_after) || 1) * 1000 : j.error_code >= 500 ? 400 * (attempt + 1) : 0;
+      if (!wait || attempt === 2) { logger.warn('telegram ' + method + ' failed', j.description); return j; }
+      await new Promise(res => setTimeout(res, wait));
+    } catch (e) {
+      logger.error('telegram ' + method, e); last = { ok: false };
+      if (attempt < 2) await new Promise(res => setTimeout(res, 400 * (attempt + 1)));
+    }
+  }
+  return last;
 }
 // counters of what the bot did today (tgStats/{Tashkent day}); never lets a failed count break a notification
 const dayKey = (ms = Date.now()) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 10);
@@ -162,6 +176,13 @@ const practice = require('./bot-practice')({db, info:chatInfo, send:sendChat, si
 const freeTrial=require('./free-trial')({db,auth:()=>admin.auth()});
 const referrals=require('./referrals')({db,auth:()=>admin.auth(),sendUid});
 const adaptive=require('./bot-adaptive')({db,info:chatInfo,send:sendChat});
+async function sendReminders(chatId, fallback, toggle) {
+  const i = await chatInfo(chatId, fallback);
+  if (!i.linked) return sendChat(chatId, t(i.lang, 'statusOff'), await menuKb(i.lang));
+  let mute = !!i.tg.mute;
+  if (toggle) { mute = !mute; await db.doc('tg/' + i.uid).set({ mute }, { merge: true }); }
+  return sendChat(chatId, t(i.lang, mute ? 'remOff' : 'remOn'), { reply_markup: { inline_keyboard: [[{ text: t(i.lang, mute ? 'remBtnOn' : 'remBtnOff'), callback_data: 'rem:toggle' }]] } });
+}
 async function sendHelp(chatId, fallback) {
   const i = await chatInfo(chatId, fallback), k = !i.linked ? 'helpG' : i.tg.owner ? 'helpO' : i.tg.role === 'staff' ? 'helpT' : 'helpS';
   return sendChat(chatId, t(i.lang, k), await menuKb(i.lang));
@@ -180,6 +201,11 @@ async function sendUid(uid, build, ref) {
   const s = await db.doc('tg/' + uid).get(); if (!s.exists) return;
   const lang = await langOf(uid), m = build(lang);
   await sendChat(s.data().chatId, m.text, m.extra || {}, ref);
+}
+// reminders respect the student's own switch (/reminders); direct messages from the teacher never do
+async function remindUid(uid, build, ref) {
+  const s = await db.doc('tg/' + uid).get(); if (!s.exists || s.data().mute) return;
+  return sendUid(uid, build, ref);
 }
 // everyone linked as this teacher (tid 'main' is the owner's own teacher profile)
 async function sendTeacher(tid, build, ref, exceptUid) {
@@ -256,6 +282,7 @@ async function onCallback(q) {
   if (/^(users|user|remove|restore|confirm|cancel|placementUser|placementSend|buttons):/.test(q.data || '')) return controls.adminAction(chat.id, lang, q.data);
   if (q.data === 'menu:status') return sendStatus(chat.id, lang);
   if (/^menu:(payments|club)$/.test(q.data || '')) return controls.action(chat.id, lang, q.data.slice(5));
+  if (q.data === 'rem:toggle') return sendReminders(chat.id, lang, true);
   if (q.data === 'help') return sendHelp(chat.id, lang);
   if (q.data === 'status') return sendStatus(chat.id, lang);
 }
@@ -284,6 +311,7 @@ async function onMessage(msg) {
   if (cmd) {
     if (cmd[1] === 'help') return sendHelp(chatId, lang);
     if (cmd[1] === 'status') return sendStatus(chatId, lang);
+    if (cmd[1] === 'reminders') return sendReminders(chatId, lang);
     if(['mission','mistakes','roadmap'].includes(cmd[1]))return adaptive.open(chatId,lang,cmd[1]);
     if(cmd[1]==='trial')return trialMenu(chatId,lang);
     if(cmd[1]==='practice'){await adaptive.clear(chatId);return practice.list(chatId,lang);}
@@ -983,18 +1011,18 @@ exports.dailyReport = onSchedule({ schedule: 'every day 21:00', timeZone: 'Asia/
 // payClaims/{uid} = {name, items:[{id, amount, month, method, ref, at}]}
 // tgRemind/{key}: server-only marks, so each reminder is sent once
 const RM = {
-  uz: { soon: '⏰ Darsingiz bugun {time} da boshlanadi ({m} daqiqadan keyin).', now: '🔔 Dars {time} da boshlanadi, bir necha daqiqa qoldi. Tayyormisiz?',
-    soonT: '⏰ Bugun {time} da darsingiz bor: {names}.', hwTomorrow: '📚 Ertaga uyga vazifa topshiriladi: “{title}”.', hwToday: '📚 Bugun uyga vazifa muddati tugaydi: “{title}”.',
+  uz: { soon: '⏰ Darsingiz bugun {time} da boshlanadi{title}\n⏳ {m} daqiqadan keyin.', now: '🔔 Dars {time} da boshlanadi{title}: bir necha daqiqa qoldi. Tayyormisiz?',
+    soonT: '⏰ Bugun {time} da darsingiz bor{title}\n👥 {names}', hwTomorrow: '📚 Ertaga uyga vazifa topshiriladi\n“{title}”', hwToday: '📚 Bugun uyga vazifa muddati tugaydi\n“{title}”',
     payStart: '💳 {month} oyi uchun to‘lov: {left}. To‘lovni oy davomida 4 qismda qilishingiz mumkin (taxminan {part} dan).', payLeft: '💳 Eslatma: {month} oyi uchun yana {left} to‘lash qoldi.',
     payEnd: '💳 Oy tugashiga oz qoldi: {month} oyi uchun {left} to‘lanmagan.', pay: '💳 To‘lash', hw: '📚 Vazifani ochish',
     hwDone: '📥 {name} uyga vazifani bajardi: “{title}”.', claim: '💳 {name} to‘lov qilganini bildirdi: {sum}{method}{ref}\nTekshirib, Lexorada tasdiqlang.', som: 'so‘m' },
-  ru: { soon: '⏰ Ваш урок сегодня в {time} (через {m} мин).', now: '🔔 Урок начинается в {time}, осталось несколько минут. Готовы?',
-    soonT: '⏰ Сегодня в {time} у вас урок: {names}.', hwTomorrow: '📚 Завтра сдаётся домашнее задание: «{title}».', hwToday: '📚 Сегодня последний день для домашнего задания: «{title}».',
+  ru: { soon: '⏰ Ваш урок сегодня в {time}{title}\n⏳ Начало через {m} мин.', now: '🔔 Урок начинается в {time}{title}: осталось несколько минут. Готовы?',
+    soonT: '⏰ Сегодня в {time} у вас урок{title}\n👥 {names}', hwTomorrow: '📚 Завтра сдаётся домашнее задание\n«{title}»', hwToday: '📚 Сегодня последний день для домашнего задания\n«{title}»',
     payStart: '💳 Оплата за {month}: {left}. Можно платить частями в течение месяца, 4 части (примерно по {part}).', payLeft: '💳 Напоминание: за {month} осталось оплатить {left}.',
     payEnd: '💳 Месяц скоро закончится: за {month} не оплачено {left}.', pay: '💳 Оплатить', hw: '📚 Открыть задание',
     hwDone: '📥 {name} выполнил(а) домашнее задание: «{title}».', claim: '💳 {name} сообщил(а) об оплате: {sum}{method}{ref}\nПроверьте и подтвердите в Lexora.', som: 'сум' },
-  en: { soon: '⏰ Your lesson starts today at {time} (in {m} minutes).', now: '🔔 Your lesson starts at {time}, only a few minutes left. Ready?',
-    soonT: '⏰ You have a lesson today at {time}: {names}.', hwTomorrow: '📚 Homework is due tomorrow: “{title}”.', hwToday: '📚 Homework is due today: “{title}”.',
+  en: { soon: '⏰ Your lesson starts today at {time}{title}\n⏳ In {m} minutes.', now: '🔔 Your lesson starts at {time}{title}: only a few minutes left. Ready?',
+    soonT: '⏰ You have a lesson today at {time}{title}\n👥 {names}', hwTomorrow: '📚 Homework is due tomorrow\n“{title}”', hwToday: '📚 Homework is due today\n“{title}”',
     payStart: '💳 Payment for {month}: {left}. You can pay in 4 parts during the month (about {part} each).', payLeft: '💳 Reminder: {left} is still left to pay for {month}.',
     payEnd: '💳 The month is almost over: {left} for {month} is still unpaid.', pay: '💳 Pay', hw: '📚 Open homework',
     hwDone: '📥 {name} finished the homework: “{title}”.', claim: '💳 {name} says they paid: {sum}{method}{ref}\nPlease check and confirm it in Lexora.', som: 'so‘m' },
@@ -1009,6 +1037,10 @@ const slotMs = x => Date.parse(`${x.date}T${/^\d{2}:\d{2}$/.test(x.from || '') ?
 // sends at most once per key: the mark is written first, like the newspaper, so a retry never sends twice
 async function once(key) {
   const mark = db.doc('tgRemind/' + key.replace(/[^\w-]/g, '_').slice(0, 300));
+  if (typeof mark.create === 'function') {          // atomic: two overlapping runs can never both win
+    try { await mark.create({ at: Date.now() }); return true; }
+    catch (e) { if (e && (e.code === 6 || /already exists/i.test(e.message || ''))) return false; throw e; }
+  }
   if ((await mark.get()).exists) return false;
   await mark.set({ at: Date.now() });
   return true;
@@ -1022,17 +1054,17 @@ async function planSoonRun(now) {
     const tid = d.id, items = (d.data() || {}).items || [];
     for (const o of planOcc(items, now, 2)) {
       const mins = (o.start - now) / 60e3; if (!(mins > 0 && mins <= 35)) continue;
-      const it = o.it, key = `lp_${tid}_${it.id}_${o.date}`, time = o.from, open = lang => btn(t(lang, 'open'), SITE());
+      const it = o.it, key = `lp_${tid}_${it.id}_${o.date}`, time = o.from, title = it.title ? ' · ' + clip(it.title, 60) : '', open = lang => btn(t(lang, 'open'), SITE());
       const uids = (it.uids || []).filter(Boolean);
       if (mins > 12) {
-        for (const uid of uids) if (await once(`${key}_${uid}_30`)) { await bump('ev_remind'); await sendUid(uid, lang => ({ text: rm(lang, 'soon', { time, m: Math.round(mins / 5) * 5 || 5 }), extra: open(lang) })); }
+        for (const uid of uids) if (await once(`${key}_${uid}_30`)) { await bump('ev_remind'); await remindUid(uid, lang => ({ text: rm(lang, 'soon', { time, title, m: Math.round(mins / 5) * 5 || 5 }), extra: open(lang) })); }
         if (await once(`${key}_t`)) {
           const names = [];
           for (const u of uids) { const j = await db.doc('journals/' + u).get(); names.push(clip((j.exists && j.data().name) || 'Student', 40)); }
           if (!uids.length && it.lgName) names.push(clip(it.lgName, 40));
-          await sendTeacher(tid, lang => ({ text: rm(lang, 'soonT', { time, names: names.join(', ') || clip(it.title || '', 60) }), extra: open(lang) }));
+          await sendTeacher(tid, lang => ({ text: rm(lang, 'soonT', { time, title, names: names.join(', ') || clip(it.title || '', 60) }), extra: open(lang) }));
         }
-      } else for (const uid of uids) if (await once(`${key}_${uid}_5`)) { await bump('ev_remind'); await sendUid(uid, lang => ({ text: rm(lang, 'now', { time }), extra: open(lang) })); }
+      } else for (const uid of uids) if (await once(`${key}_${uid}_5`)) { await bump('ev_remind'); await remindUid(uid, lang => ({ text: rm(lang, 'now', { time, title }), extra: open(lang) })); }
     }
   }
 }
@@ -1049,9 +1081,9 @@ async function lessonSoonRun(now) {
       const mins = (slotMs(x) - now) / 60e3; if (!(mins > 0 && mins <= 35)) continue;
       const time = x.from || '', extra = lang => (okUrl(x.url) ? btn(t(lang, 'join'), x.url) : btn(t(lang, 'open'), SITE()));
       if (mins > 12) {
-        if (await once(`ls_${uid}_${sid}_30`)) { await bump('ev_remind'); await sendUid(uid, lang => ({ text: rm(lang, 'soon', { time, m: Math.round(mins / 5) * 5 || 5 }), extra: extra(lang) })); }
+        if (await once(`ls_${uid}_${sid}_30`)) { await bump('ev_remind'); await remindUid(uid, lang => ({ text: rm(lang, 'soon', { time, m: Math.round(mins / 5) * 5 || 5 }), extra: extra(lang) })); }
         (forOwner[sid] = forOwner[sid] || { x, uids: [] }).uids.push(uid);
-      } else if (await once(`ls_${uid}_${sid}_5`)) { await bump('ev_remind'); await sendUid(uid, lang => ({ text: rm(lang, 'now', { time }), extra: extra(lang) })); }
+      } else if (await once(`ls_${uid}_${sid}_5`)) { await bump('ev_remind'); await remindUid(uid, lang => ({ text: rm(lang, 'now', { time }), extra: extra(lang) })); }
     }
   }
   // the owner books these lessons: one reminder per lesson with the students' names
@@ -1075,7 +1107,7 @@ async function dailyNudgesRun(now) {
       const k = x.due === today ? 'hwToday' : 'hwTomorrow';
       if (!(await once(`hw_${d.id}_${hid}_${x.due}_${k}`))) continue;
       await bump('ev_hwDue');
-      await sendUid(d.id, lang => ({ text: rm(lang, k, { title: clip(x.title, 200) }), extra: btn(RM[L(lang)].hw, SITE() + '#homework') }));
+      await remindUid(d.id, lang => ({ text: rm(lang, k, { title: clip(x.title, 200) }), extra: btn(RM[L(lang)].hw, SITE() + '#homework') }));
     }
   }
   const k = PAY_DAYS[dom];
@@ -1085,7 +1117,7 @@ async function dailyNudgesRun(now) {
     if (!(await once(`pay_${d.id}_${ym}_${dom}`))) continue;
     await bump('ev_payDue');
     const part = Math.min(left, Math.ceil((+b.fee || left) / 4 / 1000) * 1000);
-    await sendUid(d.id, lang => ({ text: rm(lang, k, { month: monthName(lang, ym), left: money(lang, left), part: money(lang, part) }), extra: btn(RM[L(lang)].pay, SITE() + '#pay') }));
+    await remindUid(d.id, lang => ({ text: rm(lang, k, { month: monthName(lang, ym), left: money(lang, left), part: money(lang, part) }), extra: btn(RM[L(lang)].pay, SITE() + '#pay') }));
   }
 }
 
@@ -1114,7 +1146,7 @@ exports.onPayClaim = onDocumentWritten('payClaims/{uid}', async ev => {
 });
 
 // for tests
-exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail, miniAppAuthRun };
+exports._t = { controls, t, leadText, joinUrl, hookSecret, setupKey, newsText, reportText, dayKey, lessonSoonRun, dailyNudgesRun, api, once, money, hasContact, hideContact, jaasJwt, callRun, callOn, attendance, speakRun, loginLinkRun, loginMail, miniAppAuthRun };
 
 exports.onReferralJournal=onDocumentCreated('journals/{uid}',async ev=>referrals.register(ev.params.uid,ev.data?.data()));
 exports.onReferralBalance=onDocumentWritten('balances/{uid}',async ev=>referrals.reconcile(ev.params.uid));
