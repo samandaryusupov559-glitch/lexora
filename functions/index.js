@@ -1014,9 +1014,33 @@ async function once(key) {
   return true;
 }
 
+const { occurrences: planOcc } = require('./lesson-plan');
+// the weekly plan (lessonPlan/{tid}): reminders to the students in it and one summary to the teacher
+async function planSoonRun(now) {
+  const q = await db.collection('lessonPlan').get();
+  for (const d of q.docs) {
+    const tid = d.id, items = (d.data() || {}).items || [];
+    for (const o of planOcc(items, now, 2)) {
+      const mins = (o.start - now) / 60e3; if (!(mins > 0 && mins <= 35)) continue;
+      const it = o.it, key = `lp_${tid}_${it.id}_${o.date}`, time = o.from, open = lang => btn(t(lang, 'open'), SITE());
+      const uids = (it.uids || []).filter(Boolean);
+      if (mins > 12) {
+        for (const uid of uids) if (await once(`${key}_${uid}_30`)) { await bump('ev_remind'); await sendUid(uid, lang => ({ text: rm(lang, 'soon', { time, m: Math.round(mins / 5) * 5 || 5 }), extra: open(lang) })); }
+        if (await once(`${key}_t`)) {
+          const names = [];
+          for (const u of uids) { const j = await db.doc('journals/' + u).get(); names.push(clip((j.exists && j.data().name) || 'Student', 40)); }
+          if (!uids.length && it.lgName) names.push(clip(it.lgName, 40));
+          await sendTeacher(tid, lang => ({ text: rm(lang, 'soonT', { time, names: names.join(', ') || clip(it.title || '', 60) }), extra: open(lang) }));
+        }
+      } else for (const uid of uids) if (await once(`${key}_${uid}_5`)) { await bump('ev_remind'); await sendUid(uid, lang => ({ text: rm(lang, 'now', { time }), extra: open(lang) })); }
+    }
+  }
+}
+
 // every 5 minutes: 30 minutes and 5 minutes before each booked lesson, with the Meet link
 exports.lessonSoon = onSchedule({ schedule: 'every 5 minutes', timeZone: 'Asia/Tashkent', timeoutSeconds: 120 }, async () => { await lessonSoonRun(Date.now()); });
 async function lessonSoonRun(now) {
+  try { await planSoonRun(now); } catch (e) { console.error('planSoon', e); }
   const q = await db.collection('lessons').get(), forOwner = {};
   for (const d of q.docs) {
     const uid = d.id, links = (d.data() || {}).links || {};

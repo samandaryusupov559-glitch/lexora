@@ -2824,7 +2824,7 @@ function scCard(){
     const who = teacher ? (uids.length===1 ? esc(names[uids[0]]||it.lgName||'–') : uids.length ? tr('sc.n',{n:uids.length}) : esc(it.lgName||'–')) : esc(tName(it.tid));
     return `<div class="scx-lesson${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}"><div class="scx-time"><b class="num">${esc(it.time)}</b><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></div>
       <div class="scx-main"><b>${esc(it.title||'')}</b><div class="scx-who"><span class="scx-av">${avs}</span><span>${who}</span></div>${chg?`<span class="scx-was">${esc(tr('sc.was',{when:scWhen(it.was)}))}</span>`:''}</div>
-      <div class="scx-side">${chg}${state}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</div></div>`;
+      <div class="scx-side">${chg}${state}${teacher&&uids.length?`<button class="btn ghost sm sc-ed sc-ping" data-act="sc-ping" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.ping'))}" title="${esc(tr('sc.ping'))}">🔔</button>`:''}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</div></div>`;
   };
   const days=[]; occ.forEach(o=>{ let g=days[days.length-1]; if(!g||g.key!==o.key){ g={key:o.key,d:o.d,i:o.i,list:[]}; days.push(g); } g.list.push(o); });
   const dayHtml=g=>{ const lab = g.i===0 ? tr('sc.today') : g.i===1 ? tr('sc.tomorrow') : cap(dloc(g.d,{weekday:'long'}));
@@ -9356,6 +9356,8 @@ document.addEventListener('click', async ev => {
     case 'sc-del': scDelete(b.dataset.id); break;
     case 'sc-save': scSave(b); break;
     case 'sc-kind': { const D=S.scDraft; if(!D) break; D.kind=b.dataset.k; document.querySelectorAll('[data-act="sc-kind"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.k===D.kind))); $('#sc-days-f').hidden=D.kind==='once'; $('#sc-date-f').hidden=D.kind!=='once'; break; }
+    case 'sc-ping': { const it=(S.myPlan?.items||[]).find(x=>x.id===b.dataset.id); if(!it||!(it.uids||[]).length) break; b.disabled=true;
+      try{ await notify('sched', it.uids, ()=>({subject: tr('sc.emNow',{when:scWhen(it)}), kicker:tr('sc.emK'), title: it.title||'', lines:[tr('sc.emNow',{when:scWhen(it)})], btn:tr('sc.emBtn'), href:siteUrl()})); toast(tr('sc.pinged',{n:it.uids.length})); }catch(e){ toast(tr('c.sendFail')); } b.disabled=false; break; }
     case 'sc-day': { const D=S.scDraft; if(!D) break; const d=+b.dataset.d; D.days = D.days.includes(d) ? D.days.filter(x=>x!==d) : [...D.days,d]; b.setAttribute('aria-pressed',String(D.days.includes(d))); break; }
     case 'sc-grp': { const g=myGroups().find(x=>x.id===b.dataset.id); const ok=new Set(myStudentList().map(x=>x.uid)); document.querySelectorAll('.sc-st').forEach(x=>{ if((g?.members||[]).includes(x.dataset.uid) && ok.has(x.dataset.uid)) x.checked=true; }); break; }
     case 'sound-toggle': LS.set('sound:enabled',!soundEnabled()); if(!soundEnabled()) window.speechSynthesis?.cancel?.(); renderTop(); if(soundEnabled()) playSound('correct'); break;

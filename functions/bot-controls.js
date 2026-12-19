@@ -1,4 +1,5 @@
 // Private-chat controls. Registry and revocations are server-only Firestore collections.
+const { occurrences: planOcc } = require('./lesson-plan');
 module.exports = function controls({ db, auth, ownerEmail, send, info, site, report, configureMenu }) {
   const TEXT = {
     uz: { users:'👥 Foydalanuvchilar', report:'📈 Kunlik hisobot', practice:'🧠 Practice Pack', homework:'📚 Uyga vazifa', schedule:'🗓 Dars jadvali', progress:'📈 Natijalarim', more:'⋯ Boshqa', progressH:'📈 Natijalarim', entries:'Yozuvlar', reviewed:'Tekshirilgan', written:'Yozilgan so‘zlar', pending:'Bajarilmagan vazifalar', progressEmpty:'Birinchi yozuvingizni Lexorada boshlang.', moreH:'Yana nimalarni ochmoqchisiz?', payments:'💳 To‘lovlar', club:'🗣 Speaking Club', help:'❓ Yordam', status:'📊 Holat', open:'🌐 Lexora', menu:'📋 Menyu', denied:'Bu amal faqat Lexora egasi uchun.', removed:'🚫 Botga kirish yopilgan. Qayta ulanish uchun ustozingizga murojaat qiling.', title:'👥 Bot foydalanuvchilari', note:'Ro‘yxat: ulangan akkauntlar, sinov so‘rovlari va botga yozganlar. Oxirgi bot faolligi darsga qatnashishni bildirmaydi.', empty:'Foydalanuvchi topilmadi.', linked:'Ulangan', guest:'Ulanmagan / sinov', blocked:'Kirish yopilgan', last:'Oxirgi bot faolligi', unknown:'Ma’lumot yo‘q', remove:'🚫 Kirishni yopish', restore:'♻️ Kirishni ochish', confirm:'Tasdiqlash', cancel:'Bekor qilish', question:'Bot xabarlari va javoblari to‘xtaydi. O‘quv ma’lumotlari saqlanadi. Kirishni yopasizmi?', done:'✅ Kirish yopildi.', restored:'✅ Kirish ochildi. Foydalanuvchi Lexoradan Telegramni qayta ulashi mumkin.', protected:'Egasi akkauntini o‘chirib bo‘lmaydi.', stale:'Bu amal eskirgan. Ro‘yxatni qayta oching.', all:'Barchasi', noLessons:'Kelgusi band qilingan darslar yo‘q.', scheduleNote:'Toshkent vaqti · band qilingan darslar', connect:'Avval Lexorada Telegramni ulang.', teacher:'Ustoz', student:'Talaba', owner:'Egasi', back:'← Ro‘yxat', changed:'Ulanish o‘zgargan. Ro‘yxatni yangilang.' },
@@ -320,7 +321,13 @@ module.exports = function controls({ db, auth, ownerEmail, send, info, site, rep
     if(key==='schedule') {
       const lessons=(await db.doc('lessons/'+i.uid).get()).data()?.links||{};
       const next=Object.values(lessons).filter(v=>v && Date.parse(`${v.date}T${v.from||'09:00'}:00+05:00`)>Date.now()).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)).slice(0,10);
-      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${next.length?next.map(v=>`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`).join('\n'):x.noLessons}`,markup([[mini(x.open)]]));
+      const rows=next.map(v=>({at:Date.parse(`${v.date}T${v.from||'09:00'}:00+05:00`),line:`${v.date} · ${v.from||'09:00'}${v.to?'–'+v.to:''}`}));
+      try {
+        const student=i.tg?.role==='student', plans=student ? (await db.collection('lessonPlan').where('uids','array-contains',i.uid).get()).docs.map(d=>d.data()) : [(await db.doc('lessonPlan/'+(i.tg?.tid||'main')).get()).data()||{}];
+        for(const p of plans) for(const o of planOcc((p.items||[]).filter(it=>!student||(it.uids||[]).includes(i.uid)),Date.now(),7)) if(o.end>Date.now()) rows.push({at:o.start,line:`${o.date} · ${o.from}–${o.to}${o.it.title?' · '+String(o.it.title).slice(0,40):''}`});
+      } catch(e) { console.error('plan schedule',e); }
+      rows.sort((a,b)=>a.at-b.at);
+      return send(chatId,`${x.schedule}\n${x.scheduleNote}\n\n${rows.length?rows.slice(0,14).map(r=>r.line).join('\n'):x.noLessons}`,markup([[mini(x.open)]]));
     }
     const routes={shop:'market',practice:'study',homework:'homework',payments:await isOwner(i)?'ledger':i.tg?.role==='staff'?'home':'pay',club:'club',open:''};
     if(Object.hasOwn(routes,key)) return send(chatId,x[key],markup([[mini(x[key],routes[key])]]));
