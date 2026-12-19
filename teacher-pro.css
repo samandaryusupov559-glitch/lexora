@@ -141,3 +141,13 @@ body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{border-to
 #main.teacher-view .rank-pts{font:600 24px var(--f-display)}
 #main.teacher-view .rank-how{border-radius:20px}
 #main.teacher-view .switch-row{padding:14px 18px;border-radius:18px;border:1px solid var(--line);background:var(--tp-card)}
+
+/* Exams list (teacher): one compact row per exam */
+#main.teacher-view .list>.ex-card{padding:12px 16px;gap:0;border-radius:16px}
+#main.teacher-view .list>.ex-card .hw-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:nowrap}
+#main.teacher-view .list>.ex-card h3{font-size:17px;line-height:1.25;margin:0 0 5px;letter-spacing:-.01em}
+#main.teacher-view .list>.ex-card .hw-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+#main.teacher-view .list>.ex-card .hw-meta .pill{padding:2px 9px;font-size:.72rem}
+#main.teacher-view .list>.ex-card .hw-acts{flex:none;flex-wrap:nowrap;gap:4px}
+#main.teacher-view .list>.ex-card .hw-acts .btn{height:34px;padding:0 12px;font-size:13.5px;border-radius:10px}
+@media (max-width:640px){#main.teacher-view .list>.ex-card .hw-top{flex-wrap:wrap}#main.teacher-view .list>.ex-card .hw-acts{width:100%}}
