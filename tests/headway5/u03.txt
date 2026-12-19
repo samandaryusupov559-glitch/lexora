@@ -1,0 +1,33 @@
+# Unit 3: Time off — Present Simple (I/you/we/they), questions and negatives, seasons and months, how do you relax?
+e|I ___ tennis on Sundays.|play|plays|playing|am play
+e|They ___ in a big house.|live|lives|living|is live
+e|We ___ to the cinema every Friday.|go|goes|going|are go
+e|The season after winter is ...|spring|summer|autumn|snow
+e|The season before winter is ...|autumn|spring|summer|January
+e|The month after March is ...|April|February|May|June
+e|The month before December is ...|November|October|January|September
+e|Which word is a month?|August|Monday|summer|weekend
+e|Do you like running? — Yes, I ___.|do|am|like|does
+e|I ___ coffee. I prefer tea.|don't like|doesn't like|am not like|not like
+m|___ you work on Saturdays?|Do|Does|Are|Have
+m|Where ___ they live?|do|does|are|is
+m|"Do you like cooking?" — "No, ___."|I don't|I doesn't|I'm not|I not
+m|Which sentence is correct?|We don't watch TV in the evening.|We doesn't watch TV in the evening.|We not watch TV in the evening.|We aren't watch TV in the evening.
+m|Which question is correct?|What do you do at the weekend?|What you do at the weekend?|What do you at the weekend?|What does you do at the weekend?
+m|"I go cycling at weekends." What does "cycling" mean?|riding a bike|running|swimming in the sea|cooking dinner
+m|Which is a way to relax?|reading a book|doing exams|working late|paying bills
+m|The months of summer in the northern hemisphere are June, July and ...|August|September|May|April
+m|The first month of the year is ...|January|February|December|March
+m|They ___ speak English at home.|don't|doesn't|aren't|not
+m|How often ___ you go to the gym?|do|does|are|is
+m|In winter it is usually ...|cold|hot|sunny|dry
+h|Choose the correct sentence.|My friends and I don't play football in winter.|My friends and I doesn't play football in winter.|My friends and I not play football in winter.|My friends and I aren't play football in winter.
+h|"Where do you usually go on holiday?" The word "usually" goes ...|before the main verb|after the main verb|at the very end only|before "Where"
+h|Which sentence has the right word order?|I often go swimming on Sundays.|I go often swimming on Sundays.|Often I go swimming on Sundays.|I go swimming on Sundays often.
+h|Which is correct?|I'm not very good at cooking.|I don't very good at cooking.|I not good at cooking.|I amn't good at cooking.
+h|Which preposition is correct? I was born ___ May.|in|on|at|to
+h|Which preposition is correct? My birthday is ___ 5th June.|on|in|at|by
+h|Which preposition is correct? We have a holiday ___ summer.|in|on|at|by
+h|The correct order of the months is ...|February, March, April, May|February, April, March, May|March, February, April, May|February, March, May, April
+h|Which sentence is correct?|How do you relax after work?|How you relax after work?|How do you relaxes after work?|How are you relax after work?
+h|Which sentence is correct?|We don't have lessons in July.|We haven't lessons in July.|We doesn't have lessons in July.|We no have lessons in July.

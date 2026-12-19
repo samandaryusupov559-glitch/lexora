@@ -1,0 +1,30 @@
+name: Exam security rules
+
+on:
+  pull_request:
+    paths:
+      - firestore.rules
+      - tests/exams.test.mjs
+      - .github/workflows/exam-rules.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exam-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install test tools
+        run: npm install --no-save --no-package-lock firebase@11 @firebase/rules-unit-testing@4 firebase-tools@14
+      - name: Test exam rules (pass mark, attempts) in the Firestore emulator
+        run: npx firebase emulators:exec --project daybook-exams --only firestore 'node tests/exams.test.mjs'

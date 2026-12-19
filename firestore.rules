@@ -550,7 +550,27 @@ service cloud.firestore {
         && request.resource.data.submittedAt is int
         && math.abs(request.resource.data.submittedAt - request.time.toMillis()) < 120000
         && request.time.toMillis() <= resource.data.startedAt + (resource.data.mins * 60 + 120) * 1000;
-      allow delete: if isTeacher();
+      // a student may clear a FAILED attempt (under 80%) only together with raising examTries.fails by one (the same batch),
+      // and examTries.fails stops at 2, so a student has three attempts in all
+      allow delete: if isTeacher()
+        || (signedIn() && resource.data.uid == request.auth.uid
+            && 'submittedAt' in resource.data && resource.data.score * 100 < 80 * resource.data.n
+            && getAfter(/databases/$(database)/documents/examTries/$(rid)).data.fails
+               == (exists(/databases/$(database)/documents/examTries/$(rid)) ? get(/databases/$(database)/documents/examTries/$(rid)).data.fails : 0) + 1);
+    }
+    // examTries/{uid}_{examId}: how many failed attempts a student has used on a test. Only the owner resets it.
+    match /examTries/{rid} {
+      allow read: if isTeacher() || isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && rid == request.auth.uid + '_' + request.resource.data.examId
+        && request.resource.data.keys().hasOnly(['uid', 'examId', 'fails'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.fails == 1;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'examId', 'fails'])
+        && request.resource.data.uid == resource.data.uid && request.resource.data.examId == resource.data.examId
+        && request.resource.data.fails == resource.data.fails + 1 && request.resource.data.fails <= 2;
+      allow write: if isTeacher();
     }
     // 1–5 marks: teachers mark students (stCrit), students rate their teachers (tCrit, owner only).
     match /stCrit/{uid} {

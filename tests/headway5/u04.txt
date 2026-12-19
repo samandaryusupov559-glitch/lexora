@@ -1,0 +1,32 @@
+# Unit 4: House and home — there is/are, some/any/a lot of, this/that/these/those, prepositions of place, adjectives
+e|There ___ a table in the kitchen.|is|are|be|have
+e|There ___ three chairs in the room.|are|is|be|has
+e|There ___ any milk in the fridge.|isn't|aren't|not|no is
+e|The cat is ___ the sofa. (on top)|on|in|at|between
+e|The lamp is ___ the bed and the wall.|between|opposite|on|near
+e|The bank is ___ the supermarket. (on one side of it)|next to|between|under|in
+e|The word for a thing that is near you (one thing) is ...|this|that|these|those
+e|"___ are my keys." (near you, more than one)|These|This|That|Those
+e|A room where you cook is a ...|kitchen|bathroom|bedroom|garage
+e|A room where you sleep is a ...|bedroom|kitchen|garden|living room
+m|Is there ___ milk? — No, there isn't.|any|some|a|an
+m|There are ___ books on the shelf.|some|any|a|an
+m|Which sentence is correct?|There aren't any chairs.|There isn't any chairs.|There aren't some chairs.|There no are chairs.
+m|"___ is my brother over there." (far from you)|That|This|These|Those
+m|"___ shoes over there are nice." (far from you)|Those|That|This|These
+m|The school is ___ the park. (facing it, on the other side of the road)|opposite|between|in|under
+m|Which word means "very nice"?|wonderful|awful|boring|terrible
+m|Which word means "very bad"?|terrible|great|lovely|fantastic
+m|Which sentence is correct?|Is there a bank near here?|Are there a bank near here?|There is a bank near here?|Do there a bank near here?
+m|Which sentence is correct?|Are there any shops near your house?|Is there any shops near your house?|Are there some shops near your house?|Do there any shops near your house?
+m|Which sentence is correct?|The flat is really nice.|The flat is nice really.|The flat is real nice.|The flat really is nicely.
+h|Which sentence is correct?|There's a lot of traffic in the city centre.|There are a lot of traffic in the city centre.|There's a lot traffic in the city centre.|There is lot of traffic in the city centre.
+h|Which sentence is correct?|I don't have any brothers.|I don't have some brothers.|I haven't some brothers.|I don't any brothers.
+h|"There's a good restaurant." Which question asks about this?|Is there a good restaurant near here?|Does there a good restaurant near here?|Is a good restaurant there near here?|There is a good restaurant near here?
+h|Where is the cat? ("The cat is ___ the table." It is below it.)|under|over|next|at
+h|Which word is the opposite of "comfortable"?|uncomfortable|discomfortable|incomfortable|not comfort
+h|Which adjective is for a place with very little noise?|quiet|loud|busy|crowded
+h|A big room that is not full of things is ...|empty|full|dirty|noisy
+h|Which sentence is correct?|These flowers are beautiful, but that tree is ugly.|This flowers are beautiful, but those tree is ugly.|These flowers is beautiful, but that tree are ugly.|These flower are beautiful, but that trees is ugly.
+h|Which sentence is correct?|There aren't any people in the street.|There isn't any people in the street.|There aren't some people in the street.|There not are people in the street.
+h|"It's a really nice flat." The word "really" makes "nice" ...|stronger|weaker|negative|past
