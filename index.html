@@ -1850,7 +1850,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="learn-zero.css?v=2">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 <link rel="stylesheet" href="student-home.css?v=1">
-<link rel="stylesheet" href="student-sections.css?v=2">
+<link rel="stylesheet" href="student-sections.css?v=3">
 <link rel="stylesheet" href="student-all.css?v=1">
 <link rel="stylesheet" href="coins.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=2">
@@ -9225,9 +9225,9 @@ async function zeroSave(){
 function vFriends(){
  const a=S.myReferral||{}, link=location.origin+location.pathname+'?ref='+encodeURIComponent(S.uid);
  const l=({uz:['Do‘stlaringizni taklif qiling','Takliflar','To‘lov qilganlar','Hisoblangan bonus','Har bir yangi mijozning birinchi tasdiqlangan to‘lovidan 20 000 so‘m. Bonusni ishlatish uchun ustozga murojaat qiling.','Havolani nusxalash'],ru:['Пригласите друзей','Приглашения','Оплатили','Начисленный бонус','20 000 сум за первую подтверждённую оплату нового ученика. Для использования бонуса обратитесь к преподавателю.','Копировать ссылку'],en:['Invite your friends','Invited','Paid','Earned credit','20,000 UZS per new student’s first confirmed payment. Contact your teacher to redeem credit.','Copy link']}[LANG]||[]);
- const extra={uz:{link:'Taklif havolangiz',share:'Havolani do‘stingizga yuboring',status:'Takliflar holati'},ru:{link:'Ваша ссылка для приглашения',share:'Отправьте ссылку другу',status:'Статус приглашений'},en:{link:'Your invitation link',share:'Send this link to a friend',status:'Invitation status'}}[LANG];
+ const extra={uz:{link:'Taklif havolangiz',share:'Havolani do‘stingizga yuboring',status:'Takliflar holati',reward:'Har bir do‘st uchun bonus'},ru:{link:'Ваша ссылка для приглашения',share:'Отправьте ссылку другу',status:'Статус приглашений',reward:'Бонус за каждого друга'},en:{link:'Your invitation link',share:'Send this link to a friend',status:'Invitation status',reward:'Bonus for every friend'}}[LANG];
  const stats=[a.invited||0,a.count||0,som(a.credit||0)];
- return `<div class="page-head friends-head"><div><span class="friends-eyebrow">${esc(l[0])}</span><h1>Lexora Friends</h1><p>${esc(l[4])}</p></div><span class="friends-gift" aria-hidden="true">🎁</span></div>
+ return `<div class="page-head friends-head"><div class="friends-copy"><span class="friends-eyebrow">${esc(l[0])}</span><h1>Lexora <em>Friends</em></h1><p>${esc(l[4])}</p></div><div class="friends-reward"><span class="friends-gift" aria-hidden="true">🎁</span><div class="friends-reward-amt"><small>${esc(extra.reward)}</small><b class="num">${esc(som(20000))}</b></div></div></div>
  <section class="card section friends-invite"><div class="friends-invite-title"><span class="friends-link-icon" aria-hidden="true">${I.spark}</span><div><h2>${esc(extra.link)}</h2><p>${esc(extra.share)}</p></div></div><div class="friends-link-row"><input class="inp" id="friends-link" readonly value="${esc(link)}" aria-label="${esc(extra.link)}"><button class="btn primary" data-act="friends-copy">${esc(l[5])}</button></div></section>
  <div class="friends-stat-head"><h2>${esc(extra.status)}</h2></div><div class="friends-stats">${stats.map((v,j)=>`<div class="card friends-stat"><span>${esc(l[j+1])}</span><strong class="num">${esc(String(v))}</strong></div>`).join('')}</div>`;
 }
