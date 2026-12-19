@@ -29,8 +29,10 @@
     const id = ++request;
     unwatch();
     if (!welcome) welcomed = true;
-    const file = still.getAttribute('src').endsWith('winter-happy.webp') ? 'winter-wave.webp' : 'wave.webp';
-    const path = 'assets/kito/' + file;
+    // Use the matching wave for the displayed outfit, including the legacy PNG fallback.
+    const src = still.getAttribute('src');
+    const path = src.replace(/happy(?:-640)?\.(?:webp|png)$/, 'wave.webp');
+    if (path === src) return;
     const blob = await clipFor(path);
     if (!blob || id !== request || !still.isConnected || reduced.matches || document.hidden) return;
 

@@ -1867,7 +1867,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="guest-features.css?v=1">
 <link rel="stylesheet" href="guest-b2.css?v=4">
 <script src="guest-b2.js?v=2"></script>
-<script src="kito-wave.js" defer></script>
+<script src="kito-wave.js?v=2" defer></script>
 <script src="snow.js?v=1" defer></script>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -2008,11 +2008,9 @@ const kitoOn=()=> ['student','teacher'].includes(S.mode) && !LS.get(kitoKey(),fa
 function kitoImage({kind='happy', guest=false, eager=false}={}){
   const pose=kind==='care'?'care':'happy', month=new Date().getMonth();
   const loading=guest||eager?'eager':'lazy';
-  if(month===11 || month<2){
-    return `<img alt="" width="384" height="512" decoding="async" loading="${loading}" src="assets/kito/winter-${pose}.webp" data-kito-fallback="assets/kito/${pose}.png">`;
-  }
-  if(guest) return '<img alt="" width="640" height="700" decoding="async" src="assets/kito/happy-640.webp" srcset="assets/kito/happy-640.webp 640w, assets/kito/happy.png 1199w" sizes="110px">';
-  return `<img alt="" loading="${loading}" src="assets/kito/${pose}.png">`;
+  const winter=month===11||month<2;
+  const image=(winter?'winter-':'')+pose;
+  return `<img alt="" width="${winter?384:468}" height="512" decoding="async" loading="${loading}" src="assets/kito/front/${image}.webp" data-kito-fallback="assets/kito/${pose}.png">`;
 }
 // An older offline cache may only have the original pair.
 document.addEventListener('error', e=>{
