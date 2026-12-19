@@ -25,9 +25,16 @@ for u in range(1,13):
         if k in seen: probs.append((u,'duplicate question',x['q'][:50]))
         seen.add(k)
     exams.append({'id':f'hw5-u{u}','title':f'Headway 5 Elementary · Unit {u}: {TITLES[u]}','cert':'school','subject':'English','mins':max(15,int(len(qs)*0.9)//5*5+5),'price':0,'on':True,'qs':[{k:v for k,v in x.items() if k!='_l'} for x in qs]})
-# one single test with all 12 units, in book order (inside a unit easy, middle and hard are mixed)
-allqs=[{k:v for k,v in x.items() if k!='_l'} for u in range(1,13) for x in allq[u]]
-exams=[{'id':'hw5-all','title':'Headway 5 Elementary · Full course test (Units 1-12)','cert':'school','subject':'English','mins':240,'price':0,'on':True,'qs':allqs}]
+# one single test, 40 questions: every unit gets an easy, a middle and a hard question; units 2, 6, 9 and 12 get one more middle one
+pr=random.Random(40); chosen=[]
+for u in range(1,13):
+    by={l:[x for x in allq[u] if x['_l']==l] for l in 'emh'}
+    need={'e':1,'m':2 if u in (2,6,9,12) else 1,'h':1}
+    for l in 'emh': chosen+=pr.sample(by[l],need[l])
+# keep the book order, mix the levels inside each unit
+order={id(x):n for n,x in enumerate(chosen)}
+allqs=[{k:v for k,v in x.items() if k!='_l'} for x in chosen]
+exams=[{'id':'hw5-course','title':'Headway 5 Elementary · Course test (Units 1-12)','cert':'other','subject':'English','mins':40,'price':0,'on':True,'qs':allqs}]
 print('problems:',probs)
 print('exams:',[(e['id'],len(e['qs']),e['mins']) for e in exams])
 print('correct position',dict(sorted(pos.items())),'levels',dict(lv))

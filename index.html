@@ -7875,7 +7875,7 @@ function openExam(id){
 }
 const EX_PRICE = 50000;
 // the ready-made Headway 5 Elementary test (headway5-tests.json): all 12 units in one test; it is a normal test the teacher can edit
-const HW5_IDS = ['hw5-all'];
+const HW5_IDS = ['hw5-course'];
 const hw5Missing = () => HW5_IDS.filter(id=>!S.exams?.[id]);
 function hw5Card(){
   const miss=hw5Missing(); if(!miss.length) return '';
@@ -7892,6 +7892,9 @@ async function hw5Import(b){
       await S.db.doc('exams/'+d.id).set(d);
       await S.db.doc('examList/main').set({items:{[d.id]:{title:d.title, cert:d.cert, subject:d.subject, mins:d.mins, n:d.qs.length, price:d.price, on:d.on, tid:d.tid}}}, {merge:true});
       S.exams={...(S.exams||{}), [d.id]:d}; n++;
+    }
+    if(S.exams?.['hw5-all']){   // the first version (382 questions) is replaced by the 40-question test
+      try{ await S.db.doc('exams/hw5-all').delete(); const L=clone(S.examList)||{items:{}}; delete L.items['hw5-all']; await S.db.doc('examList/main').set(L); S.examList=L; delete S.exams['hw5-all']; }catch(e){}
     }
     renderMain(); toast(tr('ex.hwDone',{n}));
   }catch(er){ b.disabled=false; toast(tr('c.sendFail')); }
