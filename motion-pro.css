@@ -35,8 +35,6 @@ dialog.dlg::backdrop{-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-fi
 
 /* ---- buttons: lift, sheen, press ---- */
 .btn{position:relative;overflow:hidden;transition:transform .25s var(--mo-spring),box-shadow .25s var(--mo-out),background-color .2s,border-color .2s,color .2s}
-.btn:not(:disabled):hover{transform:translateY(-1px)}
-.btn:not(:disabled):active{transform:translateY(0) scale(.96);transition-duration:.08s}
 .btn.primary::after,.btn.pen::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
 .btn.primary:not(:disabled):hover::after,.btn.pen:not(:disabled):hover::after{transform:translateX(120%);transition:transform .75s var(--mo-out)}
 .mo-ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:mo-rip .6s var(--mo-out) forwards}
@@ -48,8 +46,7 @@ dialog.dlg::backdrop{-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-fi
 
 /* ---- selection feedback ---- */
 @keyframes mo-pop{0%{transform:scale(.7)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
-.hw-tick input:checked,.ex-opt:has(input:checked)::before,.sc-day[aria-pressed="true"],.su-lv button[aria-pressed="true"],.mood[aria-pressed="true"],.seg button[aria-pressed="true"]{animation:mo-pop .45s var(--mo-spring)}
-.mood:active,.sc-day:active,.su-lv button:active{transform:scale(.94)}
+.hw-tick input:checked,.ex-opt:has(input:checked)::before,.sc-day[aria-pressed="true"],.su-lv button[aria-pressed="true"],.mood[aria-pressed="true"],.seg button[aria-pressed="true"]{animation:none}
 .mood,.sc-day,.su-lv button,.seg button{transition:transform .25s var(--mo-spring),background .2s,border-color .2s,box-shadow .25s}
 
 /* ---- progress & rings draw in ---- */
