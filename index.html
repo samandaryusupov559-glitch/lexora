@@ -1846,7 +1846,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="guest-refresh.css?v=4">
 <link rel="stylesheet" href="guest-motion.css?v=2">
 <link rel="stylesheet" href="placement.css?v=1">
-<link rel="stylesheet" href="kito.css?v=3">
+<link rel="stylesheet" href="kito.css?v=4">
 <link rel="stylesheet" href="mobile-app.css?v=1">
 <link rel="stylesheet" href="student-home.css?v=1">
 <link rel="stylesheet" href="student-sections.css?v=3">
@@ -1859,7 +1859,8 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
 <link rel="stylesheet" href="guest-b2.css?v=4">
-<script src="guest-b2.js?v=1"></script>
+<script src="guest-b2.js?v=2"></script>
+<script src="kito-wave.js" defer></script>
 <script src="snow.js?v=1" defer></script>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -2674,6 +2675,7 @@ function renderMain(){
   renderMain0();
   const m=$('#main'); if(!m) return;
   if(fresh) animateEnter(m);
+  window.KitoWave?.watch(m);
 }
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------------- install as a phone app ---------------- */
@@ -8985,7 +8987,7 @@ function newYearBanner(teacher){
   }[LANG] || {title:'New year, new results!',body:'Every win your students have is the result of your work. Here is to growing together again.',action:'New homework'});
   return `<section class="new-year-card section" aria-label="${esc(copy.tag)}"><span class="new-year-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p><button type="button" class="btn primary" data-act="${teacher?'hw-edit':'new-entry'}">${I.pen} ${esc(copy.action)}</button></div>
-    ${kitoOn()?`<div class="new-year-kito" aria-hidden="true"><span class="new-year-star one">✦</span><span class="new-year-star two">✧</span>${kitoImage()}</div>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
+    ${kitoOn()?`<button class="new-year-kito" type="button" data-act="kito-wave" aria-label="${esc(tr('kito.wave'))}"><span class="new-year-star one" aria-hidden="true">✦</span><span class="new-year-star two" aria-hidden="true">✧</span>${kitoImage()}</button>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
   </section>`;
 }
 /* ---------------- Lexora Coins ----------------
@@ -9296,7 +9298,11 @@ document.addEventListener('click', async ev => {
     case 'sc-day': { const D=S.scDraft; if(!D) break; const d=+b.dataset.d; D.days = D.days.includes(d) ? D.days.filter(x=>x!==d) : [...D.days,d]; b.setAttribute('aria-pressed',String(D.days.includes(d))); break; }
     case 'sc-grp': { const g=myGroups().find(x=>x.id===b.dataset.id); const ok=new Set(myStudentList().map(x=>x.uid)); document.querySelectorAll('.sc-st').forEach(x=>{ if((g?.members||[]).includes(x.dataset.uid) && ok.has(x.dataset.uid)) x.checked=true; }); break; }
     case 'sound-toggle': LS.set('sound:enabled',!soundEnabled()); if(!soundEnabled()) window.speechSynthesis?.cancel?.(); renderTop(); if(soundEnabled()) playSound('correct'); break;
-    case 'kito-wave': kitoReact('celebrate','kito.waveReply'); break;
+    case 'kito-wave':
+      kitoReact('celebrate','kito.waveReply');
+      // The supportive pose holds the map with both paws, so wave in the reply.
+      window.KitoWave?.play(b.querySelector('.is-care') ? $('#kito-reaction') : b);
+      break;
     case 'promo-new': if(S.role==='owner'){S.view.promoEdit='';renderMain();} break;
     case 'promo-edit': if(S.role==='owner'){S.view.promoEdit=b.dataset.code;renderMain();} break;
     case 'promo-toggle': if(S.role==='owner'){const c=S.promoCodes?.[b.dataset.code];if(c){try{await S.db.doc('promoCodes/'+b.dataset.code).update({active:!c.active});}catch(e){toast(promoWords().error);}}} break;

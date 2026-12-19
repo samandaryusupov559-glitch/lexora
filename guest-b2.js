@@ -281,7 +281,7 @@
       let tk = false; addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(() => { where(); tk = false; }); } }, { passive: true, signal: ac.signal }); where();
       if (!calm) addEventListener('pointermove', e => { const r = k.getBoundingClientRect(); const dx = (e.clientX - (r.left + r.width / 2)) / innerWidth; k.style.setProperty('--lean', Math.max(-8, Math.min(8, dx * 14)) + 'deg'); }, { passive: true, signal: ac.signal });
       k.addEventListener('click', () => {
-        k.classList.remove('b2-hop'); void k.offsetWidth; k.classList.add('b2-hop'); later(() => k.classList.remove('b2-hop'), 850);
+        window.KitoWave?.play(k);
         const n = calm ? 0 : 3;
         for (let i = 0; i < n; i++) { const w = d.createElement('span'); w.className = 'b2-k-word'; w.textContent = bank[(Math.random() * bank.length) | 0];
           w.style.setProperty('--dx', ((Math.random() - .9) * 140) + 'px'); w.style.setProperty('--r', ((Math.random() - .5) * 30) + 'deg'); w.style.animationDelay = (i * .18) + 's'; k.append(w); later(() => w.remove(), 2500); }

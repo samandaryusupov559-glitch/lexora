@@ -1,4 +1,7 @@
 .kito-home{display:flex;align-items:center;gap:18px;padding:14px 20px;margin:16px 0 20px;border:1px solid var(--line);border-radius:18px;background:var(--sheet);box-shadow:0 12px 30px -24px var(--shadow)}
+button.new-year-kito{pointer-events:auto;padding:0;border:0;border-radius:16px;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.new-year-kito:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.kito-home .kito-figure img.kito-waving,.kito-reaction .kito-figure img.kito-waving{animation:none;transform:none}
 .kito-home h2{font:750 19px/1.25 var(--f-ui);margin:0 0 3px}
 .kito-home p{font-size:14px;color:var(--ink-2);margin:0}
 .kito-home>.btn{margin-left:auto;flex:none}
