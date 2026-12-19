@@ -1860,6 +1860,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="schedule-pro.css?v=1">
 <link rel="stylesheet" href="setup-pro.css?v=1">
 <link rel="stylesheet" href="student-pro.css?v=1">
+<link rel="stylesheet" href="exam-pro.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -7910,7 +7911,7 @@ function vExam(){
   return `<div class="ex-run-head"><div style="min-width:0"><div class="hw-meta" style="margin:0 0 6px">${certPill(R.e.cert)}<span class="small muted">${esc(R.e.subject||'')}</span></div><h1>${esc(R.e.title)}</h1></div>
       <div class="ex-timer" role="timer" aria-live="off"><span class="small">${tr('ex.left')}</span><b class="num" id="ex-timer">${exFmtMs(exLeft())}</b></div></div>
     <ol class="ex-qs">${R.e.qs.map((q,i)=>`<li class="card ex-q"><p class="ex-qt">${esc(q.q)}</p><div class="ex-opts" role="radiogroup">${q.o.map((o,j)=>`<label class="ex-opt"><input type="radio" name="exq-${i}" value="${j}" data-act="ex-pick" data-i="${i}" ${R.answers[i]===j?'checked':''}> <span>${esc(o)}</span></label>`).join('')}</div></li>`).join('')}</ol>
-    <div class="ex-submit"><span class="ex-timer-mini" role="timer"><span class="small">${tr('ex.left')}</span> <b class="num" id="ex-timer2">${exFmtMs(exLeft())}</b></span><span class="small muted" id="ex-answered">${tr('ex.answered',{a:R.answers.filter(x=>x!=null).length, n:R.e.qs.length})}</span><button class="btn pen" data-act="ex-submit">${tr('ex.submit')}</button></div>`;
+    <div class="ex-submit"><span class="ex-prog" aria-hidden="true"><i id="ex-prog-i" style="width:${R.e.qs.length?Math.round(R.answers.filter(x=>x!=null).length/R.e.qs.length*100):0}%"></i></span><span class="ex-timer-mini" role="timer"><span class="small">${tr('ex.left')}</span> <b class="num" id="ex-timer2">${exFmtMs(exLeft())}</b></span><span class="small muted" id="ex-answered">${tr('ex.answered',{a:R.answers.filter(x=>x!=null).length, n:R.e.qs.length})}</span><button class="btn pen" data-act="ex-submit">${tr('ex.submit')}</button></div>`;
 }
 let exTimer=null;
 function exTick(){ clearInterval(exTimer); exTimer=setInterval(()=>{ if(S.view.name!=='exam' || !S.run || S.run.r.submittedAt){ clearInterval(exTimer); return; }
@@ -9519,7 +9520,7 @@ document.addEventListener('click', async ev => {
     case 'ex-buy': openExamBuy(b.dataset.id); break;
     case 'ex-start': exStart(b.dataset.id); break;
     case 'ex-view': exView(b.dataset.id); break;
-    case 'ex-pick': if(S.run){ S.run.answers[+b.dataset.i]=+b.value; LS.set('exa:'+S.uid+'_'+S.run.id, S.run.answers); const el=$('#ex-answered'); if(el) el.textContent=tr('ex.answered',{a:S.run.answers.filter(x=>x!=null).length, n:S.run.e.qs.length}); } break;
+    case 'ex-pick': if(S.run){ S.run.answers[+b.dataset.i]=+b.value; LS.set('exa:'+S.uid+'_'+S.run.id, S.run.answers); const el=$('#ex-answered'), na=S.run.answers.filter(x=>x!=null).length; if(el) el.textContent=tr('ex.answered',{a:na, n:S.run.e.qs.length}); const pg=$('#ex-prog-i'); if(pg) pg.style.width=Math.round(na/S.run.e.qs.length*100)+'%'; } break;
     case 'ex-submit': exSubmit(false); break;
     case 'cr-st': critDlg('st', b.dataset.uid, S.profiles?.[b.dataset.uid]?.name||'', S.stCrit?.[b.dataset.uid]?.[myTid()]?.c); break;
     case 'cr-t': critDlg('t', b.dataset.tid, tName(b.dataset.tid), S.myTCrit?.[b.dataset.tid]?.c); break;
