@@ -56,3 +56,12 @@
 .scx-days::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 45%,transparent);border-radius:6px}
 .scx-date{top:0}
 @media (max-width:720px){.scx-days{max-height:min(300px,44vh)}}
+
+/* spacing between neighbouring blocks (e.g. student home hero above) */
+.sc-card.scx{margin:20px 0}
+.scx .sc-head{margin-bottom:12px}
+.scx .sc-head p{margin-top:4px}
+/* compact empty state */
+.scx .sc-empty{display:flex;align-items:center;justify-content:flex-start;gap:14px;text-align:left;padding:14px 18px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--blue) 30%,var(--line));background:color-mix(in srgb,var(--sheet-2) 55%,transparent)}
+.scx .sc-empty span{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-size:1.2rem;background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.scx .sc-empty p{margin:0;color:var(--ink-2);font-size:.92rem;line-height:1.45}
