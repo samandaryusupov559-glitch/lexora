@@ -2394,7 +2394,7 @@ function startSignedIn(user){
   teardown(); S.demo=false; S.guestPreview=false; S.user=user; S.db=S.realDb; S.uid=user.uid; S.realUid=user.uid;
   const signupName = S.signupName?.email===user.email?.toLowerCase() ? S.signupName?.name : '';
   S.me = {name: user.displayName || signupName || '', email: user.email || ''};
-  S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.seenWaiting=null;
+  S.seenPing=false; S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.seenWaiting=null;
   const teacherEmail = !!user.email && user.email.toLowerCase()===S.teacherEmail;
   S.realOwner = teacherEmail && user.emailVerified;
   if(teacherEmail && !user.emailVerified) setTimeout(()=>toast(tr('auth.teacherHint')),400);
@@ -2415,7 +2415,7 @@ function startSignedIn(user){
 function startDemo(role){
   teardown(); S.guestPreview=false; if(!('_meBak' in S)) S._meBak=S.me; if(role!=='staff') S.me=S._meBak;
   S.demo=true; S.db=new MemDB(); seedDemo(S.db); seedCentre(S.db);
-  S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.loaded={}; S.seenWaiting=null;
+  S.seenPing=false; S.profiles={}; S.feedback={}; S.myProfile=undefined; S.myEntries={}; S.myReviews={}; S.myFeedback=null; S.myBalance=undefined; S.loaded={}; S.seenWaiting=null;
   if(role==='guest'){ S.uid=null; S.mode='guest'; S.role='guest'; S.view={name:'landing'}; startCentre('guest'); renderTop(); renderNav(); renderMain(); if(placementLinkRequested() && !placementComplete()) startPlacement(); }
   else if(role==='staff'){ S.uid='ex-dilnoza'; S.me={name:'Dilnoza R. (example)', email:'dilnoza@example.com'}; startStaff('t-dilnoza'); }
   else if(role==='teacher'){ S.uid='ex-teacher'; startTeacher(); }
@@ -2451,7 +2451,7 @@ function startStudent(){
   S.myReferral=null; S.unsubs.push(S.db.doc('referralAccounts/'+S.uid).onSnapshot(s=>{S.myReferral=s.exists?s.data():null;refreshStudent();},()=>{}));
   const u=S.uid, onErr = e => { if(e && e.code!=='revoked') toast(tr('live.paused')); };
   S.unsubs.push(S.db.doc(`balances/${u}`).onSnapshot(s=>{ S.myBalance = s.exists? s.data(): null; refreshStudent(); }, ()=>{ S.myBalance=null; refreshStudent(); }));
-  S.unsubs.push(S.db.doc(`journals/${u}`).onSnapshot(s=>{ S.myProfile = s.exists? s.data(): null; if(S.myProfile===null && S.view.name!=='setup') S.view={name:'setup'}; else if(S.myProfile && S.view.name==='setup') S.view={name:'home'}; refreshStudent(); }, onErr));
+  S.unsubs.push(S.db.doc(`journals/${u}`).onSnapshot(s=>{ S.myProfile = s.exists? s.data(): null; if(S.myProfile===null && S.view.name!=='setup') S.view={name:'setup'}; else if(S.myProfile && S.view.name==='setup') S.view={name:'home'}; if(S.myProfile && !S.seenPing){ S.seenPing=true; const nowT=Date.now(); if(nowT-(+S.myProfile.lastSeen||0)>36e5) S.db.doc(`journals/${u}`).update({lastSeen:nowT}).catch(()=>{}); } refreshStudent(); }, onErr));
   S.unsubs.push(S.db.collection(`journals/${u}/entries`).onSnapshot(s=>{ const e={}; s.docs.forEach(d=>{ if(d.exists) e[d.id]=d.data(); }); S.myEntries=e; refreshStudent(); }, onErr));
   S.unsubs.push(S.db.doc(`feedback/${u}`).onSnapshot(s=>{ S.myFeedback = s.exists? s.data(): null; refreshStudent(); }, onErr));
   S.unsubs.push(S.db.collection(`feedback/${u}/reviews`).onSnapshot(s=>{ const r={}; s.docs.forEach(d=>{ if(d.exists) r[d.id]=d.data(); }); S.myReviews=r; refreshStudent(); }, onErr));

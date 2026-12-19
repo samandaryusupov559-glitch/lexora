@@ -191,3 +191,9 @@ test('refreshStats writes one summary per teacher with only their own students',
   assert.equal(store.get('teacherStats/t7').students, 1); assert.equal(store.get('teacherStats/t7').active7, 0);
   assert.ok(!JSON.stringify(store.get('teacherStats/main')).includes('"u2"'));
 });
+
+test('studentRow: opening the site (journal.lastSeen) counts as last activity', () => {
+  const NOW = Date.UTC(2026, 11, 19), h = 3600e3;
+  const r = coins.studentRow('u1', { name: 'A', updatedAt: NOW - 30 * 24 * h, lastSeen: NOW - 2 * h, index: {} }, {}, { lastActive: NOW - 20 * 24 * h }, NOW);
+  assert.strictEqual(r.lastActive, NOW - 2 * h);
+});

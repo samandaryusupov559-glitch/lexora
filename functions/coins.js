@@ -217,7 +217,7 @@ function studentRow(uid, journal, reviews, account, now) {
     if (done) { checked++; hours.push((done - at) / 3600e3); if (done - at <= ON_TIME) onTime++; else late++; }
     else { waiting++; if (now - at > ON_TIME) late++; }
   }
-  const lastActive = Math.max(+(account && account.lastActive) || 0, +(journal && journal.updatedAt) || 0);
+  const lastActive = Math.max(+(account && account.lastActive) || 0, +(journal && journal.updatedAt) || 0, +(journal && journal.lastSeen) || 0);   // coins earned, journal saved, or the student opened the site (lastSeen, at most once an hour)
   const sk = (account && account.streak) || {}, streak = sk.last === dayKey(now) || sk.last === dayKey(now - DAY) ? +sk.n || 0 : 0;   // a streak that was not extended yesterday or today is over
   return { uid, name: String((journal && journal.name) || '').slice(0, 60), lastActive, streak,
     level: level(account && account.xp), xp: +(account && account.xp) || 0, earned: +(account && account.earned) || 0, waiting, checked, onTime, late, hours };
