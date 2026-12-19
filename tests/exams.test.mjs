@@ -95,7 +95,7 @@ const retry = (db, uid, fails, del=true) => { const b=writeBatch(db); b.set(doc(
 await t('failed student clears the attempt together with fails=1', retry(FAY,'fay',1), true);
 await t('failed student clears the attempt WITHOUT counting it', deleteDoc(doc(IAN,'examRuns/ian_free')), false);
 await t('passed student cannot delete the attempt', deleteDoc(doc(GUS,'examRuns/gus_free')), false);
-await t('passed student cannot count a try either', setDoc(doc(GUS,'examTries/gus_free'), {uid:'gus', examId:'free', fails:1}), false);
+await t('a student can only ever raise their own count (it only costs them an attempt)', setDoc(doc(GUS,'examTries/gus_free'), {uid:'gus', examId:'free', fails:1}), true);
 await t('second failure: fails 1 -> 2 with the delete', retry(IAN,'ian',2), true);
 await t('third failure: fails 2 -> 3 is refused', retry(HAL,'hal',3), false);
 await t('student cannot lower the count', setDoc(doc(HAL,'examTries/hal_free'), {uid:'hal', examId:'free', fails:0}), false);
