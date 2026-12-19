@@ -1994,9 +1994,26 @@ function soundButton(){
 }
 const kitoKey=()=> 'kito:hidden:'+(S.uid||'demo');
 const kitoOn=()=> ['student','teacher'].includes(S.mode) && !LS.get(kitoKey(),false);
+// Kito wears winter knits all December–February, beyond the New Year banner.
+function kitoImage({kind='happy', guest=false, eager=false}={}){
+  const pose=kind==='care'?'care':'happy', month=new Date().getMonth();
+  const loading=guest||eager?'eager':'lazy';
+  if(month===11 || month<2){
+    return `<img alt="" width="384" height="512" decoding="async" loading="${loading}" src="assets/kito/winter-${pose}.webp" data-kito-fallback="assets/kito/${pose}.png">`;
+  }
+  if(guest) return '<img alt="" width="640" height="700" decoding="async" src="assets/kito/happy-640.webp" srcset="assets/kito/happy-640.webp 640w, assets/kito/happy.png 1199w" sizes="110px">';
+  return `<img alt="" loading="${loading}" src="assets/kito/${pose}.png">`;
+}
+// An older offline cache may only have the original pair.
+document.addEventListener('error', e=>{
+  const img=e.target, fallback=img.dataset?.kitoFallback;
+  if(!fallback) return;
+  delete img.dataset.kitoFallback;
+  img.src=fallback;
+},true);
 function kitoFigure(kind='happy', eager=false){
   const care=kind==='care';
-  return `<span class="kito-figure${care?' is-care':''}" aria-hidden="true"><img src="assets/kito/${care?'care':'happy'}.png" alt="" loading="${eager?'eager':'lazy'}"><span class="kito-spark one">✦</span><span class="kito-spark two">✦</span><span class="kito-spark three">✧</span></span>`;
+  return `<span class="kito-figure${care?' is-care':''}" aria-hidden="true">${kitoImage({kind,eager})}<span class="kito-spark one">✦</span><span class="kito-spark two">✦</span><span class="kito-spark three">✧</span></span>`;
 }
 function kitoHome(mood){
   if(!kitoOn()) return `<button class="btn ghost sm kito-restore" data-act="kito-toggle">${tr('kito.show')}</button>`;
@@ -6593,7 +6610,7 @@ function vLanding(){
     <footer class="lx lx-foot"><div><div class="brand">${brandMark()}</div><p>${tr('lx.footP')}</p>${LX_IG}</div>
       <nav class="lx-flinks" aria-label="Lexora">${lxLinks()}${placementComplete()?'':`<button data-act="c-placement">${tr('pl.start')}</button>`}<button data-act="c-apply">${tr('c.joinBtn')}</button><button data-act="c-signin">${tr('c.signin')}</button></nav></footer>
     <div class="lx lx-copy"><span>© ${new Date().getFullYear()} Lexora · lexoralc.uz</span><span>${tr('lx.made')}</span></div>
-    <button class="b2-kito" id="b2-kito" type="button" aria-label="${esc(tr('b2.kAria'))}"><span class="b2-k-say" id="b2-kSay" aria-live="polite"></span><img alt="" width="640" height="700" decoding="async" src="assets/kito/happy-640.webp" srcset="assets/kito/happy-640.webp 640w, assets/kito/happy.png 1199w" sizes="110px"></button>
+    <button class="b2-kito" id="b2-kito" type="button" aria-label="${esc(tr('b2.kAria'))}"><span class="b2-k-say" id="b2-kSay" aria-live="polite"></span>${kitoImage({guest:true})}</button>
   </div>`;
 }
 let guestMotionObserver=null;
@@ -8949,7 +8966,7 @@ function newYearBanner(teacher){
   }[LANG] || {title:'New year, new results!',body:'Every win your students have is the result of your work. Here is to growing together again.',action:'New homework'});
   return `<section class="new-year-card section" aria-label="${esc(copy.tag)}"><span class="new-year-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p><button type="button" class="btn primary" data-act="${teacher?'hw-edit':'new-entry'}">${I.pen} ${esc(copy.action)}</button></div>
-    ${kitoOn()?`<div class="new-year-kito" aria-hidden="true"><span class="new-year-star one">✦</span><span class="new-year-star two">✧</span><img src="assets/kito/happy.png" alt="" loading="lazy"></div>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
+    ${kitoOn()?`<div class="new-year-kito" aria-hidden="true"><span class="new-year-star one">✦</span><span class="new-year-star two">✧</span>${kitoImage()}</div>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
   </section>`;
 }
 /* ---------------- Lexora Coins ----------------
