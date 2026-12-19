@@ -25,14 +25,9 @@ for u in range(1,13):
         if k in seen: probs.append((u,'duplicate question',x['q'][:50]))
         seen.add(k)
     exams.append({'id':f'hw5-u{u}','title':f'Headway 5 Elementary · Unit {u}: {TITLES[u]}','cert':'school','subject':'English','mins':max(15,int(len(qs)*0.9)//5*5+5),'price':0,'on':True,'qs':[{k:v for k,v in x.items() if k!='_l'} for x in qs]})
-# final course test: 5 per unit (1 easy, 2 middle, 2 hard)
-rnd=random.Random(7); fq=[]
-for u in range(1,13):
-    by={l:[x for x in allq[u] if x['_l']==l] for l in 'emh'}
-    pick=rnd.sample(by['e'],1)+rnd.sample(by['m'],2)+rnd.sample(by['h'],2)
-    fq+=pick
-rnd.shuffle(fq)
-exams.append({'id':'hw5-final','title':'Headway 5 Elementary · Final course test (Units 1-12)','cert':'school','subject':'English','mins':60,'price':0,'on':True,'qs':[{k:v for k,v in x.items() if k!='_l'} for x in fq]})
+# one single test with all 12 units, in book order (inside a unit easy, middle and hard are mixed)
+allqs=[{k:v for k,v in x.items() if k!='_l'} for u in range(1,13) for x in allq[u]]
+exams=[{'id':'hw5-all','title':'Headway 5 Elementary · Full course test (Units 1-12)','cert':'school','subject':'English','mins':240,'price':0,'on':True,'qs':allqs}]
 print('problems:',probs)
 print('exams:',[(e['id'],len(e['qs']),e['mins']) for e in exams])
 print('correct position',dict(sorted(pos.items())),'levels',dict(lv))

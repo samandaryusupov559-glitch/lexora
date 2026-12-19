@@ -7874,8 +7874,8 @@ function openExam(id){
     catch(er){ $('#ex-go').disabled=false; err.textContent=lgErrText(er); } });
 }
 const EX_PRICE = 50000;
-// the ready-made Headway 5 Elementary tests (headway5-tests.json): one per unit and a final one; each is a normal test the teacher can edit
-const HW5_IDS = [...Array.from({length:12},(_,i)=>'hw5-u'+(i+1)), 'hw5-final'];
+// the ready-made Headway 5 Elementary test (headway5-tests.json): all 12 units in one test; it is a normal test the teacher can edit
+const HW5_IDS = ['hw5-all'];
 const hw5Missing = () => HW5_IDS.filter(id=>!S.exams?.[id]);
 function hw5Card(){
   const miss=hw5Missing(); if(!miss.length) return '';
