@@ -1872,6 +1872,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <script src="kito-wave.js?v=2" defer></script>
 <script src="snow.js?v=1" defer></script>
 <script src="motion.js?v=1" defer></script>
+<script src="newyear.js?v=1" defer></script>
   <meta property="og:image" content="https://bolt.new/static/og_default.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
@@ -2032,6 +2033,7 @@ function kitoHome(mood){
   return `<section class="kito-home section${teacher?' teacher':''}${care?' care':''}"><button class="kito-wave" type="button" data-act="kito-wave" aria-label="${tr('kito.wave')}">${kitoFigure(care?'care':'happy')}</button><div><h2>${tr(teacher?'kito.teacherH':'kito.h')}</h2><p>${tr(teacher?'kito.teacherGreet':care?'kito.greetCare':'kito.greet')}</p></div><button class="btn ghost sm" data-act="kito-toggle">${tr('kito.hide')}</button></section>`;
 }
 function kitoReact(kind,key){
+  if(kind==='happy' || kind==='celebrate') window.LexoraConfetti?.burst?.();
   if(!kitoOn() || ['review','call'].includes(S.view.name)) return;
   const el=$('#kito-reaction'); if(!el) return;
   clearTimeout(kitoReact._t); el.className='kito-reaction '+(kind==='care'?'care':kind==='celebrate'?'celebrate':'happy');
@@ -9041,8 +9043,11 @@ function newYearBanner(teacher){
     ru:{title:'Новый год, новые результаты!',body:'Каждый успех ваших учеников — плод вашего труда. Вместе растём и в новом году.',action:'Новое задание'},
     en:{title:'New year, new results!',body:'Every win your students have is the result of your work. Here is to growing together again.',action:'New homework'}
   }[LANG] || {title:'New year, new results!',body:'Every win your students have is the result of your work. Here is to growing together again.',action:'New homework'});
+  const cd={uz:{d:'kun',h:'soat',m:'daqiqa',s:'soniya',t:'Yangi yilgacha',done:'Yangi yilingiz muborak! 🎄'},ru:{d:'дн',h:'ч',m:'мин',s:'сек',t:'До Нового года',done:'С Новым годом! 🎄'},en:{d:'days',h:'hrs',m:'min',s:'sec',t:'Until New Year',done:'Happy New Year! 🎄'}}[LANG]||{d:'days',h:'hrs',m:'min',s:'sec',t:'Until New Year',done:'Happy New Year! 🎄'};
+  const nyAt = new Date(new Date().getFullYear()+(new Date().getMonth()===11?1:0),0,1).getTime();
+  const countdown = `<div class="ny-count" data-ny="${nyAt}" role="timer" aria-label="${esc(cd.t)}"><span class="ny-count-t">${esc(cd.t)}</span><span class="ny-done">${esc(cd.done)}</span><div class="ny-tiles">${['d','h','m','s'].map(k=>`<div><b data-u="${k}">–</b><i>${esc(cd[k])}</i></div>`).join('')}</div></div>`;
   return `<section class="new-year-card section" aria-label="${esc(copy.tag)}"><span class="new-year-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p><button type="button" class="btn primary" data-act="${teacher?'hw-edit':'new-entry'}">${I.pen} ${esc(copy.action)}</button></div>
+    <div class="new-year-copy"><span class="new-year-tag">✦ ${esc(copy.tag)} · ${year}</span><h2>${esc(copy.title)}</h2><p>${esc(copy.body)}</p>${countdown}<button type="button" class="btn primary" data-act="${teacher?'hw-edit':'new-entry'}">${I.pen} ${esc(copy.action)}</button></div>
     ${kitoOn()?`<button class="new-year-kito" type="button" data-act="kito-wave" aria-label="${esc(tr('kito.wave'))}"><span class="new-year-star one" aria-hidden="true">✦</span><span class="new-year-star two" aria-hidden="true">✧</span>${kitoImage()}</button>`:'<span class="new-year-star solo" aria-hidden="true">✦</span>'}
   </section>`;
 }

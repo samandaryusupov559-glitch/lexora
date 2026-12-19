@@ -56,3 +56,19 @@ body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{padding:2
 body.student-new-year #main.teacher-view:not(.teacher-home) .page-head h1{margin:0 0 6px}
 body.student-new-year #main.teacher-view:not(.teacher-home) .page-head p{margin:0}
 @media (max-width:560px){body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{padding:18px 18px;border-radius:18px}}
+
+/* ---- countdown inside the New Year card ---- */
+.ny-count{margin:14px 0 4px;display:flex;flex-direction:column;gap:8px}
+.ny-count-t{font:800 11px/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.ny-tiles{display:flex;gap:8px;flex-wrap:wrap}
+.ny-tiles>div{min-width:64px;padding:9px 10px 8px;border-radius:14px;text-align:center;border:1px solid color-mix(in srgb,var(--coral) 30%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--sheet) 80%,transparent),color-mix(in srgb,var(--sheet-2) 70%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ny-tiles b{display:block;font:600 26px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.ny-tiles i{display:block;margin-top:4px;font:700 10px/1 var(--f-ui);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.ny-done{display:none;font:600 20px var(--f-display)}
+.ny-count.is-done .ny-tiles,.ny-count.is-done .ny-count-t{display:none}.ny-count.is-done .ny-done{display:block}
+@media (max-width:650px){.ny-tiles>div{min-width:54px;padding:7px 6px}.ny-tiles b{font-size:21px}}
+
+/* ---- Santa hat on the logo mark ---- */
+body.student-new-year .top .brand .mark{position:relative;overflow:visible}
+body.student-new-year .top .brand .mark::after{content:"";position:absolute;left:-7px;top:-10px;width:26px;height:20px;transform:rotate(-18deg);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Cpath d='M3 16C4 7 11 1 19 2c-2 3-1 6 1 8 2 2 4 3 5 6z' fill='%23e5392f'/%3E%3Crect x='1' y='14' width='24' height='5' rx='2.5' fill='%23fff'/%3E%3Ccircle cx='21' cy='3' r='3' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
