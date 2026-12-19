@@ -1853,6 +1853,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-all.css?v=1">
 <link rel="stylesheet" href="coins.css?v=1">
 <link rel="stylesheet" href="student-new-year.css?v=2">
+<link rel="stylesheet" href="start-lesson.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -8126,18 +8127,28 @@ function openGroup(id){
 // Start lesson: choose who, check the link, go
 function openStart(){
   const gs=myGroups(), st=myStudentList(), saved=myMeet(), last=LS.get('live-to:'+myTid(),'all');
-  const opt=(v,label,extra='')=>`<label class="to-opt"><input type="radio" name="lv-to" value="${esc(v)}" ${last===v?'checked':''}> <span>${label}</span>${extra}</label>`;
-  showDlg(`<form id="st-form" novalidate>${dlgHead(callOn()?'Lexora':'Google Meet', tr('c.startH'))}<div class="dlg-body">
-    <div class="field"><span>${tr('c.startWho')}</span><div class="to-list">
-      ${gs.map(g=>opt('g:'+g.id, `${I.team} <b>${esc(g.name)}</b>`, `<span class="small faint">${tr('c.grpN',{n:(g.members||[]).length})}</span>`)).join('')}
-      ${opt('one', `<b>${tr('c.startOne')}</b>`, `<select class="inp" id="st-one" style="max-width:240px">${st.map(x=>`<option value="${esc(x.uid)}" ${LS.get('live-one:'+myTid(),'')===x.uid?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`)}
-      ${opt('all', `<b>${tr('c.startAll')}</b>`, `<span class="small faint">${tr('c.grpN',{n:st.length})}</span>`)}
-    </div>${gs.length?'':`<p class="small faint" style="margin-top:6px">${tr('c.startNoGroups')} <button type="button" class="btn ghost sm" data-act="go" data-v="groups">${tr('c.grpH')}</button></p>`}</div>
-    ${callOn()?`<p class="notice info" style="margin:0">${I.video} ${tr('call.inSite')}</p>`:`<label class="field"><span>${tr('c.fMeet')} ${saved?'':`<a class="btn sm" href="https://meet.google.com/new" target="_blank" rel="noopener" style="margin-left:6px">${I.video} meet.google.com/new</a>`}</span><input class="inp" id="st-url" value="${esc(saved||'')}" placeholder="https://meet.google.com/abc-defg-hij"></label>
-    <label class="small row" style="gap:8px;cursor:pointer"><input type="checkbox" id="st-keep" ${saved?'':'checked'}> ${tr('c.liveKeep')}</label>`}
+  const opt=(v,ico,title,sub,extra='')=>`<div class="sl-item"><label class="sl-opt"><input type="radio" name="lv-to" value="${esc(v)}" ${last===v?'checked':''}><span class="sl-ico" aria-hidden="true">${ico}</span><span class="sl-txt"><b>${title}</b><small>${sub}</small></span><span class="sl-radio" aria-hidden="true"></span></label>${extra}</div>`;
+  const ONE_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.7-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>';
+  const kicker=callOn()?'Lexora':'Google Meet';
+  showDlg(`<form id="st-form" class="sl" novalidate><div class="dlg-head"><span class="sl-badge" aria-hidden="true">${I.video}</span><div style="min-width:0"><span class="label">${kicker}</span><h2 id="dlg-h">${tr('c.startH')}</h2></div><button type="button" class="btn ghost sm" data-act="dlg-close" aria-label="${tr('close')}">✕</button></div><div class="dlg-body">
+    <div><span class="sl-cap">${tr('c.startWho')}</span><div class="sl-list">
+      ${gs.map(g=>opt('g:'+g.id, I.team, esc(g.name), tr('c.grpN',{n:(g.members||[]).length}))).join('')}
+      ${opt('one', ONE_IC, tr('c.startOne'), esc(st.find(x=>x.uid===LS.get('live-one:'+myTid(),''))?.name||st[0]?.name||''), `<div class="sl-extra"><div><div class="sl-sel"><select id="st-one" aria-label="${tr('c.startOne')}">${st.map(x=>`<option value="${esc(x.uid)}" ${LS.get('live-one:'+myTid(),'')===x.uid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div></div>`)}
+      ${opt('all', I.people, tr('c.startAll'), tr('c.grpN',{n:st.length}))}
+    </div></div>
+    ${gs.length?'':`<p class="sl-hint">${tr('c.startNoGroups')} <button type="button" class="btn ghost sm" data-act="go" data-v="groups">${tr('c.grpH')}</button></p>`}
+    <div class="sl-sum" id="st-sum" aria-live="polite"></div>
+    ${callOn()?`<div class="sl-note">${I.video}<span>${tr('call.inSite')}</span></div>`:`<label class="sl-field"><span>${tr('c.fMeet')} ${saved?'':`<a class="btn sm" href="https://meet.google.com/new" target="_blank" rel="noopener">${I.video} meet.google.com/new</a>`}</span><input class="inp" id="st-url" value="${esc(saved||'')}" placeholder="https://meet.google.com/abc-defg-hij"></label>
+    <label class="sl-keep"><input type="checkbox" id="st-keep" ${saved?'':'checked'}> ${tr('c.liveKeep')}</label>`}
     <p class="lg-err" id="st-err" role="alert"></p></div>
-    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button class="btn pen">${I.video} ${tr('c.liveSend')}</button></div></form>`, {type:'start'});
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button class="btn pen sl-go">${I.video} ${tr('c.liveSend')}</button></div></form>`, {type:'start'});
   if(!document.querySelector('input[name="lv-to"]:checked')) document.querySelector('input[name="lv-to"][value="all"]').checked=true;
+  const slSum=()=>{ const to=document.querySelector('input[name="lv-to"]:checked')?.value, box=$('#st-sum'); if(!box) return; let n=0,label='';
+    if(to==='all'){ n=st.length; label=tr('c.startAll'); }
+    else if(to==='one'){ const u=$('#st-one')?.value; n=u?1:0; label=st.find(x=>x.uid===u)?.name||''; }
+    else { const g=gs.find(x=>'g:'+x.id===to); n=(g?.members||[]).length; label=g?.name||''; }
+    box.classList.toggle('warn',!n); box.innerHTML=n?`${tr('c.startSendTo')}: <b>${esc(label)}</b> · ${tr('c.grpN',{n})}`:esc(tr('c.startNobody')); };
+  $('#st-form').addEventListener('change',slSum); slSum();
   $('#st-form').addEventListener('submit', async e=>{ e.preventDefault(); const err=$('#st-err'), inSite=callOn(), url=inSite?'':$('#st-url').value.trim();
     if(!inSite && !/^https:\/\/meet\.google\.com\//.test(url)){ err.textContent=tr('c.badMeet'); return; }
     const to=document.querySelector('input[name="lv-to"]:checked').value; let uids=[], label='';
