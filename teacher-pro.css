@@ -151,3 +151,5 @@ body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{border-to
 #main.teacher-view .list>.ex-card .hw-acts{flex:none;flex-wrap:nowrap;gap:4px}
 #main.teacher-view .list>.ex-card .hw-acts .btn{height:34px;padding:0 12px;font-size:13.5px;border-radius:10px}
 @media (max-width:640px){#main.teacher-view .list>.ex-card .hw-top{flex-wrap:wrap}#main.teacher-view .list>.ex-card .hw-acts{width:100%}}
+
+#main.teacher-view .hw5-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}

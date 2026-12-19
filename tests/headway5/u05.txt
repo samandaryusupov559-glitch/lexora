@@ -1,0 +1,33 @@
+# Unit 5: Super U! — can/can't, was/were/could, words that go together (noun + noun, verb + noun, prepositions)
+e|I ___ swim. I'm a good swimmer.|can|can't|am|does
+e|She ___ drive. She's only ten.|can't|can|doesn't|isn't
+e|___ you play the guitar? — Yes, I can.|Can|Do|Are|Does
+e|Yesterday I ___ at home.|was|were|am|be
+e|They ___ at school last week.|were|was|are|is
+e|We ___ in London in 2019.|were|was|are|is
+e|Which verb goes with "the violin"?|play|do|make|take
+e|Which verb goes with "a song"?|sing|speak|say|talk
+e|"___ you swim when you were five?" — "Yes, I could."|Could|Can|Do|Were
+e|He ___ speak French when he was a child, but now he can.|couldn't|can't|wasn't|doesn't
+m|Which sentence is correct?|She can speak three languages.|She cans speak three languages.|She can speaks three languages.|She is can speak three languages.
+m|Which sentence is correct?|I can't find my keys.|I don't can find my keys.|I can't to find my keys.|I no can find my keys.
+m|Which question is correct?|Where were you yesterday?|Where was you yesterday?|Where did you were yesterday?|Where you were yesterday?
+m|"Was it a good film?" — "No, ___."|it wasn't|it weren't|it didn't|it isn't
+m|"Were they at the party?" — "Yes, ___."|they were|they was|they did|they are
+m|Which word makes a noun + noun partnership? ___ bike|motor|move|driving|fast-going
+m|Which preposition is correct? She's very good ___ languages.|at|in|on|for
+m|Which preposition is correct? I'm afraid ___ spiders.|of|from|to|at
+m|Which preposition is correct? Please listen ___ the teacher.|to|at|on|for
+m|Which verb goes with "a mistake"?|make|do|have|take
+m|Which verb goes with "homework"?|do|make|play|go
+m|Which sentence is correct?|I could ride a bike when I was six.|I can ride a bike when I was six.|I could rode a bike when I was six.|I did could ride a bike when I was six.
+h|Which sentence is correct?|He couldn't swim last year.|He didn't could swim last year.|He couldn't to swim last year.|He can't swam last year.
+h|Which sentence is correct?|Could you open the window, please?|Could you opening the window, please?|Could you to open the window, please?|Do could you open the window, please?
+h|"Can I use your phone?" is a ...|request for permission|description of ability|past habit|prediction
+h|Which preposition is correct? He is interested ___ history.|in|on|at|for
+h|Which phrase is correct?|do sport|make sport|take sport|have sport
+h|Which phrase is correct?|make a cake|do a cake|play a cake|take a cake
+h|Which sentence is correct?|There was a big match last night, and the stadium was full.|There were a big match last night, and the stadium were full.|There was a big match last night, and the stadium were full.|There were a big match last night, and the stadium was full.
+h|Which sentence is correct?|When I was young, I couldn't read.|When I was young, I can't read.|When I were young, I couldn't read.|When I was young, I couldn't to read.
+h|Which verb goes with "a photo"?|take|make|do|play
+h|Which sentence is correct?|My grandfather was a famous singer.|My grandfather were a famous singer.|My grandfather is was a famous singer.|My grandfather did a famous singer.

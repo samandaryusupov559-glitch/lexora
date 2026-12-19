@@ -6449,7 +6449,7 @@ function startCentre(role){
     one('lessonPlan/'+MAIN_TID,'myPlan',{items:[]}); col('enroll','enrolls'); col('enrollStatus','enrollSt'); col('roster','rosters'); col('live','lives'); col('torders','torders'); one('site/promo','promo',{});
     col('referralAccounts','referralAccounts'); col('freeTrials','freeTrials');
     col('promoCodes','promoCodes'); col('promoClaims','promoClaims');
-    one('groups/'+MAIN_TID,'myGroups',null); col('homework','hw'); col('hwFor','hwFor'); col('exams','exams'); one('examList/main','examList',{items:{}}, exBoardSync); col('examOrders','exOrders'); col('examAccess','exAcc'); col('examRuns','exRuns', ()=>{ exBoardSync(); ratingScheduleSync(); }); col('stCrit','stCrit', ratingScheduleSync); col('tCrit','tCrit'); one('board/exams','exBoard',null); startClub(); col('library','lib'); one('centre/upload','upCfg',null);
+    one('groups/'+MAIN_TID,'myGroups',null); col('homework','hw'); col('hwFor','hwFor'); col('exams','exams'); one('examList/main','examList',{items:{}}, exBoardSync); col('examOrders','exOrders'); col('examAccess','exAcc'); col('examRuns','exRuns', ()=>{ exBoardSync(); ratingScheduleSync(); }); col('examTries','exTries'); col('stCrit','stCrit', ratingScheduleSync); col('tCrit','tCrit'); one('board/exams','exBoard',null); startClub(); col('library','lib'); one('centre/upload','upCfg',null);
     col('staff','staffEmails', ()=>{ S.staffMap={}; for(const [em,x] of Object.entries(S.staffEmails||{})) if(x?.tid) S.staffMap[x.tid]=em; });
     one('centre/offers','offers',{items:[]}); one('private/meet','meetDoc',{});
   }
@@ -6464,7 +6464,7 @@ function startCentre(role){
   if(role==='student'){
     where1('teacherBookings','uid',S.uid,'teacherBookings');
     where1('promoClaims','uid',S.uid,'myPromoClaims');
-    one('lessons/'+S.uid,'myLessons',null); one('site/promo','promo',null); one('hwFor/'+S.uid,'myHw',null); one('examList/main','examList',{items:{}}); one('examAccess/'+S.uid,'myExAcc',null); one('examOrders/'+S.uid,'myExOrd',null); where1('examRuns','uid',S.uid,'myRuns'); one('board/exams','exBoard',null); one('stCrit/'+S.uid,'myStCrit',null); one('tCrit/'+S.uid,'myTCrit',null);
+    one('lessons/'+S.uid,'myLessons',null); one('site/promo','promo',null); one('hwFor/'+S.uid,'myHw',null); one('examList/main','examList',{items:{}}); one('examAccess/'+S.uid,'myExAcc',null); one('examOrders/'+S.uid,'myExOrd',null); where1('examRuns','uid',S.uid,'myRuns'); where1('examTries','uid',S.uid,'myTries'); one('board/exams','exBoard',null); one('stCrit/'+S.uid,'myStCrit',null); one('tCrit/'+S.uid,'myTCrit',null);
     one('liveFor/'+S.uid,'myLiveFor',null); startClub(); startLib();
     S.unsubs.push(S.db.collection('lessonPlan').where('uids','array-contains',S.uid).onSnapshot(q=>{ const o={}; q.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S.stPlans=o; refreshAny(); }, ()=>{ S.stPlans={}; }));
     one('enroll/'+S.uid,'myEnroll',null); one('enrollStatus/'+S.uid,'myEnrollSt',null, studentWatches); where1('torders','uid',S.uid,'myTorders');
@@ -7809,6 +7809,21 @@ const ST_CRIT = ['attend','hw','active','behav','progress'];
 const T_CRIT = ['clear','prep','kind','time','useful'];
 const exList = () => Object.entries(S.examList?.items||{}).map(([id,x])=>({id,...x}));
 const exRun = (uid, id) => (S.mode==='student' ? S.myRuns : S.exRuns)?.[uid+'_'+id];
+// pass mark 80%; three attempts in all; after the third fail the student must relearn the course and the teacher reopens the test
+const EX_PASS=80, EX_TRIES=3;
+const exFails = (uid, id) => +((S.mode==='student' ? S.myTries : S.exTries)?.[uid+'_'+id]?.fails)||0;
+const exPassed = r => !!r?.submittedAt && +r.n>0 && r.score*100>=EX_PASS*r.n;
+const exTriesLeft = (uid, id) => Math.max(0, EX_TRIES-exFails(uid,id)-1);
+async function exRetry(id){
+  const left=exTriesLeft(S.uid,id); if(left<=0 || !exRun(S.uid,id)?.submittedAt || exPassed(exRun(S.uid,id))) return;
+  if(!confirm(tr('ex.retryAsk',{n:left}))) return;
+  const db=S.db, rid=S.uid+'_'+id, t={uid:S.uid, examId:id, fails:exFails(S.uid,id)+1};
+  try{
+    if(db.api?.runTransaction) await db.api.runTransaction(db.fs, async tx=>{ tx.set(db.doc('examTries/'+rid).ref, t); tx.delete(db.doc('examRuns/'+rid).ref); });
+    else { await db.doc('examTries/'+rid).set(t); await db.doc('examRuns/'+rid).delete(); }
+    S.myTries={...(S.myTries||{}), [rid]:t}; if(S.myRuns) delete S.myRuns[rid]; LS.set('exa:'+rid, null); S.run=null; go('exams'); toast(tr('ex.retryOk'));
+  }catch(er){ dbErr(er,'exam'); }
+}
 const exHas = id => !!S.myExAcc?.ids?.[id];
 const exPending = id => (S.myExOrd?.items||[]).some(o=>o.examId===id && !exHas(id));
 const exFmtMs = ms => { const s=Math.max(0,Math.round(ms/1000)); return `${Math.floor(s/60)}:${pad(s%60)}`; };
@@ -7824,6 +7839,7 @@ function vExamsT(){
       <div class="hw-meta">${certPill(x.cert)}<span class="small muted">${esc(x.subject||'')}</span><span class="small muted num">${tr('ex.meta',{n:(x.qs||[]).length, m:x.mins})}</span><span class="small num">${x.price?som(x.price):tr('ex.free')}</span>${x.on?`<span class="pill bk-ok">${tr('ex.on')}</span>`:`<span class="pill bk-no">${tr('ex.off')}</span>`}</div></div>
       <div class="row hw-acts"><button class="btn sm" data-act="ex-res" data-id="${esc(x.id)}">${tr('ex.results')} <span class="num faint">${done.length}</span></button><button class="btn ghost sm" data-act="ex-edit" data-id="${esc(x.id)}">${tr('edit')}</button><button class="btn ghost sm del-btn" data-act="ex-del" data-id="${esc(x.id)}">${tr('delete')}</button></div></div></article>`; };
   return `<div class="page-head"><div><h1>${tr('ex.h')}</h1><p>${tr('ex.pT')}</p></div><button class="btn primary" data-act="ex-edit">+ ${tr('ex.add')}</button></div>
+    ${hw5Card()}
     ${S.role==='owner'?`<div class="card section" style="margin-top:0;padding:20px"><h2 style="margin:0 0 8px">${tr('pl.ownerTitle')}</h2><p class="small muted" style="margin:0 0 12px">${tr('pl.ownerDesc')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="c-pl-preview">${tr('pl.preview')}</button><button class="btn primary" data-act="c-pl-copy">${tr('pl.copyLink')}</button>${botOn()?`<a class="btn" href="${esc(tgUrl('placement'))}" target="_blank" rel="noopener">✈ ${tr('pl.sendBot')}</a>`:''}<a href="${esc(siteUrl()+'?placement=1')}" target="_blank" rel="noopener" class="small">${esc(siteUrl()+'?placement=1')}</a></div></div>`:''}
     ${orders.length?`<div class="section" style="margin-top:0"><h2>${tr('ex.ordH')}</h2><div class="list">${orders.map(o=>`<div class="req"><span class="avwrap">${avatar(o.name,o.uid)}</span><div style="min-width:0"><b>${esc(o.name||'–')}</b> · ${esc(o.title)} · <b class="num">${som(o.price)}</b><div class="small faint">${tr('lg.m.'+(o.method||'card'))}${o.ref?' · '+esc(o.ref):''} · ${ago(o.at)}</div></div>
       <div class="req-act"><span class="pill bk-wait">${tr('ex.checking')}</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="ex-ord-no" data-uid="${esc(o.uid)}" data-oid="${esc(o.id)}">${tr('mk.notReceived')}</button><button class="btn primary sm" data-act="ex-ord-ok" data-uid="${esc(o.uid)}" data-oid="${esc(o.id)}">${tr('ex.open')}</button></span></div></div>`).join('')}</div></div>`:''}
@@ -7858,6 +7874,28 @@ function openExam(id){
     catch(er){ $('#ex-go').disabled=false; err.textContent=lgErrText(er); } });
 }
 const EX_PRICE = 50000;
+// the ready-made Headway 5 Elementary tests (headway5-tests.json): one per unit and a final one; each is a normal test the teacher can edit
+const HW5_IDS = [...Array.from({length:12},(_,i)=>'hw5-u'+(i+1)), 'hw5-final'];
+const hw5Missing = () => HW5_IDS.filter(id=>!S.exams?.[id]);
+function hw5Card(){
+  const miss=hw5Missing(); if(!miss.length) return '';
+  return `<div class="card section hw5-card" style="margin-top:0;padding:18px 20px"><div><h2 style="margin:0 0 6px">${tr('ex.hwH')}</h2><p class="small muted" style="margin:0">${tr('ex.hwP',{n:miss.length})}</p></div><button class="btn pen" data-act="ex-hw5">${tr('ex.hwBtn')}</button></div>`;
+}
+async function hw5Import(b){
+  const miss=hw5Missing(); if(!miss.length || !confirm(tr('ex.hwAsk',{n:miss.length}))) return;
+  b.disabled=true;
+  try{
+    const r=await fetch('headway5-tests.json?v='+Date.now()); if(!r.ok) throw new Error('file');
+    const list=(await r.json()).exams.filter(e=>miss.includes(e.id)); let n=0;
+    for(const e of list){
+      const d={...e, tid:myTid(), at:nowTs()};
+      await S.db.doc('exams/'+d.id).set(d);
+      await S.db.doc('examList/main').set({items:{[d.id]:{title:d.title, cert:d.cert, subject:d.subject, mins:d.mins, n:d.qs.length, price:d.price, on:d.on, tid:d.tid}}}, {merge:true});
+      S.exams={...(S.exams||{}), [d.id]:d}; n++;
+    }
+    renderMain(); toast(tr('ex.hwDone',{n}));
+  }catch(er){ b.disabled=false; toast(tr('c.sendFail')); }
+}
 async function exDelete(id){
   if(!confirm(tr('ex.delAsk'))) return;
   try{ await S.db.doc('exams/'+id).delete(); const L=clone(S.examList)||{items:{}}; delete L.items[id]; await S.db.doc('examList/main').set(L); S.examList=L; delete S.exams[id]; renderMain(); }catch(er){ dbErr(er,'exam'); }
@@ -7899,7 +7937,7 @@ function vExamsS(){
       : open ? `<button class="btn pen sm" data-act="ex-start" data-id="${esc(x.id)}">${tr('ex.start')}</button>`
       : wait ? `<span class="pill bk-wait">${tr('ex.checking')}</span>` : `<button class="btn primary sm" data-act="ex-buy" data-id="${esc(x.id)}">${tr('ex.buy')}</button>`;
     return `<article class="card ex-card"><div class="hw-meta" style="margin:0">${certPill(x.cert)}<span class="small muted">${esc(x.subject||'')}</span></div><h3>${esc(x.title)}</h3>
-      <div class="hw-meta"><span class="small muted num">${tr('ex.meta',{n:x.n||0, m:x.mins})}</span>${r?.submittedAt?`<b class="num">${r.score} / ${r.n}</b>`:''}</div>
+      <div class="hw-meta"><span class="small muted num">${tr('ex.meta',{n:x.n||0, m:x.mins})}</span>${r?.submittedAt?`<b class="num">${r.score} / ${r.n}</b>${exPassed(r)?'<span class="pill bk-ok">✓</span>':exTriesLeft(S.uid,x.id)>0?`<span class="pill bk-wait">${tr('ex.tryN',{k:exFails(S.uid,x.id)+1,n:EX_TRIES})}</span>`:'<span class="pill bk-no">🔒</span>'}`:''}</div>
       <div class="ex-foot"><span class="ex-price num">${paid?(open?tr('ex.bought'):som(x.price)):tr('ex.free')}</span>${act}</div></article>`; };
   return `<div class="page-head"><div><h1>${tr('ex.h')}</h1><p>${tr('ex.pS')}</p></div></div>
     ${items.length?CERTS.filter(c=>by[c]).map(c=>`<section class="section"><h2>${tr('ex.c.'+c)}</h2><div class="ex-grid">${by[c].map(card).join('')}</div></section>`).join(''):`<div class="empty"><h3>${tr('ex.noneHS')}</h3><p>${tr('ex.nonePS')}</p></div>`}`;
@@ -7949,10 +7987,17 @@ async function exSubmit(auto){
   try{ await S.db.doc('examRuns/'+S.uid+'_'+R.id).update(upd); Object.assign(R.r, upd); S.myRuns={...(S.myRuns||{}), [S.uid+'_'+R.id]:R.r}; LS.set('exa:'+S.uid+'_'+R.id, null); renderMain(); window.scrollTo({top:0}); kitoReact('happy','kito.test'); }
   catch(er){ R.busy=false; toast(auto?tr('ex.lateFail'):tr('c.sendFail')); }
 }
+function exVerdict(id, r){
+  if(exPassed(r)) return `<div class="ex-verdict ok"><b>✓ ${tr('ex.pass',{p:EX_PASS})}</b></div>`;
+  const left=exTriesLeft(S.uid,id), used=exFails(S.uid,id)+1;
+  if(left>0) return `<div class="ex-verdict no"><div><b>${tr('ex.failTry',{p:EX_PASS})}</b><span>${tr('ex.tryN',{k:used,n:EX_TRIES})} · ${tr('ex.left2',{n:left})}</span></div><button class="btn pen" data-act="ex-retry" data-id="${esc(id)}">↺ ${tr('ex.retry')}</button></div>`;
+  return `<div class="ex-verdict lock"><div><b>🔒 ${tr('ex.locked')}</b><span>${tr('ex.lockedS')}</span></div></div>`;
+}
 function vExamResult(){
   const R=S.run, r=R.r, pct=r.n?Math.round(r.score/r.n*100):0, board=S.exBoard?.list?.[R.id]?.rows||[], place=board.findIndex(x=>x.uid===S.uid);
   return `<div class="page-head"><div><span class="label">${esc(R.e.title)}</span><h1>${tr('ex.yourRes')}</h1></div><button class="btn" data-act="go" data-v="exams">${tr('ex.back')}</button></div>
     <div class="ex-score card"><b class="num">${r.score}<span>/ ${r.n}</span></b><div><div class="goal" style="max-width:340px"><i style="width:${pct}%"></i></div><p class="muted small" style="margin-top:8px">${tr('ex.pct',{p:pct, t:exFmtMs((r.submittedAt||0)-(r.startedAt||0))})}${place>=0?' · '+tr('ex.place',{i:place+1,n:board.length}):''}</p></div></div>
+    ${exVerdict(R.id, r)}
     <ol class="ex-qs section">${R.e.qs.map((q,i)=>{ const a=(r.answers||[])[i]; return `<li class="card ex-q ${a===q.a?'ok':'no'}"><p class="ex-qt">${esc(q.q)}</p><div class="ex-opts">${q.o.map((o,j)=>`<span class="ex-opt ${j===q.a?'right':''} ${j===a&&a!==q.a?'wrong':''}">${esc(o)}</span>`).join('')}</div></li>`; }).join('')}</ol>
     ${board.length?`<section class="section"><h2>${tr('ex.board')}</h2>${exBoardHtml(board, S.uid)}</section>`:''}`;
 }
@@ -9546,11 +9591,13 @@ document.addEventListener('click', async ev => {
     case 'ex-edit': openExam(b.dataset.id||''); break;
     case 'ex-del': exDelete(b.dataset.id); break;
     case 'ex-res': openExamResults(b.dataset.id); break;
-    case 'ex-retake': if(confirm(tr('ex.retakeAsk'))){ try{ await S.db.doc('examRuns/'+b.dataset.rid).delete(); if(S.exRuns) delete S.exRuns[b.dataset.rid]; closeDlg(); renderMain(); toast(tr('c.saved')); }catch(er){ dbErr(er,'exam'); } } break;
+    case 'ex-retake': if(confirm(tr('ex.retakeAsk'))){ try{ await S.db.doc('examRuns/'+b.dataset.rid).delete(); await S.db.doc('examTries/'+b.dataset.rid).delete().catch(()=>{}); if(S.exTries) delete S.exTries[b.dataset.rid]; if(S.exRuns) delete S.exRuns[b.dataset.rid]; closeDlg(); renderMain(); toast(tr('c.saved')); }catch(er){ dbErr(er,'exam'); } } break;
     case 'ex-ord-ok': exOrderDecide(b.dataset.uid, b.dataset.oid, true); break;
     case 'ex-ord-no': exOrderDecide(b.dataset.uid, b.dataset.oid, false); break;
     case 'ex-buy': openExamBuy(b.dataset.id); break;
+    case 'ex-hw5': hw5Import(b); break;
     case 'ex-start': exStart(b.dataset.id); break;
+    case 'ex-retry': exRetry(b.dataset.id); break;
     case 'ex-view': exView(b.dataset.id); break;
     case 'ex-pick': if(S.run){ S.run.answers[+b.dataset.i]=+b.value; LS.set('exa:'+S.uid+'_'+S.run.id, S.run.answers); const el=$('#ex-answered'), na=S.run.answers.filter(x=>x!=null).length; if(el) el.textContent=tr('ex.answered',{a:na, n:S.run.e.qs.length}); const pg=$('#ex-prog-i'); if(pg) pg.style.width=Math.round(na/S.run.e.qs.length*100)+'%'; } break;
     case 'ex-submit': exSubmit(false); break;

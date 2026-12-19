@@ -1,7 +1,7 @@
 // Security test: tests (exams), paid access, timed attempts and 1–5 marks.
 // Run like rules.test.mjs, with the Firestore emulator on port 8089:  node tests/exams.test.mjs
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, writeBatch } from 'firebase/firestore';
 import fs from 'fs';
 const env = await initializeTestEnvironment({ projectId:'daybook-exams', firestore:{ rules: fs.readFileSync('firestore.rules','utf8'), host:'127.0.0.1', port:8089 } });
 await env.clearFirestore();
@@ -19,11 +19,23 @@ await env.withSecurityRulesDisabled(async c => { const db=c.firestore();
   await setDoc(doc(db,'examRuns/bob_free'), {uid:'bob', examId:'free', name:'Bob', mins:20, startedAt:now-3600e3});
   await setDoc(doc(db,'examRuns/old_free'), {uid:'old', examId:'free', name:'Old', mins:20, startedAt:now-60e3, answers:[1], score:1, n:1, submittedAt:now-30e3});
   await setDoc(doc(db,'stCrit/sam'), {main:{c:{attend:5}, at:1}});
+  // 80% pass mark: fay failed once, gus passed, hal failed twice before, ian failed once and has a try on record
+  const sub = (uid, score, n) => ({uid, examId:'free', name:uid, mins:20, startedAt:now-60e3, answers:[0], score, n, submittedAt:now-30e3});
+  await setDoc(doc(db,'examRuns/fay_free'), sub('fay',1,5));
+  await setDoc(doc(db,'examRuns/gus_free'), sub('gus',5,5));
+  await setDoc(doc(db,'examRuns/hal_free'), sub('hal',2,5));
+  await setDoc(doc(db,'examTries/hal_free'), {uid:'hal', examId:'free', fails:2});
+  await setDoc(doc(db,'examRuns/ian_free'), sub('ian',3,5));
+  await setDoc(doc(db,'examTries/ian_free'), {uid:'ian', examId:'free', fails:1});
 });
 const OWN = env.authenticatedContext('own', {email:'samandaryusupov559@gmail.com', email_verified:true}).firestore();
 const DIL = env.authenticatedContext('dil', {email:'dil@x.com', email_verified:true}).firestore();
 const SAM = env.authenticatedContext('sam', {email:'sam@x.com', email_verified:false}).firestore();
 const BOB = env.authenticatedContext('bob', {email:'bob@x.com', email_verified:false}).firestore();
+const FAY = env.authenticatedContext('fay', {email:'fay@x.com', email_verified:false}).firestore();
+const GUS = env.authenticatedContext('gus', {email:'gus@x.com', email_verified:false}).firestore();
+const HAL = env.authenticatedContext('hal', {email:'hal@x.com', email_verified:false}).firestore();
+const IAN = env.authenticatedContext('ian', {email:'ian@x.com', email_verified:false}).firestore();
 const N = env.unauthenticatedContext().firestore();
 let pass=0, fail=0;
 async function t(name, p, ok){ try{ await (ok?assertSucceeds(p):assertFails(p)); pass++; console.log('  ok  ', name); }catch(e){ fail++; console.log('  FAIL', name, e.message); } }
@@ -77,6 +89,22 @@ await t('student rates for someone else', setDoc(doc(SAM,'tCrit/bob'), {main:{c:
 await t('owner reads teacher ratings', getDoc(doc(OWN,'tCrit/sam')), true);
 await t('staff reads teacher ratings', getDoc(doc(DIL,'tCrit/sam')), false);
 await t('student reads another student\'s ratings', getDoc(doc(BOB,'tCrit/sam')), false);
+
+console.log('Pass mark 80%: three attempts');
+const retry = (db, uid, fails, del=true) => { const b=writeBatch(db); b.set(doc(db,'examTries/'+uid+'_free'), {uid, examId:'free', fails}); if(del) b.delete(doc(db,'examRuns/'+uid+'_free')); return b.commit(); };
+await t('failed student clears the attempt together with fails=1', retry(FAY,'fay',1), true);
+await t('failed student clears the attempt WITHOUT counting it', deleteDoc(doc(IAN,'examRuns/ian_free')), false);
+await t('passed student cannot delete the attempt', deleteDoc(doc(GUS,'examRuns/gus_free')), false);
+await t('passed student cannot count a try either', setDoc(doc(GUS,'examTries/gus_free'), {uid:'gus', examId:'free', fails:1}), false);
+await t('second failure: fails 1 -> 2 with the delete', retry(IAN,'ian',2), true);
+await t('third failure: fails 2 -> 3 is refused', retry(HAL,'hal',3), false);
+await t('student cannot lower the count', setDoc(doc(HAL,'examTries/hal_free'), {uid:'hal', examId:'free', fails:0}), false);
+await t('student cannot reset the count by deleting it', deleteDoc(doc(HAL,'examTries/hal_free')), false);
+await t('student cannot write a try for someone else', setDoc(doc(BOB,'examTries/fay_free'), {uid:'fay', examId:'free', fails:2}), false);
+await t('student reads own tries', getDoc(doc(HAL,'examTries/hal_free')), true);
+await t('student reads another student\'s tries', getDoc(doc(FAY,'examTries/hal_free')), false);
+await t('owner resets the tries', deleteDoc(doc(OWN,'examTries/hal_free')), true);
+await t('owner reopens the locked attempt', deleteDoc(doc(OWN,'examRuns/hal_free')), true);
 
 console.log('Guests');
 await t('guest reads the catalogue', getDoc(doc(N,'examList/main')), false);

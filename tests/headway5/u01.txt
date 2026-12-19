@@ -1,0 +1,34 @@
+# Unit 1: Nice to meet you! — verb to be, possessive adjectives, have/go/live/like, opposite adjectives, the family
+e|She ___ from Italy.|is|am|are|be
+e|I ___ a student.|am|is|are|be
+e|They ___ from Brazil.|are|is|am|be
+e|Hello! ___ name is Tom.|My|Me|Mine|I
+e|What's ___ name? (asking a friend)|your|you|yours|you're
+e|Paul is married. ___ wife is called Maria.|His|Her|He|Him
+e|Anna is my sister. ___ husband is a doctor.|Her|His|She|Hers
+e|We ___ married.|aren't|isn't|am not|not
+e|The opposite of "hot" is ...|cold|dry|late|nice
+e|The opposite of "good" is ...|bad|nice|big|small
+e|My mother's husband is my ...|father|brother|uncle|son
+e|My father's mother is my ...|grandmother|aunt|sister|cousin
+e|___ you from Spain? — No, I'm not.|Are|Is|Am|Do
+m|He ___ in London.|lives|live|is live|does live
+m|We ___ two children.|have|has|are|having
+m|My brother ___ to school by bus.|goes|go|going|is go
+m|Which sentence is correct?|They aren't from Poland.|They isn't from Poland.|They not from Poland.|They no are from Poland.
+m|Which sentence is correct?|I'm not tired.|I amn't tired.|I not am tired.|I isn't tired.
+m|"What ___ your phone number?"|is|are|am|do
+m|Mary and Tom are married. ___ children are very young.|Their|Her|Our|Your
+m|My sister ___ a new car.|has|have|haves|is have
+m|Which word is NOT a family member?|neighbour|cousin|grandfather|aunt
+m|The opposite of "cheap" is ...|expensive|fast|near|clean
+m|The opposite of "old" (a car) is ...|new|young|late|early
+m|My brother ___ like fish.|doesn't|don't|isn't|not
+m|My daughter's son is my ...|grandson|nephew|brother|cousin
+h|Choose the correct sentence.|My parents live in Tashkent and they love it.|My parents lives in Tashkent and they love it.|My parents live in Tashkent and he loves it.|My parent live in Tashkent and they love it.
+h|Anna ___ twenty-five and she ___ two brothers.|is / has|has / is|is / have|are / has
+h|"Is she your sister?" Which is the correct short answer?|Yes, she is.|Yes, she's.|Yes, she does.|Yes, I is.
+h|Which sentence is correct?|Who's that man? He's my uncle.|Who's that man? She's my uncle.|Whose that man? He's my uncle.|Who that man? He my uncle.
+h|___ from Mexico. (the people over there)|They're|Their|There|The
+h|My uncle's daughter is my ...|cousin|niece|aunt|sister
+h|Which sentence is correct?|Do you like coffee?|Are you like coffee?|Does you like coffee?|You like coffee?

@@ -1,0 +1,34 @@
+# Unit 6: Lessons in life — Past Simple (1): regular and irregular verbs, time expressions; -ed and -ing adjectives
+e|Yesterday I ___ football.|played|play|plays|playing
+e|She ___ to Paris last year.|went|go|goes|gone
+e|We ___ a good film last night.|saw|see|seen|sawed
+e|The past of "have" is ...|had|haved|has|having
+e|The past of "buy" is ...|bought|buyed|boughted|buys
+e|The past of "walk" is ...|walked|walk|walkt|walking
+e|The past of "write" is ...|wrote|writed|written|writes
+e|I ___ at home last Sunday.|stayed|stay|staying|stays
+e|Which time expression is for the past?|yesterday|tomorrow|next week|now
+e|The film was ___. I loved it.|interesting|interested|interest|interests
+m|I was ___ in the lesson because it was very boring.|bored|boring|bore|bores
+m|The news was ___. I couldn't believe it.|surprising|surprised|surprise|surprises
+m|She was very ___ about the trip.|excited|exciting|excite|excites
+m|The past of "eat" is ...|ate|eated|eaten|eats
+m|The past of "come" is ...|came|comed|come|coming
+m|The past of "make" is ...|made|maked|make|making
+m|Which sentence is correct?|They arrived at ten o'clock.|They arrive at ten o'clock yesterday.|They arrived at ten o'clock yesterday ago.|They was arrived at ten o'clock.
+m|Which sentence is correct? (time expression)|I lived in Samarkand two years ago.|I lived in Samarkand since two years.|I lived in Samarkand before two years.|I lived in Samarkand last two years.
+m|Which sentence is correct?|We studied English last night.|We studyed English last night.|We studies English last night.|We studing English last night.
+m|"I ___ tired after the exam." The best word is ...|was|were|did|had to
+m|The past of "stop" is ...|stopped|stoped|stopt|stopping
+m|Which is correct? The lesson was ___.|boring|bored|bore|boringed
+h|The past of "drink" is ...|drank|drinked|drunk|drinks
+h|The past of "take" is ...|took|taked|taken|takes
+h|The past of "get" is ...|got|getted|gat|gets
+h|Which sentence is correct?|He was born in 1998.|He born in 1998.|He is born in 1998.|He borned in 1998.
+h|Which sentence is correct?|I didn't see him, but I heard his voice.|I didn't saw him, but I heard his voice.|I not see him, but I heared his voice.|I don't saw him, but I heard his voice.
+h|Which sentence is correct?|When did you leave school?|When you left school?|When did you left school?|When do you left school?
+h|Which is correct? "The match was ___, so we were ___."|boring / bored|bored / boring|bored / bored|boring / boring
+h|Which time expression is correct?|in 2015|at 2015|on 2015|to 2015
+h|Which time expression is correct?|last month|the last month ago|before last month ago|past month ago
+h|The past of "think" is ...|thought|thinked|thinks|thaught
+h|Choose the correct form: "She ___ her homework and then watched TV."|finished|finish|finishes|finishing

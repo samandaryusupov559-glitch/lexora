@@ -1,0 +1,33 @@
+# Unit 8: Love it or hate it! — count and uncount nouns, some/any/a lot of, like/would like, much/many, a/an/some; food and drink, daily needs
+e|Which noun is countable?|apple|milk|water|rice
+e|Which noun is uncountable?|bread|banana|egg|sandwich
+e|I'd like ___ apple, please.|an|a|some|any
+e|I'd like ___ banana, please.|a|an|some|any
+e|I'd like ___ water, please.|some|a|an|many
+e|Is there ___ sugar? — No, there isn't.|any|some|a|many
+e|"Would you like some tea?" — "Yes, ___."|please|I like|I'd|I do
+e|Which word is a drink?|coffee|cheese|butter|chicken
+e|Which word is a fruit?|orange|carrot|potato|onion
+e|Which word is a vegetable?|carrot|banana|apple|grape
+m|How ___ eggs do you want?|many|much|a lot|any
+m|How ___ milk do you drink?|much|many|some|a few
+m|I don't have ___ money.|much|many|a|an
+m|There aren't ___ people in the café.|many|much|a|an
+m|Which question is correct?|Do you like fish?|Are you like fish?|Does you like fish?|Do you likes fish?
+m|Which sentence is correct?|Would you like a cup of tea?|Do you like a cup of tea?|Would you to like a cup of tea?|Are you like a cup of tea?
+m|Which is the polite way to ask for a coffee?|I'd like a coffee, please.|I want a coffee.|Give me a coffee.|A coffee, now.
+m|Which word is NOT a daily need?|a sofa|soap|shampoo|toothpaste
+m|You use this to wash your hair.|shampoo|aspirin|a plaster|a razor
+m|You put this on a small cut on your finger.|a plaster|an aspirin|soap|a towel
+m|You take this when you have a headache.|an aspirin|a plaster|shampoo|a comb
+m|Which is correct?|I have some friends in London.|I have any friends in London.|I have a friends in London.|I have friends many in London.
+h|Which sentence is correct?|There's some cheese in the fridge, but there aren't any eggs.|There's any cheese in the fridge, but there aren't some eggs.|There are some cheese in the fridge, but there isn't any eggs.|There's some cheese in the fridge, but there isn't any eggs.
+h|Which sentence is correct?|Can I have some water, please?|Can I have any water, please?|Can I have a water, please?|Can I have many water, please?
+h|Which sentence is correct?|She doesn't eat much meat.|She doesn't eat many meat.|She doesn't eat a meat.|She doesn't eats much meat.
+h|Which sentence is correct?|There aren't many tomatoes, but there's a lot of rice.|There isn't many tomatoes, but there's a lot rice.|There aren't much tomatoes, but there's a lot of rice.|There aren't many tomatoes, but there are a lot of rice.
+h|Which phrase can go with both countable and uncountable nouns in positive sentences?|a lot of|many|much|a few
+h|Choose the correct plural: one potato, two ...|potatoes|potatos|potatoies|potato
+h|Choose the correct plural: one sandwich, two ...|sandwiches|sandwichs|sandwiches's|sandwichies
+h|Which is correct?|I'd like two bottles of water and a loaf of bread.|I'd like two bottle of water and a loaf bread.|I'd like two bottles water and a loaf of bread.|I'd like two bottles of waters and a loaf of breads.
+h|"I'd like" means ...|I want (politely)|I liked|I have liked|I am liking
+h|Which question is correct?|How many brothers and sisters have you got?|How much brothers and sisters have you got?|How many brothers and sisters you have?|How much brother and sister have you?
