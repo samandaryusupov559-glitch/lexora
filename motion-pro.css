@@ -1,0 +1,70 @@
+/* Lexora motion layer — premium, restrained. Everything respects prefers-reduced-motion (global rule in index.html). */
+:root{--mo-out:cubic-bezier(.16,1,.3,1);--mo-spring:cubic-bezier(.34,1.56,.64,1)}
+
+/* ---- page entrance: soft focus-pull + rise, staggered ---- */
+@keyframes mo-in{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(6px)}60%{filter:blur(0)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes mo-item{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+main.enter > *{animation:mo-in .7s var(--mo-out) both}
+main.enter > :nth-child(2){animation-delay:.06s}main.enter > :nth-child(3){animation-delay:.12s}main.enter > :nth-child(4){animation-delay:.18s}
+main.enter > :nth-child(5){animation-delay:.24s}main.enter > :nth-child(6){animation-delay:.3s}main.enter > :nth-child(n+7){animation-delay:.36s}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > *{animation:mo-item .6s var(--mo-out) both}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > :nth-child(1){animation-delay:.12s}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > :nth-child(2){animation-delay:.18s}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > :nth-child(3){animation-delay:.24s}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > :nth-child(4){animation-delay:.3s}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > :nth-child(5){animation-delay:.36s}
+main.enter :is(.list,.tgrid,.svc-grid,.mk-grid,.lib-grid,.stats,.dash-stats,.scards,.tapps,.rank-list,.ex-qs,.scx-days) > :nth-child(n+6){animation-delay:.42s}
+/* the lesson list inside the schedule card slides in lesson by lesson */
+main.enter .scx-lessons > *{animation:mo-item .55s var(--mo-out) both;animation-delay:.28s}
+main.enter .scx-lessons > :nth-child(2){animation-delay:.34s}main.enter .scx-lessons > :nth-child(n+3){animation-delay:.4s}
+
+/* ---- scroll reveal for sections further down (JS toggles .reveal / .in) ---- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s var(--mo-out),transform .7s var(--mo-out)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---- dialogs: spring up, blurred backdrop ---- */
+@keyframes mo-dlg{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes mo-back{from{opacity:0}to{opacity:1}}
+dialog.dlg[open]{animation:mo-dlg .5s var(--mo-spring) both}
+dialog.dlg::backdrop{-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);animation:mo-back .35s ease both}
+@media (max-width:560px){@keyframes mo-sheet{from{transform:translateY(100%)}to{transform:none}}dialog.dlg[open]{animation:mo-sheet .45s var(--mo-out) both}}
+
+/* ---- toast ---- */
+@keyframes mo-toast{from{opacity:0;transform:translate(-50%,24px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.toast{animation:mo-toast .5s var(--mo-spring) both}
+
+/* ---- buttons: lift, sheen, press ---- */
+.btn{position:relative;overflow:hidden;transition:transform .25s var(--mo-spring),box-shadow .25s var(--mo-out),background-color .2s,border-color .2s,color .2s}
+.btn:not(:disabled):hover{transform:translateY(-1px)}
+.btn:not(:disabled):active{transform:translateY(0) scale(.96);transition-duration:.08s}
+.btn.primary::after,.btn.pen::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.btn.primary:not(:disabled):hover::after,.btn.pen:not(:disabled):hover::after{transform:translateX(120%);transition:transform .75s var(--mo-out)}
+.mo-ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:mo-rip .6s var(--mo-out) forwards}
+@keyframes mo-rip{to{transform:scale(1);opacity:0}}
+
+/* ---- cards: gentle lift ---- */
+:is(.card,.ecard,.scard,.mk-card,.svc,.tapp,.dash-stat,.stat,.hw-card,.ex-card,.scx-lesson,.lg-st,.rank-row,.slot){transition:transform .35s var(--mo-out),box-shadow .35s var(--mo-out),border-color .25s,background .25s}
+:is(.mk-card,.svc,.tapp,.dash-stat,.hw-card,.ex-card,.scard):hover{transform:translateY(-3px)}
+
+/* ---- selection feedback ---- */
+@keyframes mo-pop{0%{transform:scale(.7)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
+.hw-tick input:checked,.ex-opt:has(input:checked)::before,.sc-day[aria-pressed="true"],.su-lv button[aria-pressed="true"],.mood[aria-pressed="true"],.seg button[aria-pressed="true"]{animation:mo-pop .45s var(--mo-spring)}
+.mood:active,.sc-day:active,.su-lv button:active{transform:scale(.94)}
+.mood,.sc-day,.su-lv button,.seg button{transition:transform .25s var(--mo-spring),background .2s,border-color .2s,box-shadow .25s}
+
+/* ---- progress & rings draw in ---- */
+@keyframes mo-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+main.enter :is(.lg-bar i,.ex-prog i,.bar>i,.pbar>i){transform-origin:left center;animation:mo-grow .9s var(--mo-out) .25s both}
+@keyframes mo-ring{from{--p:0}}
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+main.enter .hwt-ring{animation:mo-ring 1s var(--mo-out) .2s both}
+
+/* ---- navigation ---- */
+.nav button,.mobile-bar button{transition:transform .25s var(--mo-spring),background-color .2s,color .2s,border-color .2s}
+.nav button:active,.mobile-bar button:active{transform:scale(.94)}
+.nav button[aria-current="page"]{animation:mo-pop .5s var(--mo-spring)}
+
+/* ---- live elements ---- */
+@keyframes mo-float{50%{transform:translateY(-6px)}}
+.shop-head-art,.roadmap-head-art{animation:mo-float 5s ease-in-out infinite}
+.sc-chip.is-live i{animation:scPulse 1.6s infinite}
