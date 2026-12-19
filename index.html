@@ -1855,6 +1855,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="student-new-year.css?v=2">
 <link rel="stylesheet" href="start-lesson.css?v=1">
 <link rel="stylesheet" href="call-room.css?v=1">
+<link rel="stylesheet" href="hw-teacher.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -8005,11 +8006,13 @@ document.addEventListener('toggle', e => { const d=e.target, c=d?.classList; if(
 function vHomework(){ return S.mode==='student' ? vHwStudent() : vHwTeacher(); }
 function vHwTeacher(){
   const list=hwList(), names=Object.fromEntries(myStudentList().map(x=>[x.uid,x.name])), groups=Object.fromEntries(myGroups().map(g=>[g.id,g.name]));
-  const card = h => { const uids=hwUids(h), done=uids.filter(u=>S.hwFor?.[u]?.done?.[h.id]).length;
-    return `<article class="card hw-card"><div class="hw-top"><div style="min-width:0"><h3>${esc(h.title)}</h3><div class="hw-meta">${hwDue(h.due)}<span class="pill ${h.fmt==='group'?'bk-wait':'bk-ok'}">${tr(h.fmt==='group'?'hw.grp':'hw.ind')}</span><span class="small faint num">${tr('hw.nDone',{n:done,m:uids.length})}</span></div></div>
-      <div class="row hw-acts">${done<uids.length?`<button class="btn sm" data-act="hw-remind" data-hid="${esc(h.id)}" title="${esc(tr('hw.remindT',{n:uids.length-done}))}">${tr('hw.remind')}</button>`:''}<button class="btn sm" data-act="hw-share" data-hid="${esc(h.id)}">${tr('hw.share')}</button><button class="btn ghost sm" data-act="hw-edit" data-hid="${esc(h.id)}">${tr('edit')}</button><button class="btn ghost sm del-btn" data-act="hw-del" data-hid="${esc(h.id)}">${tr('delete')}</button></div></div>
+  const card = h => { const uids=hwUids(h), done=uids.filter(u=>S.hwFor?.[u]?.done?.[h.id]).length, pct=uids.length?Math.round(done/uids.length*100):0, late=!!h.due && h.due<todayStr() && done<uids.length, full=uids.length>0 && done===uids.length;
+    return `<article class="card hw-card hwt-card${full?' is-complete':''}${late?' is-late':''}"><div class="hwt-ring" style="--p:${pct}" role="img" aria-label="${esc(tr('hw.nDone',{n:done,m:uids.length}))}"><span>${done}<small>/${uids.length}</small></span></div><div class="hwt-body"><div class="hw-top"><div style="min-width:0"><h3>${esc(h.title)}</h3><div class="hw-meta">${hwDue(h.due)}<span class="pill ${h.fmt==='group'?'bk-wait':'bk-ok'}">${tr(h.fmt==='group'?'hw.grp':'hw.ind')}</span><span class="small faint num">${tr('hw.nDone',{n:done,m:uids.length})}</span></div></div></div>
       ${h.note?`<p class="hw-note">${esc(h.note)}</p>`:''}${hwFiles(h.files, h.id, 't')}
-      <div class="tchips hw-to">${(h.to?.gids||[]).map(g=>`<span class="lchip">${esc(groups[g]||'–')}</span>`).join('')}${(h.to?.uids||[]).map(u=>`<span class="lchip ghost">${esc(names[u]||'–')}</span>`).join('')}</div></article>`; };
+      <div class="tchips hw-to">${(h.to?.gids||[]).map(g=>`<span class="lchip">${esc(groups[g]||'–')}</span>`).join('')}${(h.to?.uids||[]).map(u=>`<span class="lchip ghost">${esc(names[u]||'–')}</span>`).join('')}</div></div>
+      <div class="row hw-acts">${done<uids.length?`<button class="btn sm" data-act="hw-remind" data-hid="${esc(h.id)}" title="${esc(tr('hw.remindT',{n:uids.length-done}))}">${tr('hw.remind')}</button>`:''}<button class="btn sm" data-act="hw-share" data-hid="${esc(h.id)}">${tr('hw.share')}</button><button class="btn ghost sm" data-act="hw-edit" data-hid="${esc(h.id)}">${tr('edit')}</button><button class="btn ghost sm del-btn" data-act="hw-del" data-hid="${esc(h.id)}">${tr('delete')}</button></div></article>`; };
+  const slots=list.reduce((a,h)=>{ const u=hwUids(h), d=u.filter(x=>S.hwFor?.[x]?.done?.[h.id]).length; a.all+=u.length; a.done+=d; if(h.due && h.due<todayStr() && d<u.length) a.late++; return a; },{all:0,done:0,late:0});
+  const stats = list.length ? `<div class="hwt-stats"><div class="hwt-stat"><small>${tr('hw.sTotal')}</small><b>${list.length}</b></div><div class="hwt-stat ok"><small>${tr('hw.sDone')}</small><b>${slots.all?Math.round(slots.done/slots.all*100):0}%</b></div><div class="hwt-stat${slots.late?' late':''}"><small>${tr('hw.sLate')}</small><b>${slots.late}</b></div></div>` : '';
   // “by who”: one collapsible section per group and per student; homework given to several appears in each of them
   const by = LS.get('hw-by','all')==='who';
   const sections = () => {
@@ -8020,8 +8023,8 @@ function vHwTeacher(){
   };
   const sec = x => `<details class="hw-sec" data-k="${esc(x.k)}"${hwSecClosed.has(x.k)?'':' open'}><summary><span class="hw-sec-n">${x.kind==='g'?'👥 ':''}${esc(x.label)}</span><span class="pill">${tr('hw.cnt',{n:x.items.length})}</span></summary><div class="list">${x.items.map(card).join('')}</div></details>`;
   const toggle = `<div class="seg hw-by" role="group">${[['all','hw.byAll'],['who','hw.byWho']].map(([v,k])=>`<button type="button" data-act="hw-by" data-v="${v}" aria-pressed="${(by?'who':'all')===v}">${tr(k)}</button>`).join('')}</div>`;
-  return hwTabs('homework')+`<div class="page-head"><div><h1>${tr('hw.h')}</h1><p>${tr('hw.p')}</p></div><button class="btn primary" data-act="hw-edit">+ ${tr('hw.add')}</button></div>
-    ${list.length?toggle:''}${list.length?(by?`<div class="hw-secs">${sections().map(sec).join('')}</div>`:`<div class="list">${list.map(card).join('')}</div>`):`<div class="empty"><h3>${tr('hw.noneH')}</h3><p>${tr('hw.noneP')}</p><p style="margin-top:14px"><button class="btn primary" data-act="hw-edit">${tr('hw.add')}</button></p></div>`}`;
+  return `<div class="hwt">`+hwTabs('homework')+`<div class="page-head"><div><h1>${tr('hw.h')}</h1><p>${tr('hw.p')}</p></div><button class="btn primary" data-act="hw-edit">+ ${tr('hw.add')}</button></div>
+    ${stats}${list.length?toggle:''}${list.length?(by?`<div class="hw-secs">${sections().map(sec).join('')}</div>`:`<div class="list">${list.map(card).join('')}</div>`):`<div class="empty"><h3>${tr('hw.noneH')}</h3><p>${tr('hw.noneP')}</p><p style="margin-top:14px"><button class="btn primary" data-act="hw-edit">${tr('hw.add')}</button></p></div>`}</div>`;
 }
 // the student's list: open first (soonest due on top), then the ones already done
 function myHwItems(){
