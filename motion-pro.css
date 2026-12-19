@@ -59,7 +59,6 @@ main.enter .hwt-ring{animation:mo-ring 1s var(--mo-out) .2s both}
 /* ---- navigation ---- */
 .nav button,.mobile-bar button{transition:transform .25s var(--mo-spring),background-color .2s,color .2s,border-color .2s}
 .nav button:active,.mobile-bar button:active{transform:scale(.94)}
-.nav button[aria-current="page"]{animation:mo-pop .5s var(--mo-spring)}
 
 /* ---- live elements ---- */
 @keyframes mo-float{50%{transform:translateY(-6px)}}
