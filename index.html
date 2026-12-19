@@ -1857,6 +1857,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="call-room.css?v=1">
 <link rel="stylesheet" href="hw-teacher.css?v=1">
 <link rel="stylesheet" href="teacher-pro.css?v=1">
+<link rel="stylesheet" href="schedule-pro.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -2807,23 +2808,26 @@ const scFresh = it => !!it.changedAt && Date.now()-it.changedAt < 7*864e5;
 function scCard(){
   const teacher=S.mode==='teacher', items=scItems(), occ=scOcc(items,7), now=Date.now();
   const names=teacher ? Object.fromEntries(myStudentList().map(x=>[x.uid,x.name])) : {};
-  const rows=occ.map(o=>{
+  const lesson=o=>{
     const it=o.it, live=now>=o.start && now<o.end, done=now>=o.end;
-    const dayTag = o.i===0 ? tr('sc.today') : o.i===1 ? tr('sc.tomorrow') : '';
-    const state = done ? `<span class="sc-chip is-done">${tr('sc.done')}</span>` : live ? `<span class="sc-chip is-live"><i></i>${tr('sc.now')}</span>` : dayTag ? `<span class="sc-chip is-soon">${dayTag}</span>` : '';
+    const state = done ? `<span class="sc-chip is-done">${tr('sc.done')}</span>` : live ? `<span class="sc-chip is-live"><i></i>${tr('sc.now')}</span>` : '';
     const chg = scFresh(it) ? `<span class="sc-chip is-chg" title="${esc(tr('sc.was',{when:scWhen(it.was)}))}">${tr('sc.changed')}</span>` : '';
-    const who = teacher ? ((it.uids||[]).length===1 ? esc(names[it.uids[0]]||'–') : tr('sc.n',{n:(it.uids||[]).length})) : esc(tName(it.tid));
-    return `<tr class="sc-row${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}">
-      <td class="sc-d" data-l="${esc(tr('sc.colDay'))}"><b>${esc(cap(dloc(o.d,{weekday:'short'})))}</b><small>${esc(dloc(o.d,{day:'numeric',month:'short'}))}</small></td>
-      <td class="sc-t" data-l="${esc(tr('sc.colTime'))}"><span class="sc-time num">${esc(it.time)}</span><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></td>
-      <td class="sc-n" data-l="${esc(tr('sc.colLesson'))}"><b>${esc(it.title||'')}</b>${chg?`<small class="sc-was">${esc(tr('sc.was',{when:scWhen(it.was)}))}</small>`:''}</td>
-      <td class="sc-w" data-l="${esc(tr(teacher?'sc.colWho':'sc.colTeacher'))}">${who}</td>
-      <td class="sc-s" data-l="${esc(tr('sc.colState'))}">${chg}${state}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</td></tr>`;
-  }).join('');
-  const table = rows ? `<div class="sc-scroll"><table class="sc-table"><thead><tr><th>${tr('sc.colDay')}</th><th>${tr('sc.colTime')}</th><th>${tr('sc.colLesson')}</th><th>${tr(teacher?'sc.colWho':'sc.colTeacher')}</th><th>${tr('sc.colState')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    const uids = it.uids||[];
+    const avs = teacher ? uids.slice(0,3).map(u=>avatar(names[u]||'?',u)).join('') : avatar(tName(it.tid), it.tid);
+    const who = teacher ? (uids.length===1 ? esc(names[uids[0]]||'–') : tr('sc.n',{n:uids.length})) : esc(tName(it.tid));
+    return `<div class="scx-lesson${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}"><div class="scx-time"><b class="num">${esc(it.time)}</b><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></div>
+      <div class="scx-main"><b>${esc(it.title||'')}</b><div class="scx-who"><span class="scx-av">${avs}</span><span>${who}</span></div>${chg?`<span class="scx-was">${esc(tr('sc.was',{when:scWhen(it.was)}))}</span>`:''}</div>
+      <div class="scx-side">${chg}${state}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</div></div>`;
+  };
+  const days=[]; occ.forEach(o=>{ let g=days[days.length-1]; if(!g||g.key!==o.key){ g={key:o.key,d:o.d,i:o.i,list:[]}; days.push(g); } g.list.push(o); });
+  const dayHtml=g=>{ const lab = g.i===0 ? tr('sc.today') : g.i===1 ? tr('sc.tomorrow') : cap(dloc(g.d,{weekday:'long'}));
+    return `<div class="scx-day${g.i===0?' is-today':''}"><div class="scx-date"><small>${esc(lab.slice(0,g.i<2?12:3))}</small><b>${g.d.getDate()}</b><em>${esc(dloc(g.d,{month:'short'}))}</em></div><div class="scx-lessons">${g.list.map(lesson).join('')}</div></div>`; };
+  const nx = occ.find(o=>now<o.end), nxLive = nx && now>=nx.start;
+  const nextHtml = nx ? `<div class="scx-next${nxLive?' is-live':''}"><div><span class="k">${tr(nxLive?'sc.now':'sc.next')}</span><span class="big">${esc(nx.it.time)}</span></div><div class="who"><b>${esc(nx.it.title||'')}</b><span>${nx.i===0?tr('sc.today'):nx.i===1?tr('sc.tomorrow'):esc(cap(dloc(nx.d,{weekday:'long',day:'numeric',month:'short'})))} · ${teacher?((nx.it.uids||[]).length===1?esc(names[nx.it.uids[0]]||'–'):tr('sc.n',{n:(nx.it.uids||[]).length})):esc(tName(nx.it.tid))}</span></div></div>` : '';
+  const table = days.length ? nextHtml+`<div class="scx-days">${days.map(dayHtml).join('')}</div>`
     : `<div class="sc-empty"><span aria-hidden="true">🗓</span><p>${tr(teacher?'sc.emptyT':'sc.emptyS')}</p></div>`;
   const all = teacher && items.length ? `<details class="sc-all"><summary>${tr('sc.all',{n:items.length})}</summary><ul>${items.map(it=>`<li><span><b>${esc(it.title||'')}</b><small>${esc(scWhen(it))} · ${tr('sc.n',{n:(it.uids||[]).length})}</small></span><span class="sc-acts"><button class="btn ghost sm" data-act="sc-edit" data-id="${esc(it.id)}">${tr('sc.edit')}</button><button class="btn ghost sm" data-act="sc-del" data-id="${esc(it.id)}">${tr('sc.del')}</button></span></li>`).join('')}</ul></details>` : '';
-  return `<section class="sc-card section" id="sc-card" aria-label="${esc(tr('sc.title'))}">
+  return `<section class="sc-card scx section" id="sc-card" aria-label="${esc(tr('sc.title'))}">
     <div class="sc-head"><div><span class="sc-eyebrow">${tr('sc.eyebrow')}</span><h2>${tr('sc.title')}</h2><p>${tr(teacher?'sc.subT':'sc.subS')}</p></div>
     ${teacher?`<button class="btn pen" data-act="sc-edit" data-id="">+ ${tr('sc.add')}</button>`:''}</div>${table}${all}</section>`;
 }
