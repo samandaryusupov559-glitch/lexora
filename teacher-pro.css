@@ -1,0 +1,76 @@
+/* Teacher area — one premium language for every page (batch 1: shell, Home, Inbox, Students, Groups).
+   Scoped to #main.teacher-view; uses the same tokens as the Homework page. */
+#main.teacher-view{--tp-ring:color-mix(in srgb,var(--blue) 40%,var(--line))}
+#main.teacher-view .page-head{align-items:center;margin-bottom:22px}
+body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{border-top:0;padding-top:0}
+#main.teacher-view .page-head h1{font-size:clamp(32px,4.2vw,46px);letter-spacing:-.03em}
+#main.teacher-view .page-head p{font-size:16px;color:var(--ink-3);max-width:54ch}
+#main.teacher-view .page-head>.btn.primary,#main.teacher-view .page-head>.btn.pen{height:48px;padding:0 22px;border-radius:15px;font-weight:700;box-shadow:0 16px 30px -16px color-mix(in srgb,var(--blue) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+#main.teacher-view .seg{padding:4px;border-radius:14px;background:color-mix(in srgb,var(--sheet-2) 80%,transparent)}
+#main.teacher-view .seg button{padding:8px 16px;border-radius:10px;font-weight:700}
+#main.teacher-view .seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--blue) 22%,var(--sheet));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.teacher-view .hw-tabs button[aria-pressed="true"]{background:var(--blue);color:var(--on-ink,#0F1424);box-shadow:0 8px 18px -10px var(--blue)}
+#main.teacher-view .inp{border-radius:14px}
+#main.teacher-view .empty{border-radius:24px;padding:48px 24px;border:1px dashed color-mix(in srgb,var(--blue) 40%,var(--line));background:radial-gradient(60% 70% at 50% 0,color-mix(in srgb,var(--blue) 12%,transparent),transparent 70%)}
+
+/* stat tiles (Home + Inbox) */
+#main.teacher-view .dash-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:0 0 24px}
+#main.teacher-view .dash-stat{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:112px;padding:18px 20px;text-align:left;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 9%,var(--sheet)),var(--sheet));box-shadow:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+#main.teacher-view .dash-stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--blue) 22%,transparent),transparent);pointer-events:none}
+#main.teacher-view .dash-stat:nth-child(2)::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--ok) 24%,transparent),transparent)}
+#main.teacher-view .dash-stat:nth-child(3)::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--coral,#ff7a5c) 22%,transparent),transparent)}
+#main.teacher-view .dash-stat:hover{transform:translateY(-2px);border-color:var(--tp-ring);box-shadow:0 22px 40px -28px color-mix(in srgb,var(--blue) 50%,transparent)}
+#main.teacher-view .dash-stat b{font:600 clamp(30px,3.4vw,40px)/1 var(--f-display);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;background:none}
+#main.teacher-view .dash-stat span{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);line-height:1.3}
+
+/* entry cards */
+#main.teacher-view .ecard{padding:16px 20px 16px 16px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sheet-2) 55%,var(--sheet)),var(--sheet));gap:16px;box-shadow:0 18px 36px -32px rgba(0,0,0,.6)}
+#main.teacher-view .ecard:hover{transform:translateY(-2px);border-color:var(--tp-ring);box-shadow:0 24px 44px -28px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.teacher-view .ecard .t{font-size:17px;font-weight:700;letter-spacing:-.01em}
+#main.teacher-view .ecard .pv{font-size:15px;color:var(--ink-3)}
+#main.teacher-view .ecard .meta{font-size:13px}
+#main.teacher-view .ecard .avwrap .av,#main.teacher-view .ecard .av{width:46px;height:46px;font-size:18px;box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}
+#main.teacher-view .section>h2{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:26px 0 12px}
+#main.teacher-view .list{gap:12px}
+
+/* student cards */
+#main.teacher-view .scards{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+#main.teacher-view .scard{padding:20px;gap:14px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sheet-2) 55%,var(--sheet)),var(--sheet));box-shadow:0 18px 36px -32px rgba(0,0,0,.6)}
+#main.teacher-view .scard:hover{transform:translateY(-3px);border-color:var(--tp-ring);box-shadow:0 26px 46px -28px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.teacher-view .scard .top-r{gap:13px}
+#main.teacher-view .scard .av{width:48px;height:48px;font-size:19px;box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}
+#main.teacher-view .scard .nm{font-size:17.5px;letter-spacing:-.01em}
+#main.teacher-view .scard .lvl{border:0;border-radius:999px;padding:5px 11px;color:var(--ink);background:color-mix(in srgb,var(--blue) 22%,var(--sheet));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 40%,transparent)}
+#main.teacher-view .scard .kv{gap:8px;padding:12px 0 0;border-top:1px solid var(--line)}
+#main.teacher-view .scard .kv div{padding:10px 10px 8px;border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+#main.teacher-view .scard .kv b{font:600 24px/1.1 var(--f-display);letter-spacing:-.01em}
+#main.teacher-view #stu-q{max-width:280px!important;padding:12px 16px}
+
+/* requests / trial rows */
+#main.teacher-view .req{padding:14px 18px 14px 20px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sheet-2) 55%,var(--sheet)),var(--sheet))}
+#main.teacher-view .req::before{width:4px;border-radius:4px;top:14px;bottom:14px;left:8px}
+#main.teacher-view .sx-trial{padding:20px;border-radius:24px;border:1px solid color-mix(in srgb,var(--blue) 25%,var(--line));background:color-mix(in srgb,var(--blue) 5%,transparent)}
+
+/* groups */
+#main.teacher-view .tapps{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+#main.teacher-view .tapp{position:relative;padding:22px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sheet-2) 55%,var(--sheet)),var(--sheet));box-shadow:0 18px 36px -32px rgba(0,0,0,.6);transition:transform .2s,border-color .2s,box-shadow .2s}
+#main.teacher-view .tapp:hover{transform:translateY(-2px);border-color:var(--tp-ring);box-shadow:0 26px 46px -28px color-mix(in srgb,var(--blue) 45%,transparent)}
+#main.teacher-view .tapp h3{font:600 22px/1.2 var(--f-display);letter-spacing:-.015em}
+#main.teacher-view .tapp .tchips{gap:8px}
+#main.teacher-view .tapp .btn{height:36px;padding:0 14px;border-radius:12px;font-weight:700}
+
+/* Home tiles */
+#main.teacher-view .dash-tile,#main.teacher-view .th-tile{border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sheet-2) 50%,var(--sheet)),var(--sheet));box-shadow:0 18px 36px -32px rgba(0,0,0,.6)}
+#main.teacher-view .th-priority{border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--blue) 6%,var(--sheet)),var(--sheet));border-color:color-mix(in srgb,var(--blue) 24%,var(--line))}
+#main.teacher-view .th-eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--blue);letter-spacing:.14em}
+#main.teacher-view .th-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:#46d17e;box-shadow:0 0 0 0 rgba(70,209,126,.55);animation:tp-live 2.2s ease-out infinite}
+@keyframes tp-live{70%,100%{box-shadow:0 0 0 8px rgba(70,209,126,0)}}
+#main.teacher-view .th-quick .btn{border-radius:14px;font-weight:700}
+@media (max-width:640px){
+  #main.teacher-view .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #main.teacher-view .dash-stat{padding:14px;min-height:96px}
+  #main.teacher-view .page-head>.btn.primary,#main.teacher-view .page-head>.btn.pen{width:100%}
+  #main.teacher-view .scards,#main.teacher-view .tapps{grid-template-columns:1fr}
+}
+#main.teacher-view .tapp-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;flex:none;color:var(--blue);background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 26%,var(--sheet)),color-mix(in srgb,var(--blue) 8%,var(--sheet)));border:1px solid color-mix(in srgb,var(--blue) 36%,var(--line))}
+#main.teacher-view .tapp-ico svg{width:21px;height:21px}

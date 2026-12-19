@@ -1856,6 +1856,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="start-lesson.css?v=1">
 <link rel="stylesheet" href="call-room.css?v=1">
 <link rel="stylesheet" href="hw-teacher.css?v=1">
+<link rel="stylesheet" href="teacher-pro.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -8120,7 +8121,7 @@ const myGroups = () => (S.myGroups?.list||[]);
 function vGroups(){
   const list=myGroups(), names=Object.fromEntries(myStudentList().map(x=>[x.uid,x.name]));
   return `<div class="page-head"><div><h1>${tr('c.grpH')}</h1><p>${tr('c.grpP')}</p></div><button class="btn primary" data-act="c-grp">+ ${tr('c.grpAdd')}</button></div>
-    ${list.length?`<div class="tapps">${list.map(g=>`<article class="card tapp"><div class="row" style="justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${esc(g.name)}</h3><span class="pill">${tr('c.grpN',{n:(g.members||[]).length})}</span></div>
+    ${list.length?`<div class="tapps">${list.map(g=>`<article class="card tapp"><div class="row" style="justify-content:space-between;gap:12px;align-items:center"><span class="tapp-ico" aria-hidden="true">${I.team}</span><h3 style="margin:0;flex:1;min-width:0;overflow-wrap:anywhere">${esc(g.name)}</h3><span class="pill bk-wait">${tr('c.grpN',{n:(g.members||[]).length})}</span></div>
       <div class="tchips" style="margin-top:10px">${(g.members||[]).map(u=>`<span class="lchip ghost">${esc(names[u]||'–')}</span>`).join('')||`<span class="faint small">${tr('c.grpEmpty')}</span>`}</div>
       <div class="row" style="gap:6px;justify-content:flex-end;margin-top:12px"><button class="btn ghost sm" data-act="c-grp-del" data-id="${esc(g.id)}" style="color:var(--pen)">${tr('delete')}</button><button class="btn sm" data-act="c-grp" data-id="${esc(g.id)}">${tr('edit')}</button></div></article>`).join('')}</div>`
       :`<div class="empty"><h3>${tr('c.grpNoneH')}</h3><p>${tr('c.grpNoneP')}</p></div>`}`;
