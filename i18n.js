@@ -179,7 +179,7 @@ en: {
   "lo.badEmail": "Type a valid email address.", "lo.short": "The password needs at least 6 characters.",
   "lo.resetSent": "Check your email for a link to set a new password.", "lo.sending": "Sending…", "lo.typeEmail": "Type your email.",
 
-  "su.h": "Welcome to your English journal",
+  "su.eyebrow": "Welcome", "su.f1": "Write daily", "su.f2": "Teacher checks", "su.f3": "Only you and your teacher", "su.h": "Welcome to your English journal",
   "su.p": "Write a little about your days. Your teacher reads each entry and marks your English. Nobody else can see your journal.",
   "su.name": "Your name", "su.namePh": "First and last name", "su.level": "Your English level", "su.open": "Open my journal",
   "su.viewOnly": "Your access to this page is view-only, so your journal can’t be saved. Ask your teacher for access.",
@@ -1960,7 +1960,7 @@ uz: {
   "lo.badEmail": "To‘g‘ri email manzil yozing.", "lo.short": "Parol kamida 6 ta belgidan iborat bo‘lishi kerak.",
   "lo.resetSent": "Yangi parol o‘rnatish havolasi uchun emailingizni tekshiring.", "lo.sending": "Yuborilmoqda…", "lo.typeEmail": "Emailingizni yozing.",
 
-  "su.h": "Ingliz tili kundaligingizga xush kelibsiz",
+  "su.eyebrow": "Xush kelibsiz", "su.f1": "Har kuni yozing", "su.f2": "Ustoz tekshiradi", "su.f3": "Faqat siz va ustoz ko‘radi", "su.h": "Ingliz tili kundaligingizga xush kelibsiz",
   "su.p": "Kunlaringiz haqida ozgina yozing. O‘qituvchingiz har bir yozuvni o‘qib, ingliz tilingizni tekshiradi. Kundaligingizni boshqa hech kim ko‘rmaydi.",
   "su.name": "Ismingiz", "su.namePh": "Ism va familiya", "su.level": "Ingliz tili darajangiz", "su.open": "Kundaligimni ochish",
   "su.viewOnly": "Sizda faqat ko‘rish huquqi bor, shuning uchun kundaligingiz saqlanmaydi. O‘qituvchingizdan ruxsat so‘rang.",
@@ -3739,7 +3739,7 @@ ru: {
   "lo.badEmail": "Введите правильный адрес почты.", "lo.short": "Пароль должен быть не короче 6 символов.",
   "lo.resetSent": "Проверьте почту: там ссылка для нового пароля.", "lo.sending": "Отправляем…", "lo.typeEmail": "Введите почту.",
 
-  "su.h": "Добро пожаловать в ваш дневник английского",
+  "su.eyebrow": "Добро пожаловать", "su.f1": "Пишите каждый день", "su.f2": "Учитель проверяет", "su.f3": "Видите только вы и учитель", "su.h": "Добро пожаловать в ваш дневник английского",
   "su.p": "Пишите понемногу о своих днях. Учитель читает каждую запись и проверяет ваш английский. Больше никто не видит ваш дневник.",
   "su.name": "Ваше имя", "su.namePh": "Имя и фамилия", "su.level": "Ваш уровень английского", "su.open": "Открыть мой дневник",
   "su.viewOnly": "У вас доступ только для просмотра, поэтому дневник не сохранится. Попросите доступ у учителя.",

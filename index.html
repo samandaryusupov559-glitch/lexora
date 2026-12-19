@@ -1858,6 +1858,7 @@ h3{font-weight:700;letter-spacing:-.02em}
 <link rel="stylesheet" href="hw-teacher.css?v=1">
 <link rel="stylesheet" href="teacher-pro.css?v=1">
 <link rel="stylesheet" href="schedule-pro.css?v=1">
+<link rel="stylesheet" href="setup-pro.css?v=1">
 <link rel="stylesheet" href="teacher-design.css?v=1">
 <link rel="stylesheet" href="schedule.css?v=1">
 <link rel="stylesheet" href="guest-features.css?v=1">
@@ -8964,14 +8965,21 @@ function streak(){
   return n;
 }
 function vSetup(){
-  return `<div style="max-width:520px;margin:20px auto 0" class="paper">
-    <h1 style="font-family:var(--f-display);font-weight:400;font-size:36px;line-height:1.1">${tr('su.h')}</h1>
-    <p class="muted" style="margin-top:10px">${tr('su.p')}</p>
-    <div class="stack" style="margin-top:20px">
-      <label class="field"><span>${tr('su.name')}</span><input class="inp" id="setup-name" value="${esc(S.me?.name||'')}" placeholder="${tr('su.namePh')}"></label>
-      ${teacherSelect('setup-teacher','')?`<label class="field"><span>${tr('c.chooseTeacher')}</span>${teacherSelect('setup-teacher','')}</label>`:''}
-      <label class="field"><span>${tr('su.level')}</span><select class="inp" id="setup-level"><option value="0">${tr('stu.levelZero')}</option>${LEVELS.map(l=>`<option value="${l}">${l}</option>`).join('')}</select></label>
-      <button class="btn primary" data-act="setup-save">${tr('su.open')}</button>
+  const tsel=teacherSelect('setup-teacher','');
+  const lv=['0',...LEVELS];
+  return `<div class="su">
+    <span class="su-eyebrow"><i></i>${tr('su.eyebrow')}</span>
+    <h1>${tr('su.h')}</h1>
+    <p class="su-p">${tr('su.p')}</p>
+    <ul class="su-feats"><li>${I.paper||''}<span>${tr('su.f1')}</span></li><li>${I.spark||''}<span>${tr('su.f2')}</span></li><li>${I.lock||''}<span>${tr('su.f3')}</span></li></ul>
+    <div class="su-form">
+      <label class="su-f"><span class="su-lab"><b>1</b>${tr('su.name')}</span><input class="inp" id="setup-name" value="${esc(S.me?.name||'')}" placeholder="${tr('su.namePh')}" autocomplete="name"></label>
+      ${tsel?`<label class="su-f"><span class="su-lab"><b>2</b>${tr('c.chooseTeacher')}</span>${tsel}</label>`:''}
+      <div class="su-f"><span class="su-lab"><b>${tsel?3:2}</b>${tr('su.level')}</span>
+        <select class="inp" id="setup-level" hidden>${lv.map(l=>`<option value="${l}">${l}</option>`).join('')}</select>
+        <div class="su-lv" role="group">${lv.map((l,i)=>`<button type="button" data-act="su-lvl" data-l="${l}" aria-pressed="${i===0}">${l}</button>`).join('')}</div>
+        <span class="su-hint" id="su-hint">${tr('stu.levelZero')}</span></div>
+      <button class="btn primary su-go" data-act="setup-save">${tr('su.open')}</button>
       ${S.canWrite===false?`<div class="notice">${tr('su.viewOnly')}</div>`:''}
     </div></div>`;
 }
@@ -9454,6 +9462,7 @@ document.addEventListener('click', async ev => {
     case 'bank-add': { const v=$('#bank-new').value.trim(); if(!v) break; S.prefs=S.prefs||{bank:DEFAULT_BANK.slice()}; S.prefs.bank.unshift(v); await savePrefs(); renderMain(); break; }
     case 'bank-del': S.prefs=S.prefs||{bank:DEFAULT_BANK.slice()}; S.prefs.bank.splice(+b.dataset.i,1); await savePrefs(); renderMain(); break;
     // student
+    case 'su-lvl': { const l=b.dataset.l; $('#setup-level').value=l; document.querySelectorAll('.su-lv button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); const h=$('#su-hint'); if(h) h.textContent = l==='0' ? tr('stu.levelZero') : ''; break; }
     case 'setup-save': { const name=$('#setup-name').value.trim(); if(!name){ toast(tr('su.typeName')); break; } const prof={name,level:$('#setup-level').value,joinedAt:Date.now(),updatedAt:Date.now(),index:{},trial:true}; const tch=$('#setup-teacher')?.value; if($('#setup-teacher') && !tch){ toast(tr('su.needT')); break; } prof.teacher=tch||MAIN_TID; const friend=LS.get('friends-ref',''); if(friend!==S.uid&&/^[A-Za-z0-9_-]{1,48}$/.test(friend))prof.referrer=friend; const jl=LS.get('join-lead',''); if(jl && prof.teacher===LS.get('want-teacher','')) prof.lead=jl; b.disabled=true; try{ await S.db.doc(`journals/${S.uid}`).set(prof); LS.del('join-lead'); LS.del('want-teacher'); LS.del('friends-ref'); }catch(e){ b.disabled=false; dbErr(e,'journal'); } break; }
     case 'new-entry': startEdit({prompt:!!b.dataset.prompt}); break;
     case 'mood': S.edit.mood = S.edit.mood===b.dataset.k? null : b.dataset.k; document.querySelectorAll('.mood').forEach(m=>m.setAttribute('aria-pressed', m.dataset.k===S.edit.mood)); if(!S.edit.eid&&!S.edit.revisionOf) LS.set(draftKey(),S.edit); break;
