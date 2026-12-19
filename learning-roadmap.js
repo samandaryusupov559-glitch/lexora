@@ -1,7 +1,7 @@
 // Progress signals for the student's learning path. Activity is evidence, not a CEFR certification.
 export const ROADMAP_LEVELS=['0','A1','A2','B1','B2','C1','C2'];
 
-export function buildLearningRoadmap({profile={},plan={},homework={},entries={},feedback={},reviews={},runs={},examList={},sets=[],scores={},zero={}}={}){
+export function buildLearningRoadmap({profile={},plan={},homework={},entries={},feedback={},reviews={},runs={},examList={},sets=[],scores={}}={}){
   const level=ROADMAP_LEVELS.includes(profile?.level)?profile.level:'0';
   const tasks=(Array.isArray(plan?.items)?plan.items:[]).filter(x=>x&&x.id).map(x=>({id:String(x.id),title:String(x.text||x.title||''),done:!!plan?.done?.[x.id]}));
   const home=Object.entries(homework?.items||{}).map(([id,x])=>({id,title:String(x?.title||''),done:!!homework?.done?.[id],due:String(x?.due||'')}));
@@ -22,7 +22,6 @@ export function buildLearningRoadmap({profile={},plan={},homework={},entries={},
   const sortedMistakes=Object.entries(mistakes).sort((a,b)=>b[1]-a[1]);
   const next=openTasks.length?{kind:'plan',title:openTasks[0].title}:openHome.length?{kind:'homework',title:openHome[0].title}
     :sortedMistakes.length?{kind:'mistakes',title:sortedMistakes[0][0]}
-    :level==='0'&&(+zero.completed||0)<(+zero.total||0)?{kind:'learnzero',title:''}
     :practice.some(x=>x.pct!==null&&x.pct<80)?{kind:'practice',title:practice.find(x=>x.pct!==null&&x.pct<80).title}
     :practice.some(x=>x.pct===null)?{kind:'practice',title:practice.find(x=>x.pct===null).title}
     :{kind:'write',title:''};
@@ -33,6 +32,6 @@ export function buildLearningRoadmap({profile={},plan={},homework={},entries={},
     journal:{total:Object.keys(entries||{}).length,reviewed:reviewIds.length,mistakes:sortedMistakes},
     tests:{total:tests.length,average:tests.length?Math.round(tests.reduce((sum,r)=>sum+100*(+r.score)/(+r.n),0)/tests.length):null},
     practice:{total:practice.length,attempted:practice.filter(x=>x.pct!==null).length,items:practice},
-    zero:{completed:Math.min(+zero.completed||0,+zero.total||0),total:+zero.total||0},next
+    next
   };
 }

@@ -13,12 +13,12 @@ test('roadmap combines teacher tasks, homework, reviewed writing, English tests 
     examList:{items:{eng:{subject:'English'},math:{subject:'Mathematics'}}},
     runs:{one:{examId:'eng',submittedAt:1,score:4,n:5},two:{examId:'math',submittedAt:1,score:5,n:5}},
     sets:[{id:'one',title:'Words'},{id:'two',title:'Grammar'}],
-    scores:{one:{last:4,n:5},two:{last:2,n:5}},zero:{completed:2,total:5}
+    scores:{one:{last:4,n:5},two:{last:2,n:5}}
   });
   assert.equal(result.level,'A2');
   assert.deepEqual([result.plan.done,result.plan.total,result.homework.done,result.homework.total],[1,2,1,2]);
   assert.deepEqual(result.journal.mistakes,[['t',2]]);
-  assert.deepEqual([result.tests.total,result.tests.average,result.practice.attempted,result.zero.completed],[1,80,2,2]);
+  assert.deepEqual([result.tests.total,result.tests.average,result.practice.attempted],[1,80,2]);
   assert.deepEqual(result.next,{kind:'plan',title:'Short story'});
 });
 
