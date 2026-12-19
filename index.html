@@ -2813,8 +2813,8 @@ function scCard(){
     const state = done ? `<span class="sc-chip is-done">${tr('sc.done')}</span>` : live ? `<span class="sc-chip is-live"><i></i>${tr('sc.now')}</span>` : '';
     const chg = scFresh(it) ? `<span class="sc-chip is-chg" title="${esc(tr('sc.was',{when:scWhen(it.was)}))}">${tr('sc.changed')}</span>` : '';
     const uids = it.uids||[];
-    const avs = teacher ? uids.slice(0,3).map(u=>avatar(names[u]||'?',u)).join('') : avatar(tName(it.tid), it.tid);
-    const who = teacher ? (uids.length===1 ? esc(names[uids[0]]||'–') : tr('sc.n',{n:uids.length})) : esc(tName(it.tid));
+    const avs = teacher ? (uids.length ? uids.slice(0,3).map(u=>avatar(names[u]||'?',u)).join('') : avatar(it.lgName||'?', it.lgId||it.id)) : avatar(tName(it.tid), it.tid);
+    const who = teacher ? (uids.length===1 ? esc(names[uids[0]]||it.lgName||'–') : uids.length ? tr('sc.n',{n:uids.length}) : esc(it.lgName||'–')) : esc(tName(it.tid));
     return `<div class="scx-lesson${done?' is-past':''}${live?' is-live':''}${chg?' is-changed':''}"><div class="scx-time"><b class="num">${esc(it.time)}</b><small>→ ${scEnd(o.end)} · ${tr('sc.min',{n:it.dur||60})}</small></div>
       <div class="scx-main"><b>${esc(it.title||'')}</b><div class="scx-who"><span class="scx-av">${avs}</span><span>${who}</span></div>${chg?`<span class="scx-was">${esc(tr('sc.was',{when:scWhen(it.was)}))}</span>`:''}</div>
       <div class="scx-side">${chg}${state}${teacher?`<button class="btn ghost sm sc-ed" data-act="sc-edit" data-id="${esc(it.id)}" aria-label="${esc(tr('sc.edit'))}">✎</button>`:''}</div></div>`;
@@ -2823,7 +2823,7 @@ function scCard(){
   const dayHtml=g=>{ const lab = g.i===0 ? tr('sc.today') : g.i===1 ? tr('sc.tomorrow') : cap(dloc(g.d,{weekday:'long'}));
     return `<div class="scx-day${g.i===0?' is-today':''}"><div class="scx-date"><small>${esc(lab.slice(0,g.i<2?12:3))}</small><b>${g.d.getDate()}</b><em>${esc(dloc(g.d,{month:'short'}))}</em></div><div class="scx-lessons">${g.list.map(lesson).join('')}</div></div>`; };
   const nx = occ.find(o=>now<o.end), nxLive = nx && now>=nx.start;
-  const nextHtml = nx ? `<div class="scx-next${nxLive?' is-live':''}"><div><span class="k">${tr(nxLive?'sc.now':'sc.next')}</span><span class="big">${esc(nx.it.time)}</span></div><div class="who"><b>${esc(nx.it.title||'')}</b><span>${nx.i===0?tr('sc.today'):nx.i===1?tr('sc.tomorrow'):esc(cap(dloc(nx.d,{weekday:'long',day:'numeric',month:'short'})))} · ${teacher?((nx.it.uids||[]).length===1?esc(names[nx.it.uids[0]]||'–'):tr('sc.n',{n:(nx.it.uids||[]).length})):esc(tName(nx.it.tid))}</span></div></div>` : '';
+  const nextHtml = nx ? `<div class="scx-next${nxLive?' is-live':''}"><div><span class="k">${tr(nxLive?'sc.now':'sc.next')}</span><span class="big">${esc(nx.it.time)}</span></div><div class="who"><b>${esc(nx.it.title||'')}</b><span>${nx.i===0?tr('sc.today'):nx.i===1?tr('sc.tomorrow'):esc(cap(dloc(nx.d,{weekday:'long',day:'numeric',month:'short'})))} · ${teacher?((nx.it.uids||[]).length===1?esc(names[nx.it.uids[0]]||nx.it.lgName||'–'):(nx.it.uids||[]).length?tr('sc.n',{n:nx.it.uids.length}):esc(nx.it.lgName||'–')):esc(tName(nx.it.tid))}</span></div></div>` : '';
   const table = days.length ? nextHtml+`<div class="scx-days">${days.map(dayHtml).join('')}</div>`
     : `<div class="sc-empty"><span aria-hidden="true">🗓</span><p>${tr(teacher?'sc.emptyT':'sc.emptyS')}</p></div>`;
   const all = teacher && items.length ? `<details class="sc-all"><summary>${tr('sc.all',{n:items.length})}</summary><ul>${items.map(it=>`<li><span><b>${esc(it.title||'')}</b><small>${esc(scWhen(it))} · ${tr('sc.n',{n:(it.uids||[]).length})}</small></span><span class="sc-acts"><button class="btn ghost sm" data-act="sc-edit" data-id="${esc(it.id)}">${tr('sc.edit')}</button><button class="btn ghost sm" data-act="sc-del" data-id="${esc(it.id)}">${tr('sc.del')}</button></span></li>`).join('')}</ul></details>` : '';
@@ -2865,9 +2865,9 @@ async function scSave(b){
   if(D.kind==='weekly' && !D.days.length) return err(tr('sc.errDays'));
   if(D.kind==='once' && !date) return err(tr('sc.errDate'));
   if(!/^\d{1,2}:\d{2}$/.test(time)) return err(tr('sc.errTime'));
-  if(!uids.length) return err(tr('sc.errWho'));
   const list=clone(S.myPlan?.items||[]), old=list.find(x=>x.id===D.id);
-  const it={id:old?old.id:newId(), title, kind:D.kind, days:D.kind==='weekly'?[...D.days].sort():[], date:D.kind==='once'?date:'', time, dur, uids};
+  if(!uids.length && !old?.lgId) return err(tr('sc.errWho'));
+  const it={...(old?.lgId?{lgId:old.lgId,lgName:old.lgName}:{}), id:old?old.id:newId(), title, kind:D.kind, days:D.kind==='weekly'?[...D.days].sort():[], date:D.kind==='once'?date:'', time, dur, uids};
   let changed=false;
   if(old){
     changed = old.time!==it.time || old.kind!==it.kind || old.date!==it.date || JSON.stringify(old.days)!==JSON.stringify(it.days);
@@ -3396,6 +3396,7 @@ function openLgPay(id, month, fromStudent){
 function openLgStudent(id){
   const G=S.lg, st = id ? G.students.find(s=>s.id===id) : null; if(id && !st) return;
   const v = (k,d='') => esc(st ? (st[k]??d) : d);
+  const lgPlan = st?.lessonId ? (S.myPlan?.items||[]).find(x=>x.id===st.lessonId) : null;
   const linkedTo = new Set(G.students.filter(x=>x.journalId && x.id!==id).map(x=>x.journalId));
   const profs = Object.entries(S.profiles).filter(([uid])=>!linkedTo.has(uid)).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
   showDlg(`<form id="lg-form" novalidate>${dlgHead(st?tr('lg.studentK'):tr('lg.newStudent'), st?esc(st.name):tr('lg.addStudentH'))}
@@ -3408,12 +3409,30 @@ function openLgStudent(id){
       ${st && !st.feeHistory?.length && st.start<curYM()?`<label class="field"><span>${tr('lg.priorFee')} <span class="faint">${tr('optional')}</span></span><input class="inp num" id="ls-prior-fee" type="number" min="0" step="10000" inputmode="numeric" placeholder="${tr('lg.priorFeePh')}"><span class="small faint" style="font-weight:500">${tr('lg.priorFeeHint')}</span></label>`:''}
       <div class="lg-2"><label class="field"><span>${tr('lg.start')}</span><input class="inp" id="ls-start" type="month" value="${st?v('start'):G.month}" placeholder="YYYY-MM"></label>
         <label class="field"><span>${tr('lg.end')} <span class="faint">${tr('optional')}</span></span><input class="inp" id="ls-end" type="month" value="${v('end')}" placeholder="YYYY-MM"><span class="small faint" style="font-weight:500">${tr('lg.endHint')}</span></label></div>
+      <div class="field lg-sched"><span>${tr('lg.schedH')} <span class="faint">${tr('optional')}</span></span>
+        <div class="sc-days" id="ls-days">${SC_ORDER.map(d=>`<button type="button" class="sc-day" data-d="${d}" aria-pressed="${(lgPlan?.days||[]).includes(d)}">${esc(cap(scDay(d)))}</button>`).join('')}</div>
+        <div class="lg-2"><label class="field"><span class="small">${tr('sc.fTime')}</span><input class="inp" id="ls-time" type="time" value="${esc(lgPlan?.time||'')}"></label>
+        <label class="field"><span class="small">${tr('sc.fDur')}</span><input class="inp num" id="ls-dur" type="number" min="15" max="240" step="5" value="${lgPlan?.dur||80}"></label></div>
+        <span class="small faint" style="font-weight:500" id="ls-first">${tr('lg.schedHint')}</span></div>
       <label class="field"><span>${tr('lg.link')}</span><select class="inp" id="ls-link"><option value="">${tr('lg.linkNone')}</option>${profs.map(([uid,p])=>`<option value="${esc(uid)}" ${st?.journalId===uid?'selected':''}>${esc(p.name||uid)}${p.level?' · '+esc(p.level):''}</option>`).join('')}</select><span class="small faint" style="font-weight:500">${tr('lg.linkHint')}</span></label>
       <label class="field"><span>${tr('lg.noteLabel')} <span class="faint">${tr('optional')}</span></span><input class="inp" id="ls-note" value="${v('note')}" placeholder="${tr('lg.notePh')}" maxlength="200"></label>
       ${st?`<div class="field"><span>${tr('lg.history')}</span><div class="lg-hist" id="lg-hist"></div></div>`:''}
       <p class="lg-err" id="ls-err" role="alert"></p>
     </div>
     <div class="dlg-foot">${st?`<button type="button" class="btn ghost" data-act="lg-st-del" style="color:var(--pen);margin-right:auto">${tr('lg.delStudent')}</button><button type="button" class="btn" data-act="lg-st-pay">${I.coin} ${tr('lg.record')}</button>`:''}<button type="button" class="btn ghost" data-act="dlg-close">${tr('cancel')}</button><button class="btn primary" id="ls-save">${st?tr('lg.saveChanges'):tr('lg.addStudent')}</button></div></form>`, {type:'st', id});
+  let startTouched=!!st;
+  const lgFirst=()=>{ const days=[...document.querySelectorAll('#ls-days .sc-day[aria-pressed="true"]')].map(x=>+x.dataset.d), tm=$('#ls-time').value; if(!days.length) return null;
+    const now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    for(let i=0;i<8;i++){ const d=new Date(t0); d.setDate(t0.getDate()+i); if(!days.includes(d.getDay())) continue;
+      if(i===0 && /^\d{1,2}:\d{2}$/.test(tm)){ const [h,m]=tm.split(':').map(Number); if(new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m)<=now) continue; }
+      return d; } return null; };
+  const lgSync=()=>{ const d=lgFirst(), box=$('#ls-first'); if(!box) return;
+    if(!d){ box.textContent=tr('lg.schedHint'); return; }
+    box.textContent=tr('lg.firstLesson',{d:cap(dloc(d,{weekday:'short',day:'numeric',month:'long'}))});
+    if(!startTouched) $('#ls-start').value=scKey(d).slice(0,7); };
+  $('#ls-start')?.addEventListener('input',()=>{ startTouched=true; });
+  $('#ls-time')?.addEventListener('input',lgSync);
+  $('#ls-days')?.addEventListener('click',e=>{ const b=e.target.closest('.sc-day'); if(b){ b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')); lgSync(); } });
   if(st) fillLgHistory(); else setTimeout(()=>$('#ls-name')?.focus(),30);
   $('#lg-form').addEventListener('submit', async e=>{
     e.preventDefault(); const err=$('#ls-err');
@@ -3427,8 +3446,22 @@ function openLgStudent(id){
     const data={name, phone:$('#ls-phone').value.trim(), fee, start, end:end||'', note:$('#ls-note').value.trim(), journalId:$('#ls-link').value||'', createdAt:st?.createdAt||new Date().toISOString()};
     if(st?.feeHistory?.length) data.feeHistory=fee===+st.fee ? st.feeHistory : lgFeeHistory(st,fee,+st.fee||0,curYM());
     else if(st && (fee!==+st.fee || priorFee!==null)) data.feeHistory=lgFeeHistory(st,fee,priorFee??(+st.fee||0),curYM());
+    const sid=id||newId(), days=[...document.querySelectorAll('#ls-days .sc-day[aria-pressed="true"]')].map(x=>+x.dataset.d).sort(), ltime=$('#ls-time').value, ldur=Math.max(15,Math.min(240,+$('#ls-dur').value||80));
+    if(days.length && !/^\d{1,2}:\d{2}$/.test(ltime)){ err.textContent=tr('sc.errTime'); return; }
+    const oldLesson = st?.lessonId ? (S.myPlan?.items||[]).find(x=>x.id===st.lessonId) : null;
+    if(days.length) data.lessonId = st?.lessonId || newId(); else data.lessonId='';
     const btn=$('#ls-save'); btn.disabled=true;
-    try{ await S.db.doc('ledger/main/students/'+(id||newId())).set(data); toast(id?tr('lg.changed'):tr('lg.added')); closeDlg(); }
+    try{ await S.db.doc('ledger/main/students/'+sid).set(data);
+      if(days.length || oldLesson){
+        const list=clone(S.myPlan?.items||[]);
+        if(!days.length) await scWrite(list.filter(x=>x.id!==oldLesson.id));
+        else {
+          const it={...(oldLesson||{}), id:data.lessonId, title:oldLesson?.title||tr('lg.lessonT'), kind:'weekly', days, date:'', time:ltime, dur:ldur, uids:data.journalId?[data.journalId]:[], lgId:sid, lgName:name};
+          if(oldLesson && (oldLesson.time!==ltime || oldLesson.kind!=='weekly' || JSON.stringify(oldLesson.days)!==JSON.stringify(days))){ it.was={kind:oldLesson.kind, days:oldLesson.days||[], date:oldLesson.date||'', time:oldLesson.time}; it.changedAt=Date.now(); }
+          await scWrite(oldLesson ? list.map(x=>x.id===oldLesson.id?it:x) : [...list,it]);
+        }
+      }
+      toast(id?tr('lg.changed'):tr('lg.added')); closeDlg(); }
     catch(e2){ err.textContent=lgErrText(e2); btn.disabled=false; }
   });
 }
@@ -3450,7 +3483,10 @@ async function lgDeleteStudent(b){
   if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent=tr('lg.delConfirm'); return; }
   b.disabled=true;
   try{ for(const p of S.lg.payments.filter(p=>p.studentId===id)) await S.db.doc('ledger/main/payments/'+p.id).delete();
-    await S.db.doc('ledger/main/students/'+id).delete(); closeDlg(); toast(tr('lg.deleted')); }
+    const lid=S.lg.students.find(x=>x.id===id)?.lessonId;
+    await S.db.doc('ledger/main/students/'+id).delete();
+    if(lid && (S.myPlan?.items||[]).some(x=>x.id===lid)) await scWrite(clone(S.myPlan.items).filter(x=>x.id!==lid));
+    closeDlg(); toast(tr('lg.deleted')); }
   catch(e){ toast(lgErrText(e)); b.disabled=false; }
 }
 
