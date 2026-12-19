@@ -50,3 +50,9 @@ body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .btn
 .mood[aria-pressed="true"]{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 88%,#fff),var(--blue));color:var(--on-ink,#0F1424);border-color:transparent;box-shadow:0 14px 28px -12px var(--blue),inset 0 1px 0 rgba(255,255,255,.45)}
 .mood[aria-pressed="true"] svg{color:inherit}
 @media (max-width:560px){.mood{height:40px;padding:0 14px 0 10px;font-size:14px}}
+
+/* teacher pages have no header padding of their own: give the festive header a proper card shape */
+body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{padding:24px 30px;border-radius:22px;margin-bottom:22px;align-items:center}
+body.student-new-year #main.teacher-view:not(.teacher-home) .page-head h1{margin:0 0 6px}
+body.student-new-year #main.teacher-view:not(.teacher-home) .page-head p{margin:0}
+@media (max-width:560px){body.student-new-year #main.teacher-view:not(.teacher-home) .page-head{padding:18px 18px;border-radius:18px}}
