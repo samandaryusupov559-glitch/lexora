@@ -9,7 +9,7 @@
 
 /* ---- New Year header ---- */
 body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head{
-  position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,#8fb4ff 24%,var(--line));border-top-width:1px;padding-top:42px;
+  position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,#8fb4ff 24%,var(--line));border-top-width:1px;
   background:
     radial-gradient(1.5px 1.5px at 12% 38%,rgba(255,255,255,.85),transparent 60%),
     radial-gradient(1px 1px at 27% 70%,rgba(255,255,255,.6),transparent 60%),
@@ -20,19 +20,7 @@ body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-ho
     radial-gradient(60% 120% at 100% 0,rgba(255,122,92,.20),transparent 65%),
     radial-gradient(70% 120% at 0 100%,rgba(90,140,255,.22),transparent 65%),
     linear-gradient(135deg,#111d44 0%,#17285a 55%,#25204f 100%);
-  box-shadow:0 30px 60px -38px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.07),inset 0 28px 36px -26px rgba(255,190,120,.28)}
-body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head::before{
-  content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:34px;pointer-events:none;
-  background:
-    radial-gradient(circle at 20px 17px,#ff6b4a 0 3px,#ff8a6e 4px,rgba(255,107,74,.45) 6px,transparent 11px),
-    radial-gradient(circle at 60px 20px,#ffd84d 0 3px,#ffe58a 4px,rgba(255,216,77,.45) 6px,transparent 11px),
-    radial-gradient(circle at 100px 17px,#5c9dff 0 3px,#8dbaff 4px,rgba(92,157,255,.45) 6px,transparent 11px),
-    radial-gradient(circle at 140px 20px,#4ff0a0 0 3px,#8bf5bf 4px,rgba(79,240,160,.45) 6px,transparent 11px),
-    linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22));
-  background-position:0 0,0 0,0 0,0 0,0 7px;
-  background-size:160px 34px,160px 34px,160px 34px,160px 34px,100% 1px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;
-  filter:brightness(1.25) saturate(1.25) drop-shadow(0 0 7px rgba(255,214,150,.9)) drop-shadow(0 0 16px rgba(255,190,120,.55));animation:nyTwinkle 3.2s ease-in-out infinite}
-@keyframes nyTwinkle{0%,100%{opacity:1}50%{opacity:.8}}
+  box-shadow:0 30px 60px -38px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.07)}
 body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head h1{color:#fff}
 body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head p,
 body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .label{color:#b9c6ea}
@@ -62,4 +50,3 @@ body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .btn
 .mood[aria-pressed="true"]{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 88%,#fff),var(--blue));color:var(--on-ink,#0F1424);border-color:transparent;box-shadow:0 14px 28px -12px var(--blue),inset 0 1px 0 rgba(255,255,255,.45)}
 .mood[aria-pressed="true"] svg{color:inherit}
 @media (max-width:560px){.mood{height:40px;padding:0 14px 0 10px;font-size:14px}}
-@media (prefers-reduced-motion:reduce){body.student-new-year .page-head::before{animation:none!important}}
