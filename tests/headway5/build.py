@@ -34,6 +34,10 @@ for u in range(1,13):
 # keep the book order, mix the levels inside each unit
 order={id(x):n for n,x in enumerate(chosen)}
 allqs=[{k:v for k,v in x.items() if k!='_l'} for x in chosen]
+# spread the right answer evenly over A-D (10 each)
+tp=[0,1,2,3]*10; random.Random(5).shuffle(tp)
+for q,t in zip(allqs,tp):
+    q['o'][q['a']],q['o'][t]=q['o'][t],q['o'][q['a']]; q['a']=t
 exams=[{'id':'hw5-course','title':'Headway 5 Elementary · Course test (Units 1-12)','cert':'other','subject':'English','mins':40,'price':0,'on':True,'qs':allqs}]
 print('problems:',probs)
 print('exams:',[(e['id'],len(e['qs']),e['mins']) for e in exams])
