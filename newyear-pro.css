@@ -21,14 +21,14 @@ body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-ho
     radial-gradient(70% 120% at 0 100%,rgba(90,140,255,.22),transparent 65%),
     linear-gradient(135deg,#111d44 0%,#17285a 55%,#25204f 100%);
   box-shadow:0 30px 60px -38px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.07)}
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head h1{color:#fff}
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head p,
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .label{color:#b9c6ea}
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .shop-eyebrow,
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .roadmap-eyebrow,
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .friends-eyebrow{color:#ffd166}
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head :is(.shop-head-art,.roadmap-head-art){background:rgba(255,255,255,.08);color:#ffd166;border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 36px -20px rgba(0,0,0,.7),0 0 34px -8px rgba(255,209,102,.35)}
-body.student-new-year :is(#main.student-view,#main.teacher-view) .page-head .btn:not(.primary):not(.pen){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head h1{color:#fff}
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head p,
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head .label{color:#b9c6ea}
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head .shop-eyebrow,
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head .roadmap-eyebrow,
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head .friends-eyebrow{color:#ffd166}
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head :is(.shop-head-art,.roadmap-head-art){background:rgba(255,255,255,.08);color:#ffd166;border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 36px -20px rgba(0,0,0,.7),0 0 34px -8px rgba(255,209,102,.35)}
+body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head .btn:not(.primary):not(.pen){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
 /* light theme: frosted ice header */
 :root[data-theme="light"] body.student-new-year :is(#main.student-view,#main.teacher-view):not(.student-home):not(.teacher-home) .page-head{
   background:
